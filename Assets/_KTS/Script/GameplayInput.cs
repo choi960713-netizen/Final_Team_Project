@@ -1,0 +1,19 @@
+using Fusion;
+using UnityEngine;
+
+namespace KTS
+{
+    public enum PlayerButton
+    {
+        Jump,
+        Sprint,
+        Interact
+    }
+
+    public struct GameplayInput : INetworkInput
+    {
+        public Vector2 MoveDirection;
+        public Vector2 LookRotation;
+        public NetworkButtons Buttons;
+    }
+}

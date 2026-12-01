@@ -1,0 +1,85 @@
+using Fusion;
+using Fusion.Addons.SimpleKCC;
+using UnityEngine;
+
+namespace KTS
+{
+    public class PlayerAnimation : NetworkBehaviour
+    {
+        [Header("References")]
+        [SerializeField] private Animator animator;
+
+        [Header("Animation Settings")]
+        [SerializeField] private float dampTime = 0.1f;
+        [SerializeField] private float idleThreshold = 0.1f;
+
+        [Networked] private Vector2 AnimDirection { get; set; }
+        [Networked] private float AnimSpeed { get; set; }
+        [Networked] private float AnimVerticalSpeed { get; set; }
+        [Networked] private NetworkBool AnimGrounded { get; set; }
+        [Networked] private NetworkBool AnimCarrying { get; set; }
+
+        private static readonly int MoveXHash = Animator.StringToHash("MoveX");
+        private static readonly int MoveYHash = Animator.StringToHash("MoveY");
+        private static readonly int MoveSpeedHash = Animator.StringToHash("MoveSpeed");
+        private static readonly int VerticalSpeedHash = Animator.StringToHash("VerticalSpeed");
+        private static readonly int GroundedHash = Animator.StringToHash("IsGrounded");
+        private static readonly int CarryingHash = Animator.StringToHash("IsCarrying");
+
+        public override void Spawned()
+        {
+            if (animator == null) animator = GetComponentInChildren<Animator>(true);
+
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+        }
+
+        // 네트워크 애니메이션 상태 저장
+        public void UpdateAnimationState(SimpleKCC kcc, bool isSprinting, float targetSpeed, bool isCarrying)
+        {
+            if (!HasStateAuthority && !HasInputAuthority) return;
+
+            Vector3 velocity = kcc.RealVelocity;
+            Vector3 localVelocity = Quaternion.Inverse(kcc.TransformRotation) * velocity;
+
+            Vector2 horizontalVelocity = new Vector2(localVelocity.x, localVelocity.z);
+
+            float horizontalSpeed = horizontalVelocity.magnitude;
+
+            if (horizontalSpeed < idleThreshold)
+            {
+                AnimDirection = Vector2.zero;
+                AnimSpeed = 0f;
+            }
+            else
+            {
+                float speedRatio = Mathf.Clamp01(horizontalSpeed / Mathf.Max(targetSpeed, 0.01f));
+                float blendSpeed = speedRatio * (isSprinting ? 2f : 1f);
+
+                AnimDirection = horizontalVelocity.normalized * blendSpeed;
+                AnimSpeed = blendSpeed;
+            }
+
+            AnimVerticalSpeed = velocity.y;
+            AnimGrounded = kcc.IsGrounded;
+            AnimCarrying = isCarrying;
+        }
+
+        // 각 플레이어 화면에서 애니메이션 재생
+        public override void Render()
+        {
+            if (animator == null) return;
+
+            animator.SetFloat(MoveXHash, AnimDirection.x, dampTime, Time.deltaTime);
+            animator.SetFloat(MoveYHash, AnimDirection.y, dampTime, Time.deltaTime);
+            animator.SetFloat(MoveSpeedHash, AnimSpeed, dampTime, Time.deltaTime);
+
+            animator.SetFloat(VerticalSpeedHash, AnimVerticalSpeed);
+            animator.SetBool(GroundedHash, AnimGrounded);
+            animator.SetBool(CarryingHash, AnimCarrying);
+        }
+    }
+}
