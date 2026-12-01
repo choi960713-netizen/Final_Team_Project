@@ -42,12 +42,18 @@ namespace KTS
                 inputHandler = Runner.GetComponent<PlayerInputHandler>();
                 mainCamera = Camera.main;
 
-                if (body != null)
+                // 자신의 캐릭터만 카메라에서 숨기기
+                int localBodyLayer = LayerMask.NameToLayer("LocalPlayerBody");
+
+                if (body != null && localBodyLayer >= 0)
                 {
                     foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>(true))
                     {
-                        renderer.enabled = false;
+                        renderer.gameObject.layer = localBodyLayer;
                     }
+
+                    if (mainCamera != null)
+                        mainCamera.cullingMask &= ~(1 << localBodyLayer);
                 }
 
                 if (inputHandler != null) inputHandler.LockCursor();
