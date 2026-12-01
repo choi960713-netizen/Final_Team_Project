@@ -24,11 +24,13 @@ namespace KTS
         private PlayerInputHandler inputHandler;
         private PlayerInteraction interaction;
         private Camera mainCamera;
+        private PlayerAnimation playerAnimation;
 
         private void Awake()
         {
             kcc = GetComponent<SimpleKCC>();
             interaction = GetComponent<PlayerInteraction>();
+            playerAnimation = GetComponent<PlayerAnimation>();
         }
 
         public override void Spawned()
@@ -40,7 +42,13 @@ namespace KTS
                 inputHandler = Runner.GetComponent<PlayerInputHandler>();
                 mainCamera = Camera.main;
 
-                if (body != null) body.SetActive(false);
+                if (body != null)
+                {
+                    foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>(true))
+                    {
+                        renderer.enabled = false;
+                    }
+                }
 
                 if (inputHandler != null) inputHandler.LockCursor();
             }
@@ -84,6 +92,14 @@ namespace KTS
                 // 이삿짐 상호작용
                 if (interaction != null)
                     interaction.ProcessInput(input, PreviousButtons);
+
+                // 실제 이삿짐 운반 상태 확인
+                CarryableItem heldItem = interaction != null ? interaction.HeldCarryable : null;
+                bool isCarrying = heldItem != null && heldItem.IsCarried;
+
+                // 애니메이션 상태 갱신
+                if (playerAnimation != null)
+                    playerAnimation.UpdateAnimationState(kcc, isSprinting, speed, isCarrying);
 
                 PreviousButtons = input.Buttons;
             }
