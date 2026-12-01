@@ -53,8 +53,12 @@ namespace KTS
                 // 시점 및 캐릭터 회전
                 kcc.SetLookRotation(input.LookRotation);
 
-                // 이동속도
-                bool isSprinting = input.Buttons.IsSet(PlayerButton.Sprint);
+                // 대형 이삿짐 운반 상태
+                bool isLargeCarrying = interaction != null && interaction.IsLargeCarryActive;
+
+                // 대형 운반 중 달리기 제한
+                bool isSprinting = input.Buttons.IsSet(PlayerButton.Sprint) && !isLargeCarrying;
+
                 float speed = isSprinting ? sprintSpeed : walkSpeed;
 
                 // 이삿짐 운반에 따른 감속
@@ -68,7 +72,8 @@ namespace KTS
                 // 점프
                 float jumpImpulse = 0f;
 
-                if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump) && kcc.IsGrounded)
+                // 대형 이삿짐 운반 중 점프 제한
+                if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump) && kcc.IsGrounded && !isLargeCarrying)
                 {
                     jumpImpulse = Mathf.Sqrt(jumpHeight * -2f * gravity);
                 }
