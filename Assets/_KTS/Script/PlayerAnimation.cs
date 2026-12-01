@@ -1,3 +1,4 @@
+
 using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
@@ -13,11 +14,15 @@ namespace KTS
         [SerializeField] private float dampTime = 0.1f;
         [SerializeField] private float idleThreshold = 0.1f;
 
+        // 네트워크 애니메이션 상태
         [Networked] private Vector2 AnimDirection { get; set; }
         [Networked] private float AnimSpeed { get; set; }
         [Networked] private float AnimVerticalSpeed { get; set; }
         [Networked] private NetworkBool AnimGrounded { get; set; }
         [Networked] private NetworkBool AnimCarrying { get; set; }
+
+        // ★ 플레이어 이동 스크립트 참조
+        private PlayerMovement playerMovement;
 
         private static readonly int MoveXHash = Animator.StringToHash("MoveX");
         private static readonly int MoveYHash = Animator.StringToHash("MoveY");
@@ -26,8 +31,14 @@ namespace KTS
         private static readonly int GroundedHash = Animator.StringToHash("IsGrounded");
         private static readonly int CarryingHash = Animator.StringToHash("IsCarrying");
 
+        // ★ 점프 준비 파라미터
+        private static readonly int JumpPreparingHash = Animator.StringToHash("IsJumpPreparing");
+
         public override void Spawned()
         {
+            // ★ 이동 스크립트 가져오기
+            playerMovement = GetComponent<PlayerMovement>();
+
             if (animator == null) animator = GetComponentInChildren<Animator>(true);
 
             if (animator != null)
@@ -80,6 +91,12 @@ namespace KTS
             animator.SetFloat(VerticalSpeedHash, AnimVerticalSpeed);
             animator.SetBool(GroundedHash, AnimGrounded);
             animator.SetBool(CarryingHash, AnimCarrying);
+
+            // ★ 네트워크 점프 준비 상태 확인
+            bool isJumpPreparing = playerMovement != null && playerMovement.IsJumpPreparing;
+
+            // ★ 실제 점프 이전에 점프 애니메이션 재생
+            animator.SetBool(JumpPreparingHash, isJumpPreparing);
         }
     }
 }

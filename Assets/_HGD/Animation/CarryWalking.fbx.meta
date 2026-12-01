@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: e9efe76aa67d7264380ed0bcb289eb4f
+guid: ca293b659e43e8c4bb40890d8f451151
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
@@ -32,7 +32,7 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: mixamo.com
+      name: CarryWalking
       takeName: mixamo.com
       internalID: -203655887218126122
       firstFrame: 0
@@ -49,9 +49,9 @@ ModelImporter:
       loopBlendPositionY: 1
       loopBlendPositionXZ: 1
       keepOriginalOrientation: 1
-      keepOriginalPositionY: 0
+      keepOriginalPositionY: 1
       keepOriginalPositionXZ: 1
-      heightFromFeet: 1
+      heightFromFeet: 0
       mirror: 0
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
@@ -338,179 +338,179 @@ ModelImporter:
         length: 0
         modified: 0
     skeleton:
-    - name: CarryWalking(Clone)
+    - name: Player01(Clone)
       parentName: 
       position: {x: 0, y: 0, z: 0}
       rotation: {x: 0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: tripo_node_193db81c
-      parentName: CarryWalking(Clone)
+      parentName: Player01(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0.7071068, y: 0, z: -0, w: 0.7071068}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:Hips
-      parentName: CarryWalking(Clone)
-      position: {x: 0.0040407944, y: 0.6292957, z: 0.008184622}
-      rotation: {x: -0.74339104, y: -0.034659773, z: 0.005000085, w: 0.6679397}
+      parentName: Player01(Clone)
+      position: {x: 0.000001829983, y: 0.61533505, z: 0.004522597}
+      rotation: {x: 0.0000006324625, y: 0.0000008498597, z: -0.0000388076, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightUpLeg
       parentName: mixamorig:Hips
-      position: {x: 0.03693412, y: 0.0032109783, z: -0.024465598}
-      rotation: {x: 0.057990886, y: -0.6295928, z: 0.7747577, w: -0.0007217044}
+      position: {x: 0.036509454, y: -0.02491024, z: -0.0031275365}
+      rotation: {x: -0.0003321308, y: 0.0012735712, z: 0.99998957, w: -0.0043799332}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightLeg
       parentName: mixamorig:RightUpLeg
-      position: {x: -0, y: 0.26012608, z: 0}
-      rotation: {x: -0.25852808, y: -0.0020551104, z: -0.009417102, w: 0.9659557}
+      position: {x: -5.2952864e-10, y: 0.26035824, z: -2.4966657e-10}
+      rotation: {x: -0.034402274, y: 0.00021099726, z: -0.008581691, w: 0.99937123}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightFoot
       parentName: mixamorig:RightLeg
-      position: {x: -0, y: 0.27369612, z: 8.881784e-18}
-      rotation: {x: 0.538639, y: -0.031283077, z: 0.05569489, w: 0.8401116}
+      position: {x: 6.45727e-11, y: 0.26740924, z: 6.704212e-10}
+      rotation: {x: 0.47681323, y: 0.030358782, z: 0.005430484, w: 0.87846345}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightToeBase
       parentName: mixamorig:RightFoot
-      position: {x: 8.881784e-18, y: 0.099002406, z: 4.440892e-18}
-      rotation: {x: 0.32124457, y: -0.03508074, z: 0.011265993, w: 0.9462792}
+      position: {x: 1.8921156e-10, y: 0.099002406, z: -0.000000001325512}
+      rotation: {x: 0.32109237, y: -0.0335563, z: 0.011385083, w: 0.9463847}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightToe_End
       parentName: mixamorig:RightToeBase
-      position: {x: -0, y: 0.040635712, z: 0}
+      position: {x: 1.8912515e-12, y: 0.040635712, z: -1.6467041e-11}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftUpLeg
       parentName: mixamorig:Hips
-      position: {x: -0.03693412, y: 0.004482419, z: -0.024465598}
-      rotation: {x: 0.08297387, y: -0.59202635, z: 0.7973947, w: 0.082352504}
+      position: {x: -0.036509454, y: -0.02491024, z: -0.0043182657}
+      rotation: {x: 0.00034839177, y: 0.0030731494, z: 0.999986, w: 0.0043020714}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftLeg
       parentName: mixamorig:LeftUpLeg
-      position: {x: 8.881784e-18, y: 0.26012465, z: 0}
-      rotation: {x: -0.31062204, y: 0.05283564, z: 0.06204681, w: 0.9470336}
+      position: {x: 2.0213894e-10, y: 0.26036474, z: 1.2204175e-10}
+      rotation: {x: -0.035728615, y: -0.00020249447, z: 0.0085838735, w: 0.9993246}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftFoot
       parentName: mixamorig:LeftLeg
-      position: {x: 8.881784e-18, y: 0.27371407, z: 4.440892e-18}
-      rotation: {x: -0.0016327538, y: 0.92866653, z: 0.26554582, w: 0.2589619}
+      position: {x: -3.28747e-10, y: 0.2673945, z: 2.547391e-10}
+      rotation: {x: 0.48707506, y: -0.029368846, z: -0.005668116, w: 0.8728478}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftToeBase
       parentName: mixamorig:LeftFoot
-      position: {x: -8.881784e-18, y: 0.10236277, z: 1.3322676e-17}
-      rotation: {x: 0.333855, y: 0.03073029, z: -0.010550603, w: 0.94206434}
+      position: {x: 8.953168e-11, y: 0.10236277, z: 0.0000000012571726}
+      rotation: {x: 0.30938724, y: 0.033076108, z: -0.010768514, w: 0.95029974}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftToe_End
       parentName: mixamorig:LeftToeBase
-      position: {x: 8.881784e-18, y: 0.04183288, z: 0}
+      position: {x: 3.4040236e-12, y: 0.04183288, z: 9.312332e-12}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:Spine
       parentName: mixamorig:Hips
-      position: {x: -0, y: 0.0051359935, z: 0.043927573}
-      rotation: {x: 0.6565244, y: 0.0077684745, z: -0.00506639, w: 0.7542478}
+      position: {x: -0, y: 0.044891663, z: -0.0052159894}
+      rotation: {x: -0.057804294, y: -0.000003091656, z: 0.00003869359, w: 0.998328}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:Spine1
       parentName: mixamorig:Spine
-      position: {x: -0, y: 0.051597957, z: 8.881784e-18}
-      rotation: {x: -0.022318901, y: -0.0050796797, z: 0.005640039, w: 0.9997221}
+      position: {x: -0, y: 0.052726, z: 1.939566e-10}
+      rotation: {x: 8.1439467e-26, y: -1.2107395e-13, z: 6.7264233e-13, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:Spine2
       parentName: mixamorig:Spine1
-      position: {x: -0, y: 0.05896899, z: -8.881784e-18}
-      rotation: {x: -0.022318885, y: -0.005079673, z: 0.005640038, w: 0.9997221}
+      position: {x: -0, y: 0.060258176, z: -9.096803e-12}
+      rotation: {x: 0, y: 0, z: 1.4199495e-29, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightShoulder
       parentName: mixamorig:Spine2
-      position: {x: 0.03130143, y: 0.058462024, z: -0.00089085713}
-      rotation: {x: 0.56458884, y: 0.42116085, z: -0.5588927, w: 0.43760931}
+      position: {x: 0.03141975, y: 0.060168464, z: -0.0008434867}
+      rotation: {x: -0.54691714, y: -0.4447882, z: 0.5613823, w: -0.43346873}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightArm
       parentName: mixamorig:RightShoulder
-      position: {x: -0, y: 0.06416435, z: 0}
-      rotation: {x: -0.11660279, y: -0.02329392, z: -0.010498371, w: 0.9928499}
+      position: {x: -3.4100063e-11, y: 0.064631745, z: -3.1055933e-10}
+      rotation: {x: -0.11495377, y: -0.0031566878, z: 0.013439812, w: 0.9932749}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightForeArm
       parentName: mixamorig:RightArm
-      position: {x: -0, y: 0.13045977, z: 0}
-      rotation: {x: -0.0066487417, y: -0.004620623, z: 0.02172574, w: 0.99973124}
+      position: {x: -1.3605256e-10, y: 0.12144498, z: 2.8451635e-10}
+      rotation: {x: -0.00000037357006, y: -0.000108869936, z: -0.000000024803606, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightHand
       parentName: mixamorig:RightForeArm
-      position: {x: -0, y: 0.13291667, z: 0}
-      rotation: {x: 0.19858748, y: -0.40005818, z: 0.33547664, w: 0.8294408}
+      position: {x: -3.6920376e-11, y: 0.14123392, z: 5.5103016e-11}
+      rotation: {x: 0.00000034173408, y: 0.00045892116, z: 0.00000051350435, w: 0.9999999}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightHandIndex1
       parentName: mixamorig:RightHand
-      position: {x: -8.881784e-18, y: 0.040845737, z: 0}
-      rotation: {x: 0.058730423, y: 0.6306441, z: 0.036948003, w: 0.7729641}
+      position: {x: -1.2556527e-10, y: 0.04083038, z: 2.5609381e-11}
+      rotation: {x: -0.00000013166604, y: 0.6389032, z: 0.0000001303171, w: 0.7692871}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightHandIndex2
       parentName: mixamorig:RightHandIndex1
-      position: {x: -0, y: 0.020553589, z: 0}
-      rotation: {x: 0.35427865, y: 0.011342287, z: -0.23658982, w: 0.90464544}
+      position: {x: 1.1407621e-11, y: 0.020553589, z: 1.7759859e-10}
+      rotation: {x: 0.34568474, y: 0.000000031941546, z: -0.26037514, w: 0.9015026}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightHandIndex3
       parentName: mixamorig:RightHandIndex2
-      position: {x: -0.013639451, y: 0.0180985, z: -0.017994644}
-      rotation: {x: -0.24393189, y: -0.0789304, z: 0.10550195, w: 0.96079993}
+      position: {x: -0.013584592, y: 0.0180985, z: -0.018036095}
+      rotation: {x: -0.24424067, y: -0.07893128, z: 0.104763284, w: 0.96080226}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:RightHandIndex4
       parentName: mixamorig:RightHandIndex3
-      position: {x: -0.006239069, y: 0.015603168, z: -0.0027524855}
+      position: {x: -0.0062306584, y: 0.015603168, z: -0.0027714714}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:Neck
       parentName: mixamorig:Spine2
-      position: {x: -0, y: 0.066340186, z: 0.00000001041649}
-      rotation: {x: -0.6590664, y: 0.021348383, z: -0.012574122, w: 0.75167656}
+      position: {x: -0, y: 0.06779051, z: 0.000000009258108}
+      rotation: {x: 0.05780378, y: 2.9418593e-14, z: 2.2945784e-13, w: 0.998328}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:Head
       parentName: mixamorig:Neck
-      position: {x: -0, y: -0.018817168, z: 0.04336128}
-      rotation: {x: 0.07278152, y: -0.008723181, z: 0.008044189, w: 0.9972774}
+      position: {x: -0, y: 0.037944257, z: 0.016347747}
+      rotation: {x: 0, y: -0, z: -7.1658667e-31, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:HeadTop_End
       parentName: mixamorig:Head
-      position: {x: -0, y: -0.044418924, z: 0.10235664}
+      position: {x: -0, y: 0.108596876, z: 0.04678743}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftShoulder
       parentName: mixamorig:Spine2
-      position: {x: -0.03130143, y: 0.058469005, z: -0.0009505321}
-      rotation: {x: 0.5747634, y: -0.3832236, z: 0.56964964, w: 0.44529316}
+      position: {x: -0.03141975, y: 0.06017812, z: -0.00092659343}
+      rotation: {x: 0.5461016, y: -0.4454432, z: 0.56204027, w: 0.43297124}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftArm
       parentName: mixamorig:LeftShoulder
-      position: {x: -0, y: 0.06416435, z: 1.4210854e-16}
-      rotation: {x: -0.14397496, y: -0.15682533, z: 0.050672334, w: 0.9757609}
+      position: {x: 3.912369e-11, y: 0.064631745, z: -3.0995878e-10}
+      rotation: {x: -0.11479244, y: 0.00318294, z: -0.01477376, w: 0.99327457}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftForeArm
       parentName: mixamorig:LeftArm
-      position: {x: -0, y: 0.13048266, z: -1.4210854e-16}
-      rotation: {x: -0.013517643, y: 0.0120701, z: -0.00877525, w: 0.9997973}
+      position: {x: 1.3088161e-10, y: 0.121439375, z: -3.1601102e-10}
+      rotation: {x: -0.000000019032866, y: 0.0001749468, z: 0.000000069397515, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftHand
       parentName: mixamorig:LeftForeArm
-      position: {x: -8.881784e-18, y: 0.13289122, z: 1.4210854e-16}
-      rotation: {x: 0.16346203, y: 0.5196284, z: -0.17881037, w: 0.8193249}
+      position: {x: 3.3633506e-11, y: 0.14123708, z: 5.0181796e-11}
+      rotation: {x: -0.00000004615257, y: -0.0011815842, z: -0.00000009350109, w: 0.99999934}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftHandIndex1
       parentName: mixamorig:LeftHand
-      position: {x: -0, y: 0.041223515, z: 0}
-      rotation: {x: 0.075138, y: 0.046558727, z: 0.03127531, w: 0.9955945}
+      position: {x: 1.02968425e-10, y: 0.04122568, z: -6.3874094e-11}
+      rotation: {x: 0.000000007260095, y: -0.0070213615, z: -0.00000028662066, w: 0.9999754}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftHandIndex2
       parentName: mixamorig:LeftHandIndex1
-      position: {x: -1.7763568e-17, y: 0.017038496, z: 0}
-      rotation: {x: -0.22196715, y: -0.009095862, z: 0.22578628, w: 0.94850856}
+      position: {x: -1.205109e-10, y: 0.017038496, z: 3.2643085e-10}
+      rotation: {x: -0.2546954, y: 0.000000018122172, z: 0.22208612, w: 0.9411738}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftHandIndex3
       parentName: mixamorig:LeftHandIndex2
-      position: {x: 0.012158161, y: 0.022488503, z: 0.013995381}
-      rotation: {x: 0.016775059, y: 0.087518565, z: -0.15520939, w: 0.98385423}
+      position: {x: 0.012184067, y: 0.022488503, z: 0.013972834}
+      rotation: {x: 0.016490959, y: 0.087519415, z: -0.15523855, w: 0.98385435}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:LeftHandIndex4
       parentName: mixamorig:LeftHandIndex3
-      position: {x: 0.0011760409, y: 0.01411986, z: 0.00808889}
+      position: {x: 0.0011910234, y: 0.01411986, z: 0.008086698}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     armTwist: 0.5
@@ -525,11 +525,11 @@ ModelImporter:
     hasTranslationDoF: 0
     hasExtraRoot: 1
     skeletonHasParents: 1
-  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  lastHumanDescriptionAvatarSource: {fileID: 9000000, guid: e38d3a1dae4741f498f0ac4e21f9ebcd, type: 3}
   autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 3
   humanoidOversampling: 1
-  avatarSetup: 1
+  avatarSetup: 2
   addHumanoidExtraRootOnlyWhenUsingAvatar: 1
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0
