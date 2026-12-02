@@ -17,31 +17,66 @@ namespace KTS
 
         public bool IsCarrying => HeldItem != null;
 
+        public CarryableItem HeldCarryable => HeldItem != null ? HeldItem.GetComponent<CarryableItem>() : null;
+
+        public bool IsLargeCarryActive
+        {
+            get
+            {
+                CarryableItem item = HeldCarryable;
+
+                return item != null && item.IsCooperativeCarrying;
+            }
+        }
+
+        // 운반 중 이동속도
         public float SpeedMultiplier
         {
             get
             {
-                if (HeldItem == null) return 1f;
+                CarryableItem item = HeldCarryable;
 
-                CarryableItem item = HeldItem.GetComponent<CarryableItem>();
+                if (item == null) return 1f;
 
-                return item != null ? item.SpeedMultiplier : 1f;
+                // 동료 대기 중에는 이동속도 유지
+                if (item.IsWaitingForPartner) return 1f;
+
+                return item.SpeedMultiplier;
             }
         }
 
         public void ProcessInput(GameplayInput input, NetworkButtons previousButtons)
         {
-            // 물건의 최종 상태는 Host에서만 변경
             if (!HasStateAuthority) return;
             if (cameraRoot == null || holdPoint == null) return;
 
+            // 소형 및 중형 운반 처리
             if (HeldItem != null)
             {
-                CarryableItem item = HeldItem.GetComponent<CarryableItem>();
+                CarryableItem item = HeldCarryable;
 
-                if (item != null) item.Follow(holdPoint);
+                if (item == null)
+                {
+                    HeldItem = null;
+                    return;
+                }
+
+                // 대형은 CarryableItem에서 별도로 이동 처리
+                if (item.Size != ItemSize.Large)
+                {
+                    if (!item.Follow(holdPoint))
+                    {
+                        item.BeginDrop(true);
+                        HeldItem = null;
+
+                        print("장애물 충돌로 이삿짐을 떨어뜨렸습니다.");
+
+                        return;
+                    }
+                }
             }
 
+            // E키 상호작용
             if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
 
             if (HeldItem != null)
@@ -50,7 +85,7 @@ namespace KTS
                 TryPickup(input.LookRotation);
         }
 
-        // 물건 감지 및 들기
+        // 물건 들기
         private void TryPickup(Vector2 lookRotation)
         {
             Vector3 origin = cameraRoot.position;
@@ -61,82 +96,63 @@ namespace KTS
 
             CarryableItem item = hit.collider.GetComponentInParent<CarryableItem>();
 
-            if (item == null) return;
-
-            if (item.Size == ItemSize.Large)
-            {
-                print("대형 이삿짐은 두 명이 필요합니다.");
-                return;
-            }
+            if (item == null || item.IsFalling) return;
 
             if (!item.TryPickup(Object)) return;
 
-            HeldItem = item.Object;
+            // 대형 이삿짐
+            if (item.Size == ItemSize.Large)
+            {
+                HeldItem = item.Object;
 
-            item.Follow(holdPoint);
+                return;
+            }
+
+            // 소형 및 중형 이삿짐
+            if (!item.Follow(holdPoint))
+            {
+                item.BeginDrop();
+
+                print("물건을 들 공간이 부족합니다.");
+
+                return;
+            }
+
+            HeldItem = item.Object;
 
             print($"{item.ItemName} 들기 성공");
         }
 
         // 물건 내려놓기
-        private bool TryDrop()
+        private void TryDrop()
         {
-            if (HeldItem == null) return false;
+            CarryableItem item = HeldCarryable;
 
-            CarryableItem item = HeldItem.GetComponent<CarryableItem>();
-
-            if (item == null)
+            if (item != null)
             {
-                HeldItem = null;
-                return false;
-            }
+                item.BeginDrop();
 
-            Vector3 origin = new Vector3(transform.position.x, holdPoint.position.y, transform.position.z);
-            Vector3 direction = holdPoint.position - origin;
-
-            // 플레이어와 배치 위치 사이의 벽 확인
-            if (Physics.Raycast(origin, direction.normalized, direction.magnitude, interactionMask, QueryTriggerInteraction.Ignore))
-            {
-                print("앞에 장애물이 있습니다.");
-                return false;
-            }
-
-            // 내려놓을 바닥 감지
-            Vector3 dropOrigin = holdPoint.position + Vector3.up * 0.3f;
-
-            if (!Physics.Raycast(dropOrigin, Vector3.down, out RaycastHit hit, 3f, interactionMask, QueryTriggerInteraction.Ignore))
-            {
-                print("내려놓을 수 있는 바닥이 없습니다.");
-                return false;
-            }
-
-            Quaternion rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-
-            if (!item.TryPlace(hit.point, rotation, interactionMask))
-            {
-                print("물건을 내려놓을 공간이 부족합니다.");
-                return false;
+                print($"{item.ItemName} 운반 해제");
             }
 
             HeldItem = null;
-
-            print($"{item.ItemName} 내려놓기 성공");
-
-            return true;
         }
 
-        // 운반 중 접속을 종료했을 때 처리
+        // 이삿짐에서 운반 상태를 해제할 때 호출
+        public void ClearHeldItem(NetworkObject item)
+        {
+            if (!HasStateAuthority) return;
+
+            if (HeldItem == item)
+                HeldItem = null;
+        }
+
+        // 접속 종료 시 물건 내려놓기
         public void ReleaseOnDisconnect()
         {
-            if (!HasStateAuthority || HeldItem == null) return;
+            if (!HasStateAuthority) return;
 
-            if (TryDrop()) return;
-
-            CarryableItem item = HeldItem.GetComponent<CarryableItem>();
-
-            if (item != null) item.ResetToOriginalPosition();
-
-            HeldItem = null;
+            TryDrop();
         }
     }
 }
