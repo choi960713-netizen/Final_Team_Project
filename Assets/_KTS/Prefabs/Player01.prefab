@@ -343,7 +343,7 @@ Transform:
   m_GameObject: {fileID: 2803921865205056132}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.75, z: 0.2}
+  m_LocalPosition: {x: 0, y: 1.164, z: 0.607}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1069,7 +1069,7 @@ Transform:
   m_GameObject: {fileID: 7496328808319918018}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.9, z: 0}
+  m_LocalPosition: {x: 0, y: 1.644, z: 0.084}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1215,9 +1215,9 @@ MonoBehaviour:
   _settings:
     Shape: 1
     IsTrigger: 0
-    Radius: 0.17
-    Height: 1.05
-    Extent: 0.035
+    Radius: 0.35
+    Height: 1.8
+    Extent: 0.05
     ColliderLayer: 0
     CollisionLayerMask:
       serializedVersion: 2
@@ -1254,7 +1254,7 @@ MonoBehaviour:
   sprintSpeed: 5
   jumpHeight: 1.2
   gravity: -20
-  jumpDelay: 0.4
+  jumpDelay: 0.15
   _IsJumpPreparing:
     RawValue: 0
 --- !u!114 &849665418907003293
@@ -1446,7 +1446,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.8, y: 1.8, z: 1.8}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2954769395644629122}
