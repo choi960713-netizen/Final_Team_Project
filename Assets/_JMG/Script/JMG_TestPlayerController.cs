@@ -1,5 +1,6 @@
 ﻿
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(CharacterController))]
 public class JMG_TestPlayerController : MonoBehaviour
@@ -14,6 +15,10 @@ public class JMG_TestPlayerController : MonoBehaviour
     [SerializeField] private float minPitch = -30f;
     [SerializeField] private float maxPitch = 60f;
 
+    [Header("Jump Settings")]
+    [SerializeField] private float jumpForce = 7f;
+
+
     private CharacterController controller;
     private float verticalVelocity;
     private float cameraPitch;
@@ -27,6 +32,18 @@ public class JMG_TestPlayerController : MonoBehaviour
     {
         HandleCamera();
         HandleMovement();
+
+        if (Keyboard.current != null &&
+            Keyboard.current.spaceKey.wasPressedThisFrame &&
+            controller.isGrounded)
+        {
+            Jump();
+        }
+    }
+
+    private void Jump()
+    {
+        verticalVelocity = jumpForce;
     }
 
     private void HandleCamera()
