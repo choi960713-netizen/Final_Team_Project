@@ -206,6 +206,9 @@ MonoBehaviour:
   sprintSpeed: 6.5
   jumpHeight: 1
   gravity: -20
+  jumpDelay: 0.2
+  _IsJumpPreparing:
+    RawValue: 0
 --- !u!114 &5073559933198606052
 MonoBehaviour:
   m_ObjectHideFlags: 0
