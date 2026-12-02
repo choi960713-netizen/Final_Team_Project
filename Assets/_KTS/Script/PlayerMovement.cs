@@ -80,6 +80,8 @@ namespace KTS
 
                 // 대형 이삿짐 운반 상태
                 bool isLargeCarrying = interaction != null && interaction.IsLargeCarryActive;
+                // 이삿짐 운반 상태 확인
+                bool isCarryingItem = interaction != null && interaction.IsCarrying;
 
                 // 대형 운반 중 달리기 제한
                 bool isSprinting = input.Buttons.IsSet(PlayerButton.Sprint) && !isLargeCarrying;
@@ -97,8 +99,7 @@ namespace KTS
                 float jumpImpulse = 0f;
 
                 // ★ 점프 입력 확인 및 준비 시작
-                if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump)
-                    && kcc.IsGrounded && !isLargeCarrying && !IsJumpPreparing)
+                if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump) && kcc.IsGrounded && !isCarryingItem)
                 {
                     IsJumpPreparing = true;
 
