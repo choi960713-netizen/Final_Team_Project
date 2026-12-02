@@ -1124,6 +1124,7 @@ GameObject:
   - component: {fileID: 4307342640429251910}
   - component: {fileID: 849665418907003293}
   - component: {fileID: 9141285831620414615}
+  - component: {fileID: 3618727505954196050}
   m_Layer: 0
   m_Name: Player01
   m_TagString: Untagged
@@ -1171,6 +1172,7 @@ MonoBehaviour:
   - {fileID: 4307342640429251910}
   - {fileID: 849665418907003293}
   - {fileID: 9141285831620414615}
+  - {fileID: 3618727505954196050}
   ForceRemoteRenderTimeframe: 0
 --- !u!54 &1201916261172438227
 Rigidbody:
@@ -1291,6 +1293,34 @@ MonoBehaviour:
   animator: {fileID: 8773715337442641646}
   dampTime: 0.01
   idleThreshold: 0.1
+--- !u!114 &3618727505954196050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7933919208946416300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca58ad244007a3e4396f6a4b64a31fba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.PlayerEmote
+  animator: {fileID: 8773715337442641646}
+  kcc: {fileID: 5188707403434188595}
+  interaction: {fileID: 849665418907003293}
+  emoteClips:
+  - {fileID: -203655887218126122, guid: eb9e8271c58dc5b40bfb5170025d9f21, type: 3}
+  - {fileID: -203655887218126122, guid: 2d708eea4fc797e47a7d666639c6d0af, type: 3}
+  - {fileID: -203655887218126122, guid: 837338111cd92b24dbc5733f6add9e19, type: 3}
+  - {fileID: -203655887218126122, guid: 2339e44bf404b664da9838ea7f52f855, type: 3}
+  - {fileID: -203655887218126122, guid: ae36024e1116e9d47a94577fd3acad27, type: 3}
+  - {fileID: -203655887218126122, guid: 6b18497c5381d684992aaa938324ca4b, type: 3}
+  - {fileID: -203655887218126122, guid: 35dbf4156c130a145959b801fa64c84b, type: 3}
+  - {fileID: -203655887218126122, guid: 1a852f3b725037f42b86a90ac03739df, type: 3}
+  - {fileID: -203655887218126122, guid: 4376925eeae946c4fb9362fcd2fc1f96, type: 3}
+  - {fileID: -203655887218126122, guid: 7dcf16fc26258a34882fb630842f8b94, type: 3}
+  blendSpeed: 12
+  _ActiveEmote: 0
 --- !u!1 &8092662771761049616
 GameObject:
   m_ObjectHideFlags: 0
@@ -1470,7 +1500,16 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage: 
+  m_WarningMessage: "\nBinding warning: Some generic clip(s) animate transforms that
+    are already bound by a Humanoid avatar. These transforms can only be changed
+    by Humanoid clips.\n\tTransform 'mixamorig:Hips'\n\tTransform 'mixamorig:LeftFoot'\n\tTransform
+    'mixamorig:LeftHandIndex1'\n\tTransform 'mixamorig:Spine1'\n\tTransform 'mixamorig:LeftToeBase'\n\tTransform
+    'mixamorig:RightArm'\n\tTransform 'mixamorig:LeftLeg'\n\tTransform 'mixamorig:LeftShoulder'\n\tTransform
+    'mixamorig:RightHandIndex3'\n\tTransform 'mixamorig:RightFoot'\n\tand more ...\n\tFrom
+    animation clip 'mixamo.com'\n\tFrom animation clip 'mixamo.com'\n\tFrom animation
+    clip 'mixamo.com'\n\tFrom animation clip 'mixamo.com'\n\tFrom animation clip
+    'mixamo.com'\n\tFrom animation clip 'mixamo.com'\n\tFrom animation clip 'mixamo.com'\n\tFrom
+    animation clip 'mixamo.com'\n\tFrom animation clip 'mixamo.com'"
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
