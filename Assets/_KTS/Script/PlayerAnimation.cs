@@ -13,7 +13,7 @@ namespace KTS
         [Header("Animation Settings")]
         [SerializeField] private float dampTime = 0.1f;
         [SerializeField] private float idleThreshold = 0.1f;
-
+        [SerializeField] private PlayerMovement movement;
         // 네트워크 애니메이션 상태
         [Networked] private Vector2 AnimDirection { get; set; }
         [Networked] private float AnimSpeed { get; set; }
@@ -91,7 +91,7 @@ namespace KTS
             animator.SetFloat(VerticalSpeedHash, AnimVerticalSpeed);
             animator.SetBool(GroundedHash, AnimGrounded);
             animator.SetBool(CarryingHash, AnimCarrying);
-
+            animator.SetBool("IsCrouching", movement.IsCrouching);
             // ★ 네트워크 점프 준비 상태 확인
             bool isJumpPreparing = playerMovement != null && playerMovement.IsJumpPreparing;
 
