@@ -1,3 +1,4 @@
+
 using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
@@ -18,7 +19,17 @@ namespace KTS
         [SerializeField] private float jumpHeight = 1f;
         [SerializeField] private float gravity = -20f;
 
+        // ★ 점프 준비 시간
+        [Header("Jump Settings")]
+        [SerializeField, Min(0f)] private float jumpDelay = 0.2f;
+
         [Networked] private NetworkButtons PreviousButtons { get; set; }
+
+        // ★ 네트워크 점프 준비 타이머
+        [Networked] private TickTimer JumpTimer { get; set; }
+
+        // ★ 점프 준비 상태
+        [Networked] public NetworkBool IsJumpPreparing { get; private set; }
 
         private SimpleKCC kcc;
         private PlayerInputHandler inputHandler;
@@ -83,13 +94,35 @@ namespace KTS
                 Vector3 direction = new Vector3(moveInput.x, 0f, moveInput.y);
                 Vector3 velocity = Quaternion.Euler(0f, input.LookRotation.y, 0f) * direction * speed;
 
-                // 점프
                 float jumpImpulse = 0f;
 
-                // 대형 이삿짐 운반 중 점프 제한
-                if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump) && kcc.IsGrounded && !isLargeCarrying)
+                // ★ 점프 입력 확인 및 준비 시작
+                if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump)
+                    && kcc.IsGrounded && !isLargeCarrying && !IsJumpPreparing)
                 {
-                    jumpImpulse = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                    IsJumpPreparing = true;
+
+                    // ★ 점프 준비 시간 설정
+                    JumpTimer = TickTimer.CreateFromSeconds(Runner, jumpDelay);
+                }
+
+                // ★ 점프 준비 상태 처리
+                if (IsJumpPreparing)
+                {
+                    // 지면에서 벗어나거나 대형 이삿짐 운반 시 취소
+                    if (!kcc.IsGrounded || isLargeCarrying)
+                    {
+                        IsJumpPreparing = false;
+                        JumpTimer = TickTimer.None;
+                    }
+                    // 준비 시간이 끝나면 실제 점프 실행
+                    else if (JumpTimer.Expired(Runner))
+                    {
+                        jumpImpulse = Mathf.Sqrt(jumpHeight * -2f * gravity);
+
+                        IsJumpPreparing = false;
+                        JumpTimer = TickTimer.None;
+                    }
                 }
 
                 // 네트워크 예측 이동
