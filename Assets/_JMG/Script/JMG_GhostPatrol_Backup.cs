@@ -122,42 +122,61 @@ public class JMG_GhostPatrol_Backup : MonoBehaviour
         );
 
         Debug.Log("Agent 위치: " + startPosition);
-        Debug.Log("Agent Type ID: " + agent.agentTypeID);
+        Debug.Log("NavMesh 연결: " + agent.isOnNavMesh);
         Debug.Log("현재 위치 주변 NavMesh 검색: " + found);
 
         if (!found)
         {
-            Debug.LogError("Agent와 같은 타입의 NavMesh를 찾지 못했습니다.");
+            Debug.LogError("Agent 주변 NavMesh를 찾지 못했습니다.");
             return;
         }
 
-        Vector2 random = Random.insideUnitCircle * 40f;
+        // 랜덤 이동 위치 생성
+        Vector2 random = Random.insideUnitCircle * patrolRange;
 
         Vector3 targetPosition = hit.position +
             new Vector3(random.x, 0f, random.y);
 
-        if (NavMesh.SamplePosition(
+        bool targetFound = NavMesh.SamplePosition(
             targetPosition,
             out NavMeshHit targetHit,
             5f,
-            filter))
+            filter
+        );
+
+        Debug.Log("랜덤 목적지: " + targetPosition);
+        Debug.Log("주변 NavMesh 탐색: " + targetFound);
+
+        if (!targetFound)
         {
-            NavMeshPath path = new NavMeshPath();
-
-            if (agent.CalculatePath(targetHit.position, path) &&
-                path.status == NavMeshPathStatus.PathComplete)
-            {
-                agent.isStopped = false;
-                agent.SetDestination(targetHit.position);
-
-                Debug.Log("최종 이동 목적지: " + targetHit.position);
-                return;
-            }
+            Debug.LogWarning("랜덤 목적지 주변에 NavMesh가 없습니다.");
+            return;
         }
 
-        Debug.LogWarning("주변에서 연결된 이동 경로를 찾지 못했습니다.");
+        NavMeshPath path = new NavMeshPath();
+
+        bool pathFound = agent.CalculatePath(
+            targetHit.position,
+            path
+        );
+
+        Debug.Log("경로 계산: " + pathFound);
+        Debug.Log("경로 상태: " + path.status);
+        Debug.Log("찾은 NavMesh 위치: " + targetHit.position);
+
+        if (pathFound && path.status == NavMeshPathStatus.PathComplete)
+        {
+            agent.isStopped = false;
+            agent.speed = patrolSpeed;
+
+            bool result = agent.SetDestination(targetHit.position);
+
+            Debug.Log("최종 목적지 설정: " + result);
+            Debug.Log("최종 이동 목적지: " + targetHit.position);
+        }
+        else
+        {
+            Debug.LogWarning("주변에서 연결된 이동 경로를 찾지 못했습니다.");
+        }
     }
-
-
-
 }

@@ -1,30 +1,21 @@
 ﻿
 using UnityEngine;
 using UnityEngine.AI;
-using System.Collections.Generic;
 
 public class JMG_GhostPatrol : MonoBehaviour
 {
-    [Header("Random Waypoints")]
+    [Header("Waypoints")]
     [SerializeField] private Transform[] waypoints;
-    [SerializeField] private float waitTime = 1f;
-
-    [Header("Player Detection")]
-    [SerializeField] private Transform player;
-    [SerializeField] private float detectionRange = 15f;
-    [SerializeField] private float eyeHeight = 1.5f;
-    [SerializeField] private float playerHeight = 1f;
+    [SerializeField] private float waitTime = 1.5f;
 
     [Header("Movement")]
-    [SerializeField] private float patrolSpeed = 7f;
-    [SerializeField] private float chaseSpeed = 10f;
+    [SerializeField] private float patrolSpeed = 25f;
 
     private NavMeshAgent agent;
-
-    private int lastWaypointIndex = -1;
+    private int currentWaypointIndex;
     private float waitTimer;
     private bool isWaiting;
-    private bool isChasing;
+    private bool isMoving;
 
     private void Awake()
     {
@@ -33,151 +24,124 @@ public class JMG_GhostPatrol : MonoBehaviour
 
     private void Start()
     {
+        if (agent == null)
+        {
+            Debug.LogError("Ghost에 NavMeshAgent가 없습니다.");
+            enabled = false;
+            return;
+        }
+
         if (!agent.isOnNavMesh)
         {
             Debug.LogError("Ghost가 NavMesh 위에 없습니다.");
+            enabled = false;
             return;
         }
 
-        SelectRandomWaypoint();
+        if (waypoints == null || waypoints.Length == 0)
+        {
+            Debug.LogError("Waypoints가 연결되지 않았습니다.");
+            enabled = false;
+            return;
+        }
+
+        agent.speed = patrolSpeed;
+        agent.isStopped = false;
+
+        currentWaypointIndex = 0;
+        TryNextWaypoint();
     }
-
-
-    private bool previousChasing = false;
 
     private void Update()
     {
-        if (player == null)
+        if (!isMoving || agent.pathPending)
             return;
 
-        bool canDetect = CanSeePlayer();
-
-        if (canDetect)
+        if (agent.pathStatus != NavMeshPathStatus.PathComplete)
         {
-            isChasing = true;
+            Debug.LogWarning("현재 이동 경로가 끊겼습니다.");
+            TryNextWaypoint();
+            return;
+        }
+
+        if (agent.remainingDistance > agent.stoppingDistance + 0.2f)
+            return;
+
+        if (!isWaiting)
+        {
+            isWaiting = true;
+            waitTimer = waitTime;
+            return;
+        }
+
+        waitTimer -= Time.deltaTime;
+
+        if (waitTimer <= 0f)
+        {
             isWaiting = false;
-
-            agent.speed = chaseSpeed;
-            agent.isStopped = false;
-            agent.SetDestination(player.position);
-
-            if (!previousChasing)
-            {
-                Debug.Log("플레이어 발견!");
-            }
-        }
-        else
-        {
-            if (isChasing)
-            {
-                Debug.Log("플레이어 감지 범위 이탈");
-                isChasing = false;
-
-                // 기존 순찰 목적지를 다시 선택
-                SelectRandomWaypoint();
-            }
-
-            agent.speed = patrolSpeed;
-            agent.isStopped = false;
-
-            Patrol();
-        }
-
-        previousChasing = canDetect;
-    }
-
-
-    private void Patrol()
-    {
-        if (waypoints == null || waypoints.Length == 0)
-            return;
-
-        if (agent.pathPending)
-            return;
-
-        if (agent.remainingDistance <= agent.stoppingDistance + 0.2f)
-        {
-            if (!isWaiting)
-            {
-                isWaiting = true;
-                waitTimer = waitTime;
-                return;
-            }
-
-            waitTimer -= Time.deltaTime;
-
-            if (waitTimer <= 0f)
-            {
-                isWaiting = false;
-                SelectRandomWaypoint();
-            }
+            TryNextWaypoint();
         }
     }
 
-    private void SelectRandomWaypoint()
+    private void TryNextWaypoint()
     {
-        if (waypoints.Length == 0)
-            return;
+        isMoving = false;
+        agent.isStopped = true;
 
-        if (waypoints.Length == 1)
+        for (int i = 0; i < waypoints.Length; i++)
         {
-            lastWaypointIndex = 0;
-        }
-        else
-        {
-            int newIndex;
+            Transform target = waypoints[currentWaypointIndex];
 
-            do
+            currentWaypointIndex =
+                (currentWaypointIndex + 1) % waypoints.Length;
+
+            if (target == null)
+                continue;
+
+            NavMeshPath path = new NavMeshPath();
+
+            bool calculated = agent.CalculatePath(
+                target.position,
+                path
+            );
+
+            Vector3 lastCorner = transform.position;
+
+            if (path.corners.Length > 0)
             {
-                newIndex = Random.Range(0, waypoints.Length);
+                lastCorner = path.corners[path.corners.Length - 1];
             }
-            while (newIndex == lastWaypointIndex);
 
-            lastWaypointIndex = newIndex;
-        }
+            Debug.Log(
+                target.name +
+                "\nGhost 위치: " + agent.nextPosition +
+                "\nWaypoint 위치: " + target.position +
+                "\n경로 마지막 위치: " + lastCorner +
+                "\nCalculatePath: " + calculated +
+                "\nPathStatus: " + path.status
+            );
 
-        Transform target = waypoints[lastWaypointIndex];
+            if (!calculated ||
+                path.status != NavMeshPathStatus.PathComplete)
+            {
+                Debug.LogWarning(
+                    "이동할 수 없는 Waypoint: " + target.name
+                );
 
-        if (target == null)
-            return;
+                continue;
+            }
 
-        NavMeshPath path = new NavMeshPath();
-
-        if (agent.CalculatePath(target.position, path) &&
-            path.status == NavMeshPathStatus.PathComplete)
-        {
             agent.isStopped = false;
             agent.SetDestination(target.position);
 
-            Debug.Log("다음 순찰 위치: " + target.name);
+            isMoving = true;
+
+            Debug.Log("Ghost 이동 시작: " + target.name);
+            return;
         }
-        else
-        {
-            Debug.LogWarning(
-                "이동할 수 없는 웨이포인트: " + target.name
-            );
-        }
+
+        Debug.LogError(
+            "모든 Waypoint로 이동할 수 없습니다. NavMesh 연결을 확인하세요."
+        );
     }
-
-
-
-    private bool CanSeePlayer()
-    {
-        if (player == null)
-            return false;
-
-        Vector3 ghostPos = transform.position;
-        Vector3 playerPos = player.position;
-
-        // 높이(Y)를 제외하고 수평 거리만 계산
-        ghostPos.y = 0f;
-        playerPos.y = 0f;
-
-        float distance = Vector3.Distance(ghostPos, playerPos);
-
-        Debug.Log("플레이어 수평 거리: " + distance);
-
-        return distance <= detectionRange;
-    }
-
 }
