@@ -1261,15 +1261,15 @@ MonoBehaviour:
   crouchingHeight: 0.65
   crouchCameraOffset: 0.35
   crouchCameraSpeed: 12
-  characterRadius: 0.17
+  characterRadius: 0.3
   standBlockMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  jumpDelay: 0.15
+  jumpDelay: 0.1
   _IsCrouching:
     RawValue: 0
   _IsJumpPreparing:
-    RawValue: 0
+    RawValue: 1
 --- !u!114 &849665418907003293
 MonoBehaviour:
   m_ObjectHideFlags: 0
