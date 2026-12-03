@@ -1254,6 +1254,7 @@ GameObject:
   - component: {fileID: 9141285831620414615}
   - component: {fileID: 3618727505954196050}
   - component: {fileID: 3612219095632409277}
+  - component: {fileID: 1390750733568813949}
   m_Layer: 0
   m_Name: Player01
   m_TagString: Untagged
@@ -1303,6 +1304,7 @@ MonoBehaviour:
   - {fileID: 9141285831620414615}
   - {fileID: 3618727505954196050}
   - {fileID: 3612219095632409277}
+  - {fileID: 1390750733568813949}
   ForceRemoteRenderTimeframe: 0
 --- !u!54 &1201916261172438227
 Rigidbody:
@@ -1481,6 +1483,22 @@ MonoBehaviour:
   flashlight: {fileID: 6472111485668782347}
   _IsFlashlightOn:
     RawValue: 0
+--- !u!114 &1390750733568813949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7933919208946416300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 502b03d58cda4bd4c9d378d9cf7f643b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.PlayerStatus
+  startingMaxHealth: 5
+  healthLimit: 10
+  _Health: 0
+  _MaxHealth: 0
 --- !u!1 &8092662771761049616
 GameObject:
   m_ObjectHideFlags: 0
