@@ -20001,11 +20001,38 @@ PrefabInstance:
       propertyPath: m_Name
       value: EmoteCanvas
       objectReference: {fileID: 0}
+    - target: {fileID: 8263990643981988269, guid: 060d34af195a5354ea20e1830d01852b, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9075335267137916498, guid: 060d34af195a5354ea20e1830d01852b, type: 3}
+      propertyPath: m_SortingOrder
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 9135693647072360812, guid: 060d34af195a5354ea20e1830d01852b, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 587101224}
+    - target: {fileID: 9135693647072360812, guid: 060d34af195a5354ea20e1830d01852b, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: SelectEmote
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 060d34af195a5354ea20e1830d01852b, type: 3}
+--- !u!114 &587101224 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 991334702031558288, guid: 060d34af195a5354ea20e1830d01852b, type: 3}
+  m_PrefabInstance: {fileID: 587101223}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1d2419bd4ac6524784ba9081b1105a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.EmoteMenu
 --- !u!1 &590583603
 GameObject:
   m_ObjectHideFlags: 0
@@ -27108,6 +27135,14 @@ PrefabInstance:
     - target: {fileID: 5915785806698732712, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
       propertyPath: m_Name
       value: InteractionCanvas
+      objectReference: {fileID: 0}
+    - target: {fileID: 7196879952815651775, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7776877798313325294, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+      propertyPath: m_SortingOrder
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7796585891602920219, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
       propertyPath: m_Pivot.x
