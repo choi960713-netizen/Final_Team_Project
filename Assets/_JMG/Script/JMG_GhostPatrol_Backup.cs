@@ -4,84 +4,116 @@ using UnityEngine.AI;
 
 public class JMG_GhostPatrol_Backup : MonoBehaviour
 {
-    [Header("Random Patrol")]
-    [SerializeField] private float patrolRange = 12f;
+    [Header("Patrol Settings")]
+    [SerializeField] private Transform[] waypoints;
+    [SerializeField] private float patrolSpeed = 3.5f;
     [SerializeField] private float waitTime = 2f;
 
     [Header("Player Detection")]
     [SerializeField] private Transform player;
-    [SerializeField] private float detectionRange = 8f;
+    [SerializeField] private float detectionRange = 15f;
     [SerializeField] private float eyeHeight = 1.5f;
+    [SerializeField] private float playerHeight = 1f;
 
-    [Header("Movement")]
-    [SerializeField] private float patrolSpeed = 2.5f;
-    [SerializeField] private float chaseSpeed = 4.5f;
+    [Header("Chase Settings")]
+    [SerializeField] private float chaseSpeed = 6f;
 
+    [SerializeField] private float loseRange = 20f;
+    [SerializeField] private float loseWaitTime = 3f;
+
+    private float loseTimer;
     private NavMeshAgent agent;
-
-    private bool isChasing;
+    private int currentIndex = -1;
+    private int previousIndex = -1;
     private float waitTimer;
+    private bool isWaiting;
+    private bool isChasing;
 
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
     }
 
-
     private void Start()
     {
-        Debug.Log("Ghost Transform 위치: " + transform.position);
-        Debug.Log("Agent 실제 위치: " + agent.nextPosition);
-        Debug.Log("NavMesh 연결: " + agent.isOnNavMesh);
+        if (agent == null || !agent.isOnNavMesh)
+        {
+            Debug.LogError("Ghost NavMeshAgent를 확인하세요.");
+            enabled = false;
+            return;
+        }
 
-        SetRandomDestination();
+        if (waypoints == null || waypoints.Length == 0)
+        {
+            Debug.LogError("Waypoints가 연결되지 않았습니다.");
+            enabled = false;
+            return;
+        }
+
+        agent.speed = patrolSpeed;
+        MoveToWaypoint();
     }
-
-
 
     private void Update()
     {
-        // 플레이어가 연결되어 있을 때만 감지
-        isChasing = player != null && CanSeePlayer();
+        if (player == null)
+        {
+            Patrol();
+            return;
+        }
 
+        float distance = Vector3.Distance(
+            transform.position,
+            player.position
+        );
+
+        // 플레이어 감지
+        if (!isChasing && distance <= detectionRange && CanSeePlayer())
+        {
+            isChasing = true;
+            loseTimer = 0f;
+            isWaiting = false;
+
+            Debug.Log("플레이어 발견! 추격 시작!");
+        }
+
+        // 추격 중
         if (isChasing)
         {
-            agent.speed = chaseSpeed;
-            agent.isStopped = false;
-            agent.SetDestination(player.position);
-        }
-        else
-        {
-            agent.speed = patrolSpeed;
-            agent.isStopped = false;
-
-            if (agent.pathPending) return;
-
-            if (agent.remainingDistance <= agent.stoppingDistance + 0.1f)
+            // 다시 가까워지면 추격 유지
+            if (distance <= loseRange && CanSeePlayer())
             {
-                if (waitTimer < 0f)
-                {
-                    waitTimer = waitTime;
-                }
+                loseTimer = 0f;
 
-                waitTimer -= Time.deltaTime;
+                agent.speed = chaseSpeed;
+                agent.isStopped = false;
+                agent.SetDestination(player.position);
+            }
+            else
+            {
+                loseTimer += Time.deltaTime;
 
-                if (waitTimer <= 0f)
+                if (loseTimer >= loseWaitTime)
                 {
-                    SetRandomDestination();
+                    isChasing = false;
+                    loseTimer = 0f;
+
+                    Debug.Log("플레이어 놓침! 순찰 복귀!");
+
+                    MoveToWaypoint();
                 }
             }
-        }
-    }
 
+            return;
+        }
+
+        Patrol();
+    }
 
     private bool CanSeePlayer()
     {
-        Vector3 origin =
-            transform.position + Vector3.up * eyeHeight;
-
-        Vector3 target =
-            player.position + Vector3.up;
+        Vector3 origin = transform.position + Vector3.up * eyeHeight;
+        Vector3 target = player.position + Vector3.up * playerHeight;
 
         Vector3 direction = target - origin;
         float distance = direction.magnitude;
@@ -102,81 +134,85 @@ public class JMG_GhostPatrol_Backup : MonoBehaviour
         return false;
     }
 
-
-
-
-    private void SetRandomDestination()
+    private void ChasePlayer()
     {
-        NavMeshQueryFilter filter = new NavMeshQueryFilter();
-
-        filter.agentTypeID = agent.agentTypeID;
-        filter.areaMask = agent.areaMask;
-
-        Vector3 startPosition = agent.nextPosition;
-
-        bool found = NavMesh.SamplePosition(
-            startPosition,
-            out NavMeshHit hit,
-            2f,
-            filter
-        );
-
-        Debug.Log("Agent 위치: " + startPosition);
-        Debug.Log("NavMesh 연결: " + agent.isOnNavMesh);
-        Debug.Log("현재 위치 주변 NavMesh 검색: " + found);
-
-        if (!found)
+        if (!isChasing)
         {
-            Debug.LogError("Agent 주변 NavMesh를 찾지 못했습니다.");
+            isChasing = true;
+            isWaiting = false;
+            Debug.Log("플레이어 발견! 추격 시작!");
+        }
+
+        agent.speed = chaseSpeed;
+        agent.isStopped = false;
+        agent.SetDestination(player.position);
+    }
+
+    private void Patrol()
+    {
+        if (agent.pathPending)
+            return;
+
+        if (agent.remainingDistance > agent.stoppingDistance + 0.2f)
+        {
+            isWaiting = false;
             return;
         }
 
-        // 랜덤 이동 위치 생성
-        Vector2 random = Random.insideUnitCircle * patrolRange;
-
-        Vector3 targetPosition = hit.position +
-            new Vector3(random.x, 0f, random.y);
-
-        bool targetFound = NavMesh.SamplePosition(
-            targetPosition,
-            out NavMeshHit targetHit,
-            5f,
-            filter
-        );
-
-        Debug.Log("랜덤 목적지: " + targetPosition);
-        Debug.Log("주변 NavMesh 탐색: " + targetFound);
-
-        if (!targetFound)
+        if (!isWaiting)
         {
-            Debug.LogWarning("랜덤 목적지 주변에 NavMesh가 없습니다.");
+            isWaiting = true;
+            waitTimer = waitTime;
             return;
         }
 
-        NavMeshPath path = new NavMeshPath();
+        waitTimer -= Time.deltaTime;
 
-        bool pathFound = agent.CalculatePath(
-            targetHit.position,
-            path
-        );
-
-        Debug.Log("경로 계산: " + pathFound);
-        Debug.Log("경로 상태: " + path.status);
-        Debug.Log("찾은 NavMesh 위치: " + targetHit.position);
-
-        if (pathFound && path.status == NavMeshPathStatus.PathComplete)
+        if (waitTimer <= 0f)
         {
-            agent.isStopped = false;
-            agent.speed = patrolSpeed;
+            isWaiting = false;
+            MoveToWaypoint();
+        }
+    }
 
-            bool result = agent.SetDestination(targetHit.position);
+    private void MoveToWaypoint()
+    {
+        if (waypoints == null || waypoints.Length == 0)
+            return;
 
-            Debug.Log("최종 목적지 설정: " + result);
-            Debug.Log("최종 이동 목적지: " + targetHit.position);
+        if (waypoints.Length == 1)
+        {
+            currentIndex = 0;
         }
         else
         {
-            Debug.LogWarning("주변에서 연결된 이동 경로를 찾지 못했습니다.");
+            int randomIndex;
+
+            do
+            {
+                randomIndex = Random.Range(0, waypoints.Length);
+            }
+            while (randomIndex == previousIndex ||
+                   waypoints[randomIndex] == null);
+
+            currentIndex = randomIndex;
         }
+
+        Transform target = waypoints[currentIndex];
+
+        if (target == null)
+            return;
+
+        previousIndex = currentIndex;
+
+        agent.speed = patrolSpeed;
+        agent.isStopped = false;
+
+        bool result = agent.SetDestination(target.position);
+
+        Debug.Log(
+            "랜덤 순찰 목적지: " + target.name +
+            " / 설정 성공: " + result
+        );
     }
 }

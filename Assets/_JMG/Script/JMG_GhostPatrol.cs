@@ -17,21 +17,32 @@ public class JMG_GhostPatrol : MonoBehaviour
 
     [Header("Chase Settings")]
     [SerializeField] private float chaseSpeed = 6f;
-
     [SerializeField] private float loseRange = 20f;
     [SerializeField] private float loseWaitTime = 3f;
 
-    private float loseTimer;
-    private NavMeshAgent agent; 
+    [Header("Attack Settings")]
+    [SerializeField] private float attackRange = 2.5f;
+
+    [Header("Animation")]
+    [SerializeField] private GhostAnimationController_HGD animationController;
+
+    private NavMeshAgent agent;
+
     private int currentIndex = -1;
     private int previousIndex = -1;
+
     private float waitTimer;
+    private float loseTimer;
+
     private bool isWaiting;
     private bool isChasing;
 
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+
+        if (animationController == null)
+            animationController = GetComponent<GhostAnimationController_HGD>();
     }
 
     private void Start()
@@ -39,6 +50,13 @@ public class JMG_GhostPatrol : MonoBehaviour
         if (agent == null || !agent.isOnNavMesh)
         {
             Debug.LogError("Ghost NavMeshAgent를 확인하세요.");
+            enabled = false;
+            return;
+        }
+
+        if (animationController == null)
+        {
+            Debug.LogError("Ghost Animation Controller가 없습니다.");
             enabled = false;
             return;
         }
@@ -51,6 +69,7 @@ public class JMG_GhostPatrol : MonoBehaviour
         }
 
         agent.speed = patrolSpeed;
+
         MoveToWaypoint();
     }
 
@@ -67,36 +86,61 @@ public class JMG_GhostPatrol : MonoBehaviour
             player.position
         );
 
-        // 플레이어 감지
-        if (!isChasing && distance <= detectionRange && CanSeePlayer())
+        // 플레이어 최초 감지
+        if (!isChasing &&
+            distance <= detectionRange &&
+            CanSeePlayer(detectionRange))
         {
             isChasing = true;
             loseTimer = 0f;
             isWaiting = false;
 
+            animationController.SetState(
+                GhostAnimationController_HGD.GhostState.Chase
+            );
+
             Debug.Log("플레이어 발견! 추격 시작!");
         }
 
-        // 추격 중
+        // 추격 상태
         if (isChasing)
         {
-            // 다시 가까워지면 추격 유지
-            if (distance <= loseRange && CanSeePlayer())
+            if (distance <= loseRange && CanSeePlayer(loseRange))
             {
                 loseTimer = 0f;
 
-                agent.speed = chaseSpeed;
-                agent.isStopped = false;
-                agent.SetDestination(player.position);
+                // 공격 범위에 들어온 경우
+                if (distance <= attackRange)
+                {
+                    agent.isStopped = true;
+
+                    animationController.SetState(
+                        GhostAnimationController_HGD.GhostState.Attack
+                    );
+                }
+                else
+                {
+                    // 공격 범위 밖이면 추격
+                    agent.isStopped = false;
+                    agent.speed = chaseSpeed;
+                    agent.SetDestination(player.position);
+
+                    animationController.SetState(
+                        GhostAnimationController_HGD.GhostState.Chase
+                    );
+                }
             }
             else
             {
+                // 플레이어를 놓친 시간 계산
                 loseTimer += Time.deltaTime;
 
                 if (loseTimer >= loseWaitTime)
                 {
                     isChasing = false;
                     loseTimer = 0f;
+
+                    agent.isStopped = false;
 
                     Debug.Log("플레이어 놓침! 순찰 복귀!");
 
@@ -110,22 +154,26 @@ public class JMG_GhostPatrol : MonoBehaviour
         Patrol();
     }
 
-    private bool CanSeePlayer()
+    private bool CanSeePlayer(float maxDistance)
     {
-        Vector3 origin = transform.position + Vector3.up * eyeHeight;
-        Vector3 target = player.position + Vector3.up * playerHeight;
+        Vector3 origin =
+            transform.position + Vector3.up * eyeHeight;
+
+        Vector3 target =
+            player.position + Vector3.up * playerHeight;
 
         Vector3 direction = target - origin;
+
         float distance = direction.magnitude;
 
-        if (distance > detectionRange)
+        if (distance > maxDistance)
             return false;
 
         if (Physics.Raycast(
             origin,
             direction.normalized,
             out RaycastHit hit,
-            detectionRange))
+            maxDistance))
         {
             return hit.transform == player ||
                    hit.transform.IsChildOf(player);
@@ -134,38 +182,32 @@ public class JMG_GhostPatrol : MonoBehaviour
         return false;
     }
 
-    private void ChasePlayer()
-    {
-        if (!isChasing)
-        {
-            isChasing = true;
-            isWaiting = false;
-            Debug.Log("플레이어 발견! 추격 시작!");
-        }
-
-        agent.speed = chaseSpeed;
-        agent.isStopped = false;
-        agent.SetDestination(player.position);
-    }
-
     private void Patrol()
     {
         if (agent.pathPending)
             return;
 
-        if (agent.remainingDistance > agent.stoppingDistance + 0.2f)
+        if (agent.remainingDistance >
+            agent.stoppingDistance + 0.2f)
         {
             isWaiting = false;
             return;
         }
 
+        // Waypoint 도착
         if (!isWaiting)
         {
             isWaiting = true;
             waitTimer = waitTime;
+
+            animationController.SetState(
+                GhostAnimationController_HGD.GhostState.Idle
+            );
+
             return;
         }
 
+        // 대기 시간
         waitTimer -= Time.deltaTime;
 
         if (waitTimer <= 0f)
@@ -180,28 +222,54 @@ public class JMG_GhostPatrol : MonoBehaviour
         if (waypoints == null || waypoints.Length == 0)
             return;
 
-        if (waypoints.Length == 1)
-        {
-            currentIndex = 0;
-        }
-        else
-        {
-            int randomIndex;
+        // 유효한 Waypoint 개수 확인
+        int validCount = 0;
 
-            do
+        foreach (Transform waypoint in waypoints)
+        {
+            if (waypoint != null)
+                validCount++;
+        }
+
+        if (validCount == 0)
+        {
+            Debug.LogError("사용 가능한 Waypoint가 없습니다.");
+            return;
+        }
+
+        // 랜덤 목적지 선택
+        int randomIndex = -1;
+
+        for (int attempt = 0; attempt < 30; attempt++)
+        {
+            int candidate = Random.Range(0, waypoints.Length);
+
+            if (waypoints[candidate] == null)
+                continue;
+
+            if (validCount > 1 && candidate == previousIndex)
+                continue;
+
+            randomIndex = candidate;
+            break;
+        }
+
+        // 랜덤 선택 실패 시 첫 번째 유효 지점 사용
+        if (randomIndex == -1)
+        {
+            for (int i = 0; i < waypoints.Length; i++)
             {
-                randomIndex = Random.Range(0, waypoints.Length);
+                if (waypoints[i] != null)
+                {
+                    randomIndex = i;
+                    break;
+                }
             }
-            while (randomIndex == previousIndex ||
-                   waypoints[randomIndex] == null);
-
-            currentIndex = randomIndex;
         }
+
+        currentIndex = randomIndex;
 
         Transform target = waypoints[currentIndex];
-
-        if (target == null)
-            return;
 
         previousIndex = currentIndex;
 
@@ -209,6 +277,10 @@ public class JMG_GhostPatrol : MonoBehaviour
         agent.isStopped = false;
 
         bool result = agent.SetDestination(target.position);
+
+        animationController.SetState(
+            GhostAnimationController_HGD.GhostState.Move
+        );
 
         Debug.Log(
             "랜덤 순찰 목적지: " + target.name +

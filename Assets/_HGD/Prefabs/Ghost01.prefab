@@ -73,6 +73,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4842668610517147818}
+  - component: {fileID: 1641522535284268884}
+  - component: {fileID: 5066829167672767770}
   - component: {fileID: 388053292813139215}
   - component: {fileID: 1612697258338124684}
   - component: {fileID: 2925072175241516371}
@@ -102,6 +104,50 @@ Transform:
   - {fileID: 7505464918676315495}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!195 &1641522535284268884
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7219770978151029086}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.5
+  m_Speed: 3.5
+  m_Acceleration: 8
+  avoidancePriority: 50
+  m_AngularSpeed: 120
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 2
+  m_BaseOffset: 0
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &5066829167672767770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7219770978151029086}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c11c8189235c59a42a99812fcb37b9c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostPatrol
+  waypoints: []
+  patrolSpeed: 3.5
+  waitTime: 2
+  player: {fileID: 0}
+  detectionRange: 15
+  eyeHeight: 1.5
+  playerHeight: 1
+  chaseSpeed: 6
+  loseRange: 20
+  loseWaitTime: 3
 --- !u!114 &388053292813139215
 MonoBehaviour:
   m_ObjectHideFlags: 0
