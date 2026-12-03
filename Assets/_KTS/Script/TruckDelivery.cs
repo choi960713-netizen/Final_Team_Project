@@ -214,18 +214,31 @@ namespace KTS
             return true;
         }
 
-        // 현재 Runner의 트럭 찾기
-        public static void DispatchNearby(NetworkRunner runner, Vector3 playerPosition)
+        // 주변 트럭 출발 요청
+        public static bool DispatchNearby(NetworkRunner runner, Vector3 playerPosition)
         {
             TruckDelivery[] trucks = FindObjectsByType<TruckDelivery>(FindObjectsSortMode.None);
 
             foreach (TruckDelivery truck in trucks)
             {
                 if (truck.Object == null || !truck.Object.IsValid) continue;
-                if (truck.Runner != runner) continue;
+                if (truck.Runner != runner || !truck.HasStateAuthority) continue;
+                if (truck.dispatchPoint == null) continue;
 
-                if (truck.TryDispatch(playerPosition)) return;
+                // 트럭 단말기와 거리 확인
+                float distance = Vector3.Distance(playerPosition, truck.dispatchPoint.position);
+
+                if (distance > truck.dispatchDistance) continue;
+
+                // 트럭 출발 시도
+                truck.TryDispatch(playerPosition);
+
+                // 단말기 근처에서는 F키를 트럭 조작에만 사용
+                return true;
             }
+
+            // 주변에 트럭 단말기가 없음
+            return false;
         }
 
         // 모든 플레이어에게 UI 및 트럭 상태 표시
