@@ -177,6 +177,12 @@ namespace KTS
                 if (interaction != null)
                     interaction.ProcessInput(input, PreviousButtons);
 
+                // 트럭 출발 요청
+                if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.DispatchTruck))
+                {
+                    TruckDelivery.DispatchNearby(Runner, transform.position);
+                }
+
                 // 실제 이삿짐 운반 상태 확인
                 CarryableItem heldItem = interaction != null ? interaction.HeldCarryable : null;
                 bool isCarrying = heldItem != null && heldItem.IsCarried;

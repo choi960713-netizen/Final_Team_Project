@@ -57,6 +57,10 @@ namespace KTS
                 return;
             }
 
+            // 트럭 출발 입력
+            if (Keyboard.current.fKey.wasPressedThisFrame)
+                gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, true);
+
             // 이동 입력
             Vector2 move = Vector2.zero;
 
@@ -99,9 +103,10 @@ namespace KTS
             // 버튼 입력 초기화
             resetJump = true;
             resetInteract = true;
-            gameplayInput.Buttons.Set(PlayerButton.Crouch, false);
 
-            // 초기화하기 전 입력값 반환
+            gameplayInput.Buttons.Set(PlayerButton.Crouch, false);
+            gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, false);
+
             return input;
         }
 
