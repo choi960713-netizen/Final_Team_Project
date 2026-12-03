@@ -11,6 +11,7 @@ namespace KTS
         [Header("References")]
         [SerializeField] private Transform cameraRoot;
         [SerializeField] private GameObject body;
+        [SerializeField] private PlayerFlashlight playerFlashlight;
 
         [Header("Movement Settings")]
         [SerializeField] private float walkSpeed = 4f;
@@ -176,6 +177,21 @@ namespace KTS
                 // 이삿짐 상호작용
                 if (interaction != null)
                     interaction.ProcessInput(input, PreviousButtons);
+
+                // 손전등 시선 방향 갱신
+                if (playerFlashlight != null)
+                    playerFlashlight.UpdateLookRotation(input.LookRotation);
+
+                // F키 상호작용
+                if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.DispatchTruck))
+                {
+                    // 트럭 단말기 근처라면 트럭 출발
+                    bool truckInteraction = TruckDelivery.DispatchNearby(Runner, transform.position);
+
+                    // 단말기 근처가 아니라면 손전등 켜기 / 끄기
+                    if (!truckInteraction && playerFlashlight != null)
+                        playerFlashlight.ToggleFlashlight();
+                }
 
                 // 실제 이삿짐 운반 상태 확인
                 CarryableItem heldItem = interaction != null ? interaction.HeldCarryable : null;

@@ -8,7 +8,8 @@ namespace KTS
         Jump,
         Sprint,
         Interact,
-        Crouch
+        Crouch,
+        DispatchTruck
     }
 
     public struct GameplayInput : INetworkInput

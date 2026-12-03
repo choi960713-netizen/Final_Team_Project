@@ -69,6 +69,8 @@ namespace KTS
         public int Value => Mathf.RoundToInt(value * DurabilityRatio);
         public bool IsBroken => Durability <= 0;
 
+        // 배송 시 지급할 이삿짐 가격
+        public int DeliveryPrice => Value;
         public float SpeedMultiplier => itemSize switch
         {
             ItemSize.Small => smallSpeed,
