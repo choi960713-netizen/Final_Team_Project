@@ -68,7 +68,11 @@ namespace KTS
         public float DurabilityRatio => Mathf.Clamp01((float)Durability / MaxDurability);
         public int Value => Mathf.RoundToInt(value * DurabilityRatio);
         public bool IsBroken => Durability <= 0;
+        // 내구도 UI에 전달할 비율
+        public float HudDurabilityRatio => Mathf.Clamp01(DurabilityRatio);
 
+        // 배송 시 지급할 이삿짐 가격
+        public int DeliveryPrice => Value;
         public float SpeedMultiplier => itemSize switch
         {
             ItemSize.Small => smallSpeed,

@@ -18,13 +18,13 @@ namespace KTS
         private void Update()
         {
             // 이모트 메뉴 활성화 중 입력 수집 중지
-            if (EmoteMenu.IsOpen) return;
+            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen) return;
 
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
 
             // 이모트 메뉴 활성화 중 이동 및 버튼 입력 차단
-            if (EmoteMenu.IsOpen)
+            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
@@ -57,6 +57,10 @@ namespace KTS
                 return;
             }
 
+            // 트럭 출발 입력
+            if (Keyboard.current.fKey.wasPressedThisFrame)
+                gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, true);
+
             // 이동 입력
             Vector2 move = Vector2.zero;
 
@@ -81,6 +85,10 @@ namespace KTS
                 gameplayInput.Buttons.Set(PlayerButton.Jump, true);
 
             gameplayInput.Buttons.Set(PlayerButton.Sprint, keyboard.leftShiftKey.isPressed);
+            
+            // 앉기 토글 입력
+            if (Keyboard.current.ctrlKey.wasPressedThisFrame)
+                gameplayInput.Buttons.Set(PlayerButton.Crouch, true);
 
             // 상호작용
             if (keyboard.eKey.isPressed || keyboard.eKey.wasPressedThisFrame)
@@ -89,10 +97,17 @@ namespace KTS
 
         public GameplayInput CollectInput()
         {
+            // 현재 입력값 복사
+            GameplayInput input = gameplayInput;
+
+            // 버튼 입력 초기화
             resetJump = true;
             resetInteract = true;
 
-            return gameplayInput;
+            gameplayInput.Buttons.Set(PlayerButton.Crouch, false);
+            gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, false);
+
+            return input;
         }
 
         public void LockCursor()

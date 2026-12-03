@@ -31,6 +31,8 @@ namespace KTS
             // T키로 메뉴 열기 및 닫기
             if (Keyboard.current.tKey.wasPressedThisFrame)
             {
+                if (CharacterCabinet.IsOpen) return;
+
                 if (IsOpen)
                     SetOpen(false);
                 else if (PlayerEmote.Local.CanEmote)

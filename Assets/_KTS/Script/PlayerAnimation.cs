@@ -13,6 +13,10 @@ namespace KTS
         [Header("Animation Settings")]
         [SerializeField] private float dampTime = 0.1f;
         [SerializeField] private float idleThreshold = 0.1f;
+        [SerializeField] private PlayerMovement movement;
+
+        [Header("Carry Lower Body")]
+        [SerializeField] private float carryLowerBodyBlendSpeed = 12f;
 
         // 네트워크 애니메이션 상태
         [Networked] private Vector2 AnimDirection { get; set; }
@@ -91,12 +95,49 @@ namespace KTS
             animator.SetFloat(VerticalSpeedHash, AnimVerticalSpeed);
             animator.SetBool(GroundedHash, AnimGrounded);
             animator.SetBool(CarryingHash, AnimCarrying);
-
+            animator.SetBool("IsCrouching", movement.IsCrouching);
             // ★ 네트워크 점프 준비 상태 확인
             bool isJumpPreparing = playerMovement != null && playerMovement.IsJumpPreparing;
 
             // ★ 실제 점프 이전에 점프 애니메이션 재생
             animator.SetBool(JumpPreparingHash, isJumpPreparing);
+
+            UpdateCarryLowerBody();
+        }
+        // 이삿짐 운반 중 방향별 하체 애니메이션
+        private void UpdateCarryLowerBody()
+        {
+            int layerIndex = animator.GetLayerIndex("CarryLowerBody");
+
+            if (layerIndex < 0) return;
+
+            // 현재 애니메이션 상태 확인
+            bool isCarrying = animator.GetBool("IsCarrying");
+            bool isGrounded = animator.GetBool("IsGrounded");
+            bool isCarryState = animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Carry");
+
+            // 이동 방향 확인
+            float moveX = animator.GetFloat("MoveX");
+            float moveY = animator.GetFloat("MoveY");
+
+            // 좌우 및 뒤쪽 이동 확인
+            bool isMovingSideways = Mathf.Abs(moveX) > 0.1f;
+            bool isMovingBackward = moveY < -0.1f;
+
+            // 하체 레이어 활성화 조건
+            bool useLowerBody = isCarrying && isGrounded && isCarryState && (isMovingSideways || isMovingBackward);
+
+            // 하체 애니메이션 가중치 조절
+            float targetWeight = useLowerBody ? 1f : 0f;
+            float currentWeight = animator.GetLayerWeight(layerIndex);
+            float weight = Mathf.MoveTowards(currentWeight, targetWeight, Time.deltaTime * carryLowerBodyBlendSpeed);
+
+            animator.SetLayerWeight(layerIndex, weight);
+        }
+        // 캐릭터 변경 시 Animator 교체
+        public void SetCharacterAnimator(Animator newAnimator)
+        {
+            animator = newAnimator;
         }
     }
 }
