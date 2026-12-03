@@ -1252,11 +1252,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KTS.PlayerMovement
   cameraRoot: {fileID: 5482762363296881696}
   body: {fileID: 6340550767055102577}
-  walkSpeed: 1.5
-  sprintSpeed: 5
+  walkSpeed: 3
+  sprintSpeed: 6
   jumpHeight: 1.2
   gravity: -20
+  crouchSpeedMultiplier: 1.5
+  standingHeight: 1.05
+  crouchingHeight: 0.65
+  crouchCameraOffset: 0.35
+  crouchCameraSpeed: 12
+  characterRadius: 0.17
+  standBlockMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
   jumpDelay: 0.15
+  _IsCrouching:
+    RawValue: 0
   _IsJumpPreparing:
     RawValue: 0
 --- !u!114 &849665418907003293
@@ -1293,6 +1304,7 @@ MonoBehaviour:
   animator: {fileID: 8773715337442641646}
   dampTime: 0.01
   idleThreshold: 0.1
+  movement: {fileID: 4307342640429251910}
 --- !u!114 &3618727505954196050
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1320,6 +1332,7 @@ MonoBehaviour:
   - {fileID: -203655887218126122, guid: 4376925eeae946c4fb9362fcd2fc1f96, type: 3}
   - {fileID: -203655887218126122, guid: 7dcf16fc26258a34882fb630842f8b94, type: 3}
   blendSpeed: 12
+  movement: {fileID: 4307342640429251910}
   _ActiveEmote: 0
 --- !u!1 &8092662771761049616
 GameObject:

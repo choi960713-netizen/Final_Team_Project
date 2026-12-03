@@ -16,7 +16,7 @@ namespace KTS
         [Header("Emote Settings")]
         [SerializeField] private AnimationClip[] emoteClips;
         [SerializeField] private float blendSpeed = 12f;
-
+        [SerializeField] private PlayerMovement movement;
         [Networked] public int ActiveEmote { get; set; }
         [Networked] private TickTimer EmoteTimer { get; set; }
         [Networked] private int EmoteVersion { get; set; }
@@ -26,7 +26,7 @@ namespace KTS
         private int lastVersion;
 
         // 이모트 사용 가능 여부
-        public bool CanEmote => kcc.IsGrounded && !interaction.IsCarrying;
+        public bool CanEmote => kcc.IsGrounded && !interaction.IsCarrying && !movement.IsCrouching;
 
         // 플레이어 생성
         public override void Spawned()
