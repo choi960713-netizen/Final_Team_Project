@@ -88,7 +88,7 @@ public class GhostAnimationController_HGD : MonoBehaviour
     private void Start()
     {
         // 게임 시작 시 Idle 상태 적용
-        SetState(GhostState.Idle);
+        SetState(GhostState.Move);
         previousState = GhostState.Idle;
     }
 
