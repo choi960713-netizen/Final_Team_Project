@@ -81,6 +81,10 @@ namespace KTS
                 gameplayInput.Buttons.Set(PlayerButton.Jump, true);
 
             gameplayInput.Buttons.Set(PlayerButton.Sprint, keyboard.leftShiftKey.isPressed);
+            
+            // 앉기 토글 입력
+            if (Keyboard.current.ctrlKey.wasPressedThisFrame)
+                gameplayInput.Buttons.Set(PlayerButton.Crouch, true);
 
             // 상호작용
             if (keyboard.eKey.isPressed || keyboard.eKey.wasPressedThisFrame)
@@ -89,10 +93,16 @@ namespace KTS
 
         public GameplayInput CollectInput()
         {
+            // 현재 입력값 복사
+            GameplayInput input = gameplayInput;
+
+            // 버튼 입력 초기화
             resetJump = true;
             resetInteract = true;
+            gameplayInput.Buttons.Set(PlayerButton.Crouch, false);
 
-            return gameplayInput;
+            // 초기화하기 전 입력값 반환
+            return input;
         }
 
         public void LockCursor()
