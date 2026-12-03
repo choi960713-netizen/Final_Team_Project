@@ -1127,7 +1127,7 @@ GameObject:
   - component: {fileID: 3618727505954196050}
   m_Layer: 0
   m_Name: Player01
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1305,6 +1305,7 @@ MonoBehaviour:
   dampTime: 0.01
   idleThreshold: 0.1
   movement: {fileID: 4307342640429251910}
+  carryLowerBodyBlendSpeed: 12
 --- !u!114 &3618727505954196050
 MonoBehaviour:
   m_ObjectHideFlags: 0

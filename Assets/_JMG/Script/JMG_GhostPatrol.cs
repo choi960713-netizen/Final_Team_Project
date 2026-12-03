@@ -10,7 +10,7 @@ public class JMG_GhostPatrol : MonoBehaviour
     [SerializeField] private float waitTime = 2f;
 
     [Header("Player Detection")]
-    [SerializeField] private Transform player;
+    private Transform player;
     [SerializeField] private float detectionRange = 15f;
     [SerializeField] private float eyeHeight = 1.5f;
     [SerializeField] private float playerHeight = 1f;
@@ -33,6 +33,8 @@ public class JMG_GhostPatrol : MonoBehaviour
 
     private float waitTimer;
     private float loseTimer;
+    private float destinationUpdateTimer;
+    [SerializeField] private float destinationUpdateInterval = 0.2f;
 
     private bool isWaiting;
     private bool isChasing;
@@ -69,16 +71,29 @@ public class JMG_GhostPatrol : MonoBehaviour
         }
 
         agent.speed = patrolSpeed;
+        agent.stoppingDistance = 2f;
+        agent.isStopped = false;
+
+        FindPlayer();
 
         MoveToWaypoint();
+
+        animationController.SetState(
+            GhostAnimationController_HGD.GhostState.Move
+        );
     }
 
     private void Update()
     {
         if (player == null)
         {
-            Patrol();
-            return;
+            FindPlayer();
+
+            if (player == null)
+            {
+                Patrol();
+                return;
+            }
         }
 
         float distance = Vector3.Distance(
@@ -86,20 +101,34 @@ public class JMG_GhostPatrol : MonoBehaviour
             player.position
         );
 
-        // 플레이어 최초 감지
-        if (!isChasing &&
-            distance <= detectionRange &&
-            CanSeePlayer(detectionRange))
-        {
-            isChasing = true;
-            loseTimer = 0f;
-            isWaiting = false;
+        //Debug.Log(
+        //     $"[Ghost 추적] 이름: {player.name} / " +
+        //     $"좌표: {player.position} / " +
+        //     $"거리: {Vector3.Distance(transform.position, player.position)}"
+        // );
 
-            animationController.SetState(
-                GhostAnimationController_HGD.GhostState.Chase
+        // 플레이어 최초 감지
+        if (!isChasing && distance <= detectionRange)
+        {
+            bool canSee = CanSeePlayer(detectionRange);
+
+            Debug.Log(
+                $"[감지 검사] 거리: {distance:F2} / " +
+                $"시야 확보: {canSee}"
             );
 
-            Debug.Log("플레이어 발견! 추격 시작!");
+            if (canSee)
+            {
+                isChasing = true;
+                loseTimer = 0f;
+                isWaiting = false;
+
+                animationController.SetState(
+                    GhostAnimationController_HGD.GhostState.Chase
+                );
+
+                Debug.Log("플레이어 감지 성공! 추격 시작!");
+            }
         }
 
         // 추격 상태
@@ -123,7 +152,14 @@ public class JMG_GhostPatrol : MonoBehaviour
                     // 공격 범위 밖이면 추격
                     agent.isStopped = false;
                     agent.speed = chaseSpeed;
-                    agent.SetDestination(player.position);
+
+                    destinationUpdateTimer -= Time.deltaTime;
+
+                    if (destinationUpdateTimer <= 0f)
+                    {
+                        agent.SetDestination(player.position);
+                        destinationUpdateTimer = destinationUpdateInterval;
+                    }
 
                     animationController.SetState(
                         GhostAnimationController_HGD.GhostState.Chase
@@ -156,30 +192,44 @@ public class JMG_GhostPatrol : MonoBehaviour
 
     private bool CanSeePlayer(float maxDistance)
     {
-        Vector3 origin =
-            transform.position + Vector3.up * eyeHeight;
-
-        Vector3 target =
-            player.position + Vector3.up * playerHeight;
+        Vector3 origin = transform.position + Vector3.up * eyeHeight;
+        Vector3 target = player.position + Vector3.up * playerHeight;
 
         Vector3 direction = target - origin;
-
         float distance = direction.magnitude;
 
         if (distance > maxDistance)
             return false;
 
-        if (Physics.Raycast(
+        RaycastHit[] hits = Physics.RaycastAll(
             origin,
             direction.normalized,
-            out RaycastHit hit,
-            maxDistance))
+            distance,
+            ~0,
+            QueryTriggerInteraction.Ignore
+        );
+
+        foreach (RaycastHit hit in hits)
         {
-            return hit.transform == player ||
-                   hit.transform.IsChildOf(player);
+            Transform hitTransform = hit.transform;
+
+            // 귀신 자신의 Collider는 무시
+            if (hitTransform == transform ||
+                hitTransform.IsChildOf(transform))
+                continue;
+
+            // 플레이어 자체 또는 자식이면 감지 성공
+            if (hitTransform == player ||
+                hitTransform.IsChildOf(player))
+                return true;
+
+            // 플레이어 앞에 장애물이 있음
+            Debug.Log("[시야 차단] " + hitTransform.name);
+            return false;
         }
 
-        return false;
+        // 플레이어에 Collider가 없어도 앞에 장애물이 없다면 감지 성공
+        return true;
     }
 
     private void Patrol()
@@ -285,6 +335,45 @@ public class JMG_GhostPatrol : MonoBehaviour
         Debug.Log(
             "랜덤 순찰 목적지: " + target.name +
             " / 설정 성공: " + result
+        );
+    }
+
+    private void FindPlayer()
+    {
+        GameObject[] players =
+            GameObject.FindGameObjectsWithTag("Player");
+
+        if (players.Length == 0)
+        {
+            player = null;
+            return;
+        }
+
+        foreach (GameObject obj in players)
+        {
+            if (!obj.activeInHierarchy)
+                continue;
+
+            player = obj.transform;
+
+            Debug.Log(
+                $"Ghost가 플레이어 추적 시작: {player.name} / {player.position}"
+            );
+
+            return;
+        }
+
+        player = null;
+    }
+
+    public void SetPlayer(Transform newPlayer)
+    {
+        player = newPlayer;
+
+        Debug.Log(
+            "Ghost 플레이어 연결 완료: " +
+            player.name +
+            " / 위치: " + player.position
         );
     }
 }
