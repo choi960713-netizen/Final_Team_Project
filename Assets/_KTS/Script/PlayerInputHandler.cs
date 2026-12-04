@@ -17,18 +17,16 @@ namespace KTS
 
         private void Update()
         {
-            // 이모트 메뉴 활성화 중 입력 수집 중지
-            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen) return;
-
-            Keyboard keyboard = Keyboard.current;
-            Mouse mouse = Mouse.current;
-
-            // 이모트 메뉴 활성화 중 이동 및 버튼 입력 차단
-            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen)
+            // 메뉴 활성화 중 플레이어 입력 차단
+            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                return;
             }
+
+            Keyboard keyboard = Keyboard.current;
+            Mouse mouse = Mouse.current;
 
             if (keyboard == null || mouse == null) return;
 
@@ -43,13 +41,7 @@ namespace KTS
                 gameplayInput.Buttons.Set(PlayerButton.Interact, false);
                 resetInteract = false;
             }
-
-            if (keyboard.escapeKey.wasPressedThisFrame)
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
-
+            
             if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
@@ -71,8 +63,8 @@ namespace KTS
 
             gameplayInput.MoveDirection = move.normalized;
 
-            // 마우스 입력
-            Vector2 mouseDelta = mouse.delta.ReadValue() * mouseSensitivity;
+            // 마우스 입력 및 옵션 감도 적용
+            Vector2 mouseDelta = mouse.delta.ReadValue() * GameOptionManager.MouseSensitivity;
 
             gameplayInput.LookRotation.x -= mouseDelta.y;
             gameplayInput.LookRotation.y += mouseDelta.x;
@@ -97,6 +89,13 @@ namespace KTS
 
         public GameplayInput CollectInput()
         {
+            // 메뉴 활성화 중 네트워크 입력 차단
+            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen)
+            {
+                gameplayInput.MoveDirection = Vector2.zero;
+                gameplayInput.Buttons = default;
+            }
+
             // 현재 입력값 복사
             GameplayInput input = gameplayInput;
 

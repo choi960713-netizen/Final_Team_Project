@@ -457,6 +457,7 @@ GameObject:
   - component: {fileID: 9061318419214531635}
   - component: {fileID: 5954524340068778272}
   - component: {fileID: 874391362061184163}
+  - component: {fileID: 8429311427517810622}
   m_Layer: 0
   m_Name: Voice
   m_TagString: Untagged
@@ -492,8 +493,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PhotonVoice::Photon.Voice.Unity.Recorder
   voiceDetection: 1
-  voiceDetectionThreshold: 0.01
-  voiceDetectionDelayMs: 500
+  voiceDetectionThreshold: 0.15
+  voiceDetectionDelayMs: 300
   interestGroup: 0
   useTargetPlayers: 0
   targetPlayers: 
@@ -501,8 +502,8 @@ MonoBehaviour:
   reliableMode: 0
   encrypt: 0
   transmitEnabled: 1
-  samplingRate: 24000
-  frameDuration: 40000
+  samplingRate: 48000
+  frameDuration: 20000
   bitrate: 30000
   sourceType: 0
   microphoneType: 0
@@ -531,7 +532,7 @@ AudioSource:
   m_GameObject: {fileID: 2671195776373827123}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: -1778858427404151401, guid: 5eaf8de0f6e48cf46ab3365f3941f82e, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
@@ -637,6 +638,27 @@ MonoBehaviour:
     Max: 1000
     SpeedUpPerc: 5
   restartOnDeviceChange: 1
+--- !u!114 &8429311427517810622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2671195776373827123}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ddec46cf6a4c4addbf21b6be8442124, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PhotonVoice::Photon.Voice.Unity.WebRtcAudioDsp
+  aec: 1
+  aecHighPass: 1
+  agc: 0
+  agcCompressionGain: 9
+  agcTargetLevel: 3
+  vad: 0
+  highPass: 1
+  noiseSuppression: 1
+  reverseStreamDelayMs: 120
 --- !u!1 &2803921865205056132
 GameObject:
   m_ObjectHideFlags: 0
