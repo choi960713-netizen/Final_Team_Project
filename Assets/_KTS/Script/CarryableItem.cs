@@ -29,7 +29,7 @@ namespace KTS
         [Header("Durability Settings")]
         [SerializeField] private int maxDurability = 100;
         [SerializeField] private int wallDamage = 5;
-        [SerializeField] private float safeImpactSpeed = 4.5f;
+        [SerializeField] private float safeImpactSpeed = 8f;
         [SerializeField] private float impactDamageMultiplier = 10f;
 
         [Header("Physics Settings")]

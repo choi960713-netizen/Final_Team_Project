@@ -146,7 +146,7 @@ namespace KTS
 
                 // 점프 입력 확인 및 준비 시작
                 if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump)
-                    && kcc.IsGrounded && !isCarryingItem && !IsCrouching && !IsJumpPreparing)
+                    && kcc.IsGrounded && !IsCrouching && !IsJumpPreparing)
                 {
                     IsJumpPreparing = true;
                     JumpTimer = TickTimer.CreateFromSeconds(Runner, jumpDelay);
@@ -156,7 +156,7 @@ namespace KTS
                 if (IsJumpPreparing)
                 {
                     // 공중, 이삿짐 운반, 앉기 상태일 경우 점프 취소
-                    if (!kcc.IsGrounded || isCarryingItem || IsCrouching)
+                    if (!kcc.IsGrounded || IsCrouching)
                     {
                         IsJumpPreparing = false;
                         JumpTimer = TickTimer.None;
