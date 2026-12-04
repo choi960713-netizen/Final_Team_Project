@@ -18,13 +18,13 @@ namespace KTS
         private void Update()
         {
             // 이모트 메뉴 활성화 중 입력 수집 중지
-            if (EmoteMenu.IsOpen) return;
+            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen) return;
 
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
 
             // 이모트 메뉴 활성화 중 이동 및 버튼 입력 차단
-            if (EmoteMenu.IsOpen)
+            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;

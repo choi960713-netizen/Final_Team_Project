@@ -2,6 +2,7 @@ using Fusion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using Photon.Voice.Fusion;
 
 namespace KTS
 {
@@ -39,6 +40,16 @@ namespace KTS
             }
 
             runner = gameObject.AddComponent<NetworkRunner>();
+
+            // Photon Voice 연결
+            FusionVoiceClient voiceClient = runner.GetComponent<FusionVoiceClient>();
+
+            if (voiceClient == null)
+                voiceClient = runner.gameObject.AddComponent<FusionVoiceClient>();
+
+            voiceClient.UseFusionAppSettings = true;
+            voiceClient.AutoConnectAndJoin = true;
+
             runner.ProvideInput = true;
 
             NetworkSceneManagerDefault sceneManager = GetComponent<NetworkSceneManagerDefault>();
