@@ -2,6 +2,7 @@ using Fusion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using Photon.Voice.Fusion;
 
 namespace KTS
 {
@@ -12,6 +13,9 @@ namespace KTS
         [Header("Network Settings")]
         [SerializeField] private string roomName = "HauntedMovers_KTS_Test";
         [SerializeField] private int maxPlayers = 4;
+
+        [Header("Photon Voice Settings")]
+        [SerializeField] private string voiceAppId;
 
         private NetworkRunner runner;
         private bool isStarting;
@@ -39,6 +43,39 @@ namespace KTS
             }
 
             runner = gameObject.AddComponent<NetworkRunner>();
+
+            // Photon Voice 클라이언트 생성
+            FusionVoiceClient voiceClient = runner.GetComponent<FusionVoiceClient>();
+
+            if (voiceClient == null)
+                voiceClient = runner.gameObject.AddComponent<FusionVoiceClient>();
+
+            // Voice App ID 확인
+            string appId = voiceAppId?.Trim();
+
+            if (System.Guid.TryParse(appId, out _))
+            {
+                // Voice Settings 초기화
+                if (voiceClient.Settings == null)
+                    voiceClient.Settings = new();
+
+                voiceClient.Settings.AppIdVoice = appId;
+                voiceClient.Settings.UseNameServer = true;
+                voiceClient.UseFusionAppSettings = false;
+
+                print("Voice App ID 직접 설정 완료");
+            }
+            else
+            {
+                // 직접 입력한 ID가 없으면 Fusion Hub 설정 사용
+                voiceClient.UseFusionAppSettings = true;
+
+                print("Fusion Hub의 Voice App ID 사용");
+            }
+
+            voiceClient.UseFusionAuthValues = true;
+            voiceClient.AutoConnectAndJoin = true;
+
             runner.ProvideInput = true;
 
             NetworkSceneManagerDefault sceneManager = GetComponent<NetworkSceneManagerDefault>();
@@ -63,6 +100,21 @@ namespace KTS
             if (result.Ok)
             {
                 print($"Network Start Success : {mode}");
+
+                // Single 모드에서는 Voice 서버 접속하지 않음
+                if (mode != GameMode.Single && voiceClient != null)
+                {
+                    print($"Voice 접속 전 상태 : {voiceClient.ClientState}");
+                    print($"Voice App ID 설정 여부 : {!string.IsNullOrEmpty(voiceClient.Settings?.AppIdVoice)}");
+
+                    // 자동 접속이 시작되지 않았다면 직접 접속
+                    if (voiceClient.ClientState.ToString() == "PeerCreated")
+                    {
+                        bool connected = voiceClient.ConnectAndJoinRoom();
+
+                        print($"Voice 서버 접속 요청 결과 : {connected}");
+                    }
+                }
             }
             else
             {

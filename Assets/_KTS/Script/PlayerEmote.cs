@@ -180,5 +180,10 @@ namespace KTS
 
             animator.SetLayerWeight(emoteLayer, weight);
         }
+        // 캐릭터 변경 시 이모트 Animator 교체
+        public void SetCharacterAnimator(Animator newAnimator)
+        {
+            animator = newAnimator;
+        }
     }
 }
