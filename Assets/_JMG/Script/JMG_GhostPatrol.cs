@@ -24,7 +24,16 @@ public class JMG_GhostPatrol : MonoBehaviour
     [SerializeField] private float attackRange = 2.5f;
 
     [Header("Animation")]
-    [SerializeField] private GhostAnimationController_HGD animationController;
+    [SerializeField] private Animator animator;
+
+    private static readonly int GhostStateHash =
+        Animator.StringToHash("GhostState");
+
+    private const int IDLE = 0;
+    private const int MOVE = 1;
+    private const int CHASE = 2;
+    private const int ATTACK = 3;
+    private const int ANGER = 4;
 
     private NavMeshAgent agent;
 
@@ -34,6 +43,7 @@ public class JMG_GhostPatrol : MonoBehaviour
     private float waitTimer;
     private float loseTimer;
     private float destinationUpdateTimer;
+
     [SerializeField] private float destinationUpdateInterval = 0.2f;
 
     private bool isWaiting;
@@ -43,8 +53,9 @@ public class JMG_GhostPatrol : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
 
-        if (animationController == null)
-            animationController = GetComponent<GhostAnimationController_HGD>();
+        // 자식 오브젝트의 Animator 자동 탐색
+        if (animator == null)
+            animator = GetComponentInChildren<Animator>(true);
     }
 
     private void Start()
@@ -56,9 +67,35 @@ public class JMG_GhostPatrol : MonoBehaviour
             return;
         }
 
-        if (animationController == null)
+        if (animator == null)
         {
-            Debug.LogError("Ghost Animation Controller가 없습니다.");
+            Debug.LogError("Ghost Animator를 찾을 수 없습니다.");
+            enabled = false;
+            return;
+        }
+
+        if (!animator.runtimeAnimatorController)
+        {
+            Debug.LogError("Ghost Animator Controller가 연결되지 않았습니다.");
+            enabled = false;
+            return;
+        }
+
+        bool hasGhostState = false;
+
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.nameHash == GhostStateHash &&
+                parameter.type == AnimatorControllerParameterType.Int)
+            {
+                hasGhostState = true;
+                break;
+            }
+        }
+
+        if (!hasGhostState)
+        {
+            Debug.LogError("Animator에 GhostState Int 파라미터가 없습니다.");
             enabled = false;
             return;
         }
@@ -78,9 +115,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         MoveToWaypoint();
 
-        animationController.SetState(
-            GhostAnimationController_HGD.GhostState.Move
-        );
+        SetGhostState(MOVE);
     }
 
     private void Update()
@@ -101,12 +136,6 @@ public class JMG_GhostPatrol : MonoBehaviour
             player.position
         );
 
-        //Debug.Log(
-        //     $"[Ghost 추적] 이름: {player.name} / " +
-        //     $"좌표: {player.position} / " +
-        //     $"거리: {Vector3.Distance(transform.position, player.position)}"
-        // );
-
         // 플레이어 최초 감지
         if (!isChasing && distance <= detectionRange)
         {
@@ -123,9 +152,7 @@ public class JMG_GhostPatrol : MonoBehaviour
                 loseTimer = 0f;
                 isWaiting = false;
 
-                animationController.SetState(
-                    GhostAnimationController_HGD.GhostState.Chase
-                );
+                SetGhostState(CHASE);
 
                 Debug.Log("플레이어 감지 성공! 추격 시작!");
             }
@@ -143,9 +170,7 @@ public class JMG_GhostPatrol : MonoBehaviour
                 {
                     agent.isStopped = true;
 
-                    animationController.SetState(
-                        GhostAnimationController_HGD.GhostState.Attack
-                    );
+                    SetGhostState(ATTACK);
                 }
                 else
                 {
@@ -161,9 +186,7 @@ public class JMG_GhostPatrol : MonoBehaviour
                         destinationUpdateTimer = destinationUpdateInterval;
                     }
 
-                    animationController.SetState(
-                        GhostAnimationController_HGD.GhostState.Chase
-                    );
+                    SetGhostState(CHASE);
                 }
             }
             else
@@ -188,6 +211,18 @@ public class JMG_GhostPatrol : MonoBehaviour
         }
 
         Patrol();
+    }
+
+    // Animator 상태 변경
+    private void SetGhostState(int state)
+    {
+        if (animator == null)
+            return;
+
+        if (animator.GetInteger(GhostStateHash) != state)
+        {
+            animator.SetInteger(GhostStateHash, state);
+        }
     }
 
     private bool CanSeePlayer(float maxDistance)
@@ -250,9 +285,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             isWaiting = true;
             waitTimer = waitTime;
 
-            animationController.SetState(
-                GhostAnimationController_HGD.GhostState.Idle
-            );
+            SetGhostState(IDLE);
 
             return;
         }
@@ -328,9 +361,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         bool result = agent.SetDestination(target.position);
 
-        animationController.SetState(
-            GhostAnimationController_HGD.GhostState.Move
-        );
+        SetGhostState(MOVE);
 
         Debug.Log(
             "랜덤 순찰 목적지: " + target.name +
@@ -370,10 +401,13 @@ public class JMG_GhostPatrol : MonoBehaviour
     {
         player = newPlayer;
 
-        Debug.Log(
-            "Ghost 플레이어 연결 완료: " +
-            player.name +
-            " / 위치: " + player.position
-        );
+        if (player != null)
+        {
+            Debug.Log(
+                "Ghost 플레이어 연결 완료: " +
+                player.name +
+                " / 위치: " + player.position
+            );
+        }
     }
 }
