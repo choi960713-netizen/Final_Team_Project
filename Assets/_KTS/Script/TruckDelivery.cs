@@ -13,9 +13,24 @@ namespace KTS
         [SerializeField] private BoxCollider cargoZone;
         [SerializeField] private Transform dispatchPoint;
 
+        [Header("Truck Animation")]
+        [SerializeField] private Transform truckModel;
+        [SerializeField] private Transform leftCargoDoor;
+        [SerializeField] private Transform rightCargoDoor;
+        [SerializeField] private Transform rampHinge;
+        [SerializeField] private Collider rampCollider;
+        [SerializeField] private Transform[] wheelBones = new Transform[4];
+        [SerializeField] private float doorOpenAngle = 106f;
+        [SerializeField] private float rampFoldAngle = 75f;
+        [SerializeField, Min(0.1f)] private float doorSeconds = 1f;
+        [SerializeField, Min(0.1f)] private float rampSeconds = 1f;
+        [SerializeField, Min(0.1f)] private float travelSeconds = 3f;
+        [SerializeField, Min(0f)] private float travelDistance = 12f;
+        [SerializeField, Min(0.01f)] private float wheelRadius = 0.4f;
+
         [Header("Delivery Settings")]
         [SerializeField] private float dispatchDistance = 3f;
-        [SerializeField] private float returnSeconds = 5f;
+        [SerializeField, Tooltip("트럭이 화면 밖에 머무르는 배송 대기 시간")] private float returnSeconds = 5f;
         [SerializeField] private LayerMask cargoLayer = ~0;
 
         [Header("UI")]
@@ -40,6 +55,23 @@ namespace KTS
 
         private TickTimer scanTimer;
 
+        private bool visualReady;
+        private Vector3 modelRestPosition;
+        private Vector3 travelOffset;
+        private Quaternion leftDoorRest, rightDoorRest, rampRest;
+        private Vector3 leftDoorAxis, rightDoorAxis, rampAxis;
+        private Quaternion[] wheelRest;
+        private Vector3[] wheelAxes;
+        private Collider[] modelColliders;
+        private bool[] modelColliderEnabled;
+        private bool rampColliderEnabled;
+
+        private float DoorTime => Mathf.Max(0.1f, doorSeconds);
+        private float RampTime => rampHinge == null ? 0f : Mathf.Max(0.1f, rampSeconds);
+        private float TravelTime => Mathf.Max(0.1f, travelSeconds);
+        private float WaitTime => Mathf.Max(0.1f, returnSeconds);
+        private float TotalTime => truckModel == null ? WaitTime : 2f * (DoorTime + RampTime + TravelTime) + WaitTime;
+
         private readonly Collider[] cargoHits = new Collider[256];
         private readonly HashSet<CarryableItem> loadedItems = new();
         private readonly HashSet<CarryableItem> heldItems = new();
@@ -47,6 +79,7 @@ namespace KTS
         // 네트워크 초기화
         public override void Spawned()
         {
+            InitializeVisual();
             UpdateVisual();
         }
 
@@ -66,6 +99,7 @@ namespace KTS
                     print("빈 트럭 도착");
                 }
 
+                UpdateVisual();
                 return;
             }
 
@@ -167,6 +201,13 @@ namespace KTS
 
             if (distance > dispatchDistance) return false;
 
+            // 적재함이나 경사로에 플레이어가 남아 있으면 출발하지 않음
+            if (truckModel != null && HasPlayerInLoadingArea())
+            {
+                print("트럭 또는 경사로에 플레이어가 있습니다.");
+                return false;
+            }
+
             // 출발 직전 적재 상태 검사
             if (!ScanCargo()) return false;
 
@@ -193,7 +234,9 @@ namespace KTS
             print($"누적 수익 : {TeamMoney:N0}원");
 
             // 배송 복귀 시간 설정
-            ReturnTimer = TickTimer.CreateFromSeconds(Runner, Mathf.Max(0.1f, returnSeconds));
+            ReturnTimer = TickTimer.CreateFromSeconds(Runner, TotalTime);
+
+            UpdateVisual();
 
             // 배송된 이삿짐 제거
             foreach (CarryableItem item in loadedItems)
@@ -265,7 +308,7 @@ namespace KTS
                 {
                     float remaining = ReturnTimer.RemainingTime(Runner) ?? 0f;
 
-                    truckStatusText.text = $"배송 중 ({Mathf.CeilToInt(remaining)}초)";
+                    truckStatusText.text = $"{GetDeliveryStatus()} ({Mathf.CeilToInt(remaining)}초)";
                     truckStatusText.color = new Color32(243, 209, 138, 255);
                 }
                 else if (CargoCount > 0)
@@ -282,12 +325,216 @@ namespace KTS
             UpdateDispatchPrompt();
         }
 
-        // 트럭 외형 표시 및 숨기기
+        // 트럭 내부 및 경사로의 플레이어 확인 (플레이어 기준점 + 여유 거리)
+        private bool HasPlayerInLoadingArea()
+        {
+            foreach (PlayerRef member in Runner.ActivePlayers)
+            {
+                if (!Runner.TryGetPlayerObject(member, out NetworkObject playerObject)) continue;
+                Vector3 position = playerObject.transform.position;
+
+                if (cargoZone != null && (cargoZone.ClosestPoint(position) - position).sqrMagnitude <= 0.35f * 0.35f)
+                    return true;
+
+                if (rampCollider != null && rampCollider.enabled && rampCollider.gameObject.activeInHierarchy &&
+                    (rampCollider.ClosestPoint(position) - position).sqrMagnitude <= 0.35f * 0.35f)
+                    return true;
+            }
+
+            return false;
+        }
+
+        // 문은 닫힌 상태, 경사로는 펼쳐진 상태를 기준 자세로 저장
+        private void InitializeVisual()
+        {
+            if (visualReady || truckModel == null) return;
+
+            modelRestPosition = truckModel.localPosition;
+            Vector3 direction = truckModel.forward * travelDistance;
+            travelOffset = truckModel.parent != null ? truckModel.parent.InverseTransformVector(direction) : direction;
+
+            if (leftCargoDoor != null)
+            {
+                leftDoorRest = leftCargoDoor.localRotation;
+                leftDoorAxis = leftCargoDoor.InverseTransformDirection(truckModel.up);
+            }
+
+            if (rightCargoDoor != null)
+            {
+                rightDoorRest = rightCargoDoor.localRotation;
+                rightDoorAxis = rightCargoDoor.InverseTransformDirection(truckModel.up);
+            }
+
+            if (rampHinge != null)
+            {
+                rampRest = rampHinge.localRotation;
+                rampAxis = rampHinge.InverseTransformDirection(truckModel.right);
+                if (rampCollider == null) rampCollider = rampHinge.GetComponentInChildren<Collider>(true);
+            }
+
+            rampColliderEnabled = rampCollider != null && rampCollider.enabled;
+
+            wheelRest = new Quaternion[wheelBones.Length];
+            wheelAxes = new Vector3[wheelBones.Length];
+
+            for (int i = 0; i < wheelBones.Length; i++)
+            {
+                if (wheelBones[i] == null) continue;
+                wheelRest[i] = wheelBones[i].localRotation;
+                wheelAxes[i] = wheelBones[i].InverseTransformDirection(truckModel.right);
+            }
+
+            modelColliders = truckModel.GetComponentsInChildren<Collider>(true);
+            modelColliderEnabled = new bool[modelColliders.Length];
+
+            for (int i = 0; i < modelColliders.Length; i++)
+                modelColliderEnabled[i] = modelColliders[i].enabled;
+
+            visualReady = true;
+        }
+
+        private float ElapsedTime => Mathf.Clamp(TotalTime - (ReturnTimer.RemainingTime(Runner) ?? 0f), 0f, TotalTime);
+
+        private static float Progress(float elapsed, float duration)
+        {
+            if (duration <= 0f) return 1f;
+
+            float t = Mathf.Clamp01(elapsed / duration);
+            return Mathf.SmoothStep(0f, 1f, t);
+        }
+
+        // 동일한 네트워크 타이머로 모든 클라이언트의 연출 계산
         private void UpdateVisual()
         {
-            if (truckVisual != null)
+            if (truckVisual != null && truckVisual != (truckModel != null ? truckModel.gameObject : null))
                 truckVisual.SetActive(!IsDelivering);
+
+            if (!visualReady || truckModel == null) return;
+
+            float doorOpen = 1f;
+            float rampFold = 0f;
+            float offset = 0f;
+            float traveled = 0f;
+            bool visible = true;
+            bool rampVisible = true;
+            bool atDock = true;
+
+            if (IsDelivering)
+            {
+                float t = ElapsedTime;
+
+                if (t < RampTime)
+                {
+                    rampFold = Progress(t, RampTime);
+                }
+                else if ((t -= RampTime) < DoorTime)
+                {
+                    rampFold = 1f;
+                    rampVisible = false;
+                    doorOpen = 1f - Progress(t, DoorTime);
+                }
+                else if ((t -= DoorTime) < TravelTime)
+                {
+                    doorOpen = 0f;
+                    rampVisible = false;
+                    atDock = false;
+                    offset = Progress(t, TravelTime);
+                    traveled = offset;
+                }
+                else if ((t -= TravelTime) < WaitTime)
+                {
+                    doorOpen = 0f;
+                    rampVisible = false;
+                    atDock = false;
+                    visible = false;
+                    offset = 1f;
+                    traveled = 1f;
+                }
+                else if ((t -= WaitTime) < TravelTime)
+                {
+                    doorOpen = 0f;
+                    rampVisible = false;
+                    atDock = false;
+                    float progress = Progress(t, TravelTime);
+                    offset = progress - 1f;
+                    traveled = 1f + progress;
+                }
+                else if ((t -= TravelTime) < DoorTime)
+                {
+                    rampVisible = false;
+                    doorOpen = Progress(t, DoorTime);
+                    traveled = 2f;
+                }
+                else
+                {
+                    t -= DoorTime;
+                    rampFold = 1f - Progress(t, RampTime);
+                    traveled = 2f;
+                }
+            }
+
+            truckModel.localPosition = modelRestPosition + travelOffset * offset;
+
+            if (leftCargoDoor != null)
+                leftCargoDoor.localRotation = leftDoorRest * Quaternion.AngleAxis(doorOpenAngle * doorOpen, leftDoorAxis);
+
+            if (rightCargoDoor != null)
+                rightCargoDoor.localRotation = rightDoorRest * Quaternion.AngleAxis(-doorOpenAngle * doorOpen, rightDoorAxis);
+
+            // 바퀴는 실제 WheelCollider 대신 이동 거리를 기준으로 회전
+            float completedTrips = Mathf.Max(0, DeliveryCount - (IsDelivering ? 1 : 0));
+            float distance = (completedTrips * 2f + traveled) * travelDistance;
+            float spin = Mathf.Repeat(distance / Mathf.Max(0.01f, wheelRadius) * Mathf.Rad2Deg, 360f);
+
+            for (int i = 0; i < wheelBones.Length; i++)
+            {
+                if (wheelBones[i] != null)
+                    wheelBones[i].localRotation = wheelRest[i] * Quaternion.AngleAxis(spin, wheelAxes[i]);
+            }
+
+            // 이동 중에는 차량 충돌체를 꺼서 플레이어와 물리 충돌하지 않게 함
+            for (int i = 0; i < modelColliders.Length; i++)
+            {
+                if (modelColliders[i] != null)
+                {
+                    bool enabled = atDock && visible && modelColliderEnabled[i];
+                    if (modelColliders[i].enabled != enabled) modelColliders[i].enabled = enabled;
+                }
+            }
+
+            if (truckModel.gameObject.activeSelf != visible)
+                truckModel.gameObject.SetActive(visible);
+
+            if (rampHinge != null)
+            {
+                rampHinge.localRotation = rampRest * Quaternion.AngleAxis(rampFoldAngle * rampFold, rampAxis);
+                if (rampHinge.gameObject.activeSelf != rampVisible)
+                    rampHinge.gameObject.SetActive(rampVisible);
+            }
+
+            // 경사로는 완전히 펼쳐진 적재 대기 상태에서만 사용
+            if (rampCollider != null)
+            {
+                bool enabled = !IsDelivering && rampColliderEnabled;
+                if (rampCollider.enabled != enabled) rampCollider.enabled = enabled;
+            }
         }
+
+        // 배송 단계에 맞는 UI 문구
+        private string GetDeliveryStatus()
+        {
+            if (truckModel == null) return "배송 중";
+
+            float t = ElapsedTime;
+            if (t < RampTime) return "경사로 접는 중";
+            if ((t -= RampTime) < DoorTime) return "뒷문 닫는 중";
+            if ((t -= DoorTime) < TravelTime) return "트럭 출발 중";
+            if ((t -= TravelTime) < WaitTime) return "배송 중";
+            if ((t -= WaitTime) < TravelTime) return "빈 트럭 복귀 중";
+            if ((t -= TravelTime) < DoorTime) return "뒷문 여는 중";
+            return rampHinge == null ? "적재 준비 중" : "경사로 펼치는 중";
+        }
+
         // 트럭 상호작용 UI 표시
         private void UpdateDispatchPrompt()
         {
@@ -321,7 +568,7 @@ namespace KTS
             if (IsDelivering)
             {
                 float remaining = ReturnTimer.RemainingTime(Runner) ?? 0f;
-                dispatchPromptText.text = $"트럭 배송 중 ({Mathf.CeilToInt(remaining)}초)";
+                dispatchPromptText.text = $"{GetDeliveryStatus()} ({Mathf.CeilToInt(remaining)}초)";
             }
             else if (CargoCount == 0)
             {

@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace KTS
 {
@@ -25,12 +26,14 @@ namespace KTS
         [SerializeField] private float smallSpeed = 1f;
         [SerializeField] private float mediumSpeed = 0.5f;
         [SerializeField] private float largeSpeed = 0.35f;
+        [SerializeField, Range(0.05f, 1f)] private float soloDragSpeed = 0.15f;
 
         [Header("Durability Settings")]
         [SerializeField] private int maxDurability = 100;
         [SerializeField] private int wallDamage = 5;
-        [SerializeField] private float safeImpactSpeed = 4.5f;
+        [SerializeField] private float safeImpactSpeed = 8f;
         [SerializeField] private float impactDamageMultiplier = 10f;
+        [SerializeField, Min(0f)] private float soloDragDamagePerMeter = 1f;
 
         [Header("Physics Settings")]
         [SerializeField] private float gravity = 20f;
@@ -42,18 +45,77 @@ namespace KTS
         [SerializeField] private float liftHeight = 0.35f;
         [SerializeField] private float maxGripDrift = 1.4f;
         [SerializeField] private float maxHeightDifference = 0.7f;
+        [SerializeField, Range(0f, 90f)] private float coopMoveAngle = 45f;
+        [SerializeField, Range(0.5f, 1f)] private float coopTurnAlignment = 0.75f;
+        [SerializeField, Min(1f)] private float coopTurnSpeed = 90f;
+        [SerializeField, Range(0.01f, 0.5f)] private float coopInputDeadzone = 0.1f;
 
-        [Networked] public NetworkObject SecondCarrier { get; private set; }        
+        [Header("Carry Rhythm Settings")]
+        [SerializeField, Min(0.5f)] private float rhythmReadySeconds = 1.5f;
+        [SerializeField, Min(0.2f)] private float rhythmBeatSeconds = 0.6f;
+        [SerializeField, Min(0.03f)] private float rhythmHitWindow = 0.15f;
+
+        [Header("Repeat Rhythm Settings")]
+        [SerializeField] private bool enableRepeatRhythm = true;
+        [SerializeField, Min(0.5f)] private float repeatRhythmMinSeconds = 10f;
+        [SerializeField, Min(0.5f)] private float repeatRhythmMaxSeconds = 20f;
+
+        [Header("Large Grip Settings")]
+        [SerializeField] private LargeCarryGrip largeCarryGrip;
+        [SerializeField, Range(5f, 65f)] private float soloMaxTilt = 35f;
+        [SerializeField, Min(0.05f)] private float soloGroundStep = 0.25f;
+        [SerializeField, Min(0.1f)] private float soloGroundDrop = 0.6f;
+        [SerializeField, Min(0.1f)] private float soloMaxHandDrift = 0.8f;
+        [SerializeField, Min(1f)] private float soloTurnSpeed = 360f;
+        [SerializeField, Range(0.25f, 2f)] private float soloTrailerSteering = 1f;
+        [SerializeField, Min(0f)] private float soloGripPullIn = 0.08f;
+        [SerializeField, Min(0f)] private float soloMinGripDistance = 0.22f;
+
+        [Networked] public NetworkBool IsRhythmActive { get; private set; }
+        [Networked] public NetworkBool IsRepeatRhythm { get; private set; }
+        [Networked] private float RepeatRhythmRemaining { get; set; }
+        [Networked] private Vector3 RhythmFirstStartPosition { get; set; }
+        [Networked] private Vector3 RhythmSecondStartPosition { get; set; }
+        [Networked] public int RhythmBeatIndex { get; private set; }
+        [Networked] public int RhythmTargetTick { get; private set; }
+        [Networked] public NetworkBool RhythmFirstHit { get; private set; }
+        [Networked] public NetworkBool RhythmSecondHit { get; private set; }
+        // 0: 진행 중/미시작, 1: 성공, -1: 실패
+        [Networked] public int RhythmResult { get; private set; }
+        [Networked] private int RhythmIntervalTicks { get; set; }
+        [Networked] private int RhythmWindowTicks { get; set; }
+        public const int RhythmBeatCount = 3;
+        public float RhythmTimeToBeat => (RhythmTargetTick - (int)Runner.Tick) * Runner.DeltaTime;
+        public float RhythmInterval => RhythmIntervalTicks * Runner.DeltaTime;
+        public float RhythmWindow => RhythmWindowTicks * Runner.DeltaTime;
+
+        [Networked] private int FirstGripEnd { get; set; }
+        [Networked] private Quaternion SoloBaseRotation { get; set; }
+        [Networked] private Vector3 SoloAnchorOffset { get; set; }
+        [Networked] private Vector3 SoloPreviousPlayerPosition { get; set; }
+        [Networked] public NetworkObject SecondCarrier { get; private set; }
         [Networked] private Vector3 CarryOffset { get; set; }
         [Networked] private Vector3 StartSeparation { get; set; }
+        [Networked] private Quaternion CoopStartRotation { get; set; }
+        [Networked] private int CoopPlanTick { get; set; }
+        [Networked] private NetworkBool CoopPlanValid { get; set; }
+        [Networked] private Vector3 CoopFirstVelocity { get; set; }
+        [Networked] private Vector3 CoopSecondVelocity { get; set; }
+        [Networked] public NetworkBool FirstCarrierStraining { get; private set; }
+        [Networked] public NetworkBool SecondCarrierStraining { get; private set; }
         [Networked] public NetworkObject Carrier { get; private set; }
         [Networked] public NetworkBool IsCarried { get; private set; }
         [Networked] public NetworkBool IsFalling { get; private set; }
         [Networked] public int Durability { get; private set; }
         [Networked] private float FallSpeed { get; set; }
+        [Networked] private float SoloDragWearRemainder { get; set; }
 
         public bool IsWaitingForPartner => itemSize == ItemSize.Large && Carrier != null && !IsCarried;
-        public bool IsCooperativeCarrying => itemSize == ItemSize.Large && IsCarried && Carrier != null && SecondCarrier != null;
+        public bool IsCooperativeCarrying => itemSize == ItemSize.Large && IsCarried && Carrier != null && SecondCarrier != null && !IsRhythmActive;
+        public bool IsSoloDragging => itemSize == ItemSize.Large && IsCarried && Carrier != null && SecondCarrier == null;
+        private readonly RaycastHit[] groundHits = new RaycastHit[64];
+        private readonly RaycastHit[] obstacleHits = new RaycastHit[128];
+        private readonly Collider[] poseHits = new Collider[128];
         private BoxCollider itemCollider;
         private Vector3 originalPosition;
         private Quaternion originalRotation;
@@ -77,13 +139,40 @@ namespace KTS
         {
             ItemSize.Small => smallSpeed,
             ItemSize.Medium => mediumSpeed,
-            ItemSize.Large => largeSpeed,
+            ItemSize.Large => IsSoloDragging ? soloDragSpeed : largeSpeed,
             _ => 1f
         };
+
+        // 현재 운반자가 잡은 끝의 손 IK 위치 반환 (모든 클라이언트에서 읽기 전용)
+        public bool TryGetHandTargets(NetworkObject player, out Transform leftHand, out Transform rightHand)
+        {
+            leftHand = null;
+            rightHand = null;
+
+            if (Object == null || !Object.IsValid || player == null || !player.IsValid) return false;
+            if (itemSize != ItemSize.Large || largeCarryGrip == null || !IsCarried) return false;
+
+            LargeCarryGrip.GripEnd first = (LargeCarryGrip.GripEnd)FirstGripEnd;
+            if (first != LargeCarryGrip.GripEnd.A && first != LargeCarryGrip.GripEnd.B) return false;
+
+            LargeCarryGrip.GripEnd end;
+            if (player == Carrier) end = first;
+            else if (player == SecondCarrier)
+                end = first == LargeCarryGrip.GripEnd.A ? LargeCarryGrip.GripEnd.B : LargeCarryGrip.GripEnd.A;
+            else return false;
+
+            Transform grab = largeCarryGrip.GetGrabPoint(end);
+            if (grab == null) return false;
+
+            leftHand = grab.Find("LeftHandTarget");
+            rightHand = grab.Find("RightHandTarget");
+            return leftHand != null && rightHand != null;
+        }
 
         private void Awake()
         {
             itemCollider = GetComponent<BoxCollider>();
+            if (largeCarryGrip == null) largeCarryGrip = GetComponent<LargeCarryGrip>();
         }
 
         public override void Spawned()
@@ -94,6 +183,7 @@ namespace KTS
             if (HasStateAuthority)
             {
                 Durability = MaxDurability;
+                SoloDragWearRemainder = 0f;
                 FallSpeed = 0f;
                 IsFalling = false;
             }
@@ -104,13 +194,14 @@ namespace KTS
         // 물건 들기
         public bool TryPickup(NetworkObject player)
         {
-            if (!HasStateAuthority || IsCarried || IsFalling || player == null) return false;
+            if (!HasStateAuthority || IsFalling || player == null || !player.IsValid) return false;
 
             // 대형 이삿짐 협동 운반
             if (itemSize == ItemSize.Large)
                 return TryPickupLarge(player);
 
             // 소형 및 중형 이삿짐
+            if (IsCarried) return false;
             Carrier = player;
             IsCarried = true;
             FallSpeed = 0f;
@@ -119,60 +210,388 @@ namespace KTS
 
             return true;
         }
-        // 대형 이삿짐 잡기
+        // 대형 이삿짐 양쪽 잡기 및 혼자 끌기
         private bool TryPickupLarge(NetworkObject player)
         {
-            if (Carrier == player || SecondCarrier == player) return false;
+            if (largeCarryGrip == null || Carrier == player || SecondCarrier == player || SecondCarrier != null) return false;
+            if (IsCarried && !IsSoloDragging) return false;
 
-            // 첫 번째 운반자 등록
+            LargeCarryGrip.GripEnd gripEnd = largeCarryGrip.GetGripEnd(player.transform.position);
+            if (gripEnd == LargeCarryGrip.GripEnd.None)
+            {
+                print("이삿짐의 양쪽 끝에서만 잡을 수 있습니다.");
+                return false;
+            }
+
             if (Carrier == null)
             {
+                // 잡은 면의 아래쪽을 플레이어 위치에 연결
+                FirstGripEnd = (int)gripEnd;
+                Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+                SoloBaseRotation = forward.sqrMagnitude > 0.001f ? Quaternion.LookRotation(forward, Vector3.up) : originalRotation;
+
+                if (!GetSoloBottomPoints(out Vector3 heldBottom, out _))
+                {
+                    FirstGripEnd = 0;
+                    return false;
+                }
+
+                SoloAnchorOffset = transform.position + transform.rotation * heldBottom + Vector3.up * liftHeight - player.transform.position;
+
+                // 처음 잡을 때만 수평 운반 간격을 줄임 (높이와 트레일러 회전은 유지)
+                Vector3 flatOffset = Vector3.ProjectOnPlane(SoloAnchorOffset, Vector3.up);
+                float distance = flatOffset.magnitude;
+                if (distance > 0.001f)
+                {
+                    float targetDistance = Mathf.Min(distance, Mathf.Max(soloMinGripDistance, distance - soloGripPullIn));
+                    SoloAnchorOffset -= flatOffset.normalized * (distance - targetDistance);
+                }
                 Carrier = player;
+                SoloPreviousPlayerPosition = player.transform.position;
 
-                print($"{itemName} : 동료를 기다리는 중");
+                if (!TryUpdateSoloPose(player.transform.position, out _))
+                {
+                    Carrier = null;
+                    FirstGripEnd = 0;
+                    SoloAnchorOffset = Vector3.zero;
+                    SoloPreviousPlayerPosition = Vector3.zero;
+                    SoloBaseRotation = Quaternion.identity;
+                    print("이삿짐을 끌 공간 또는 바닥이 부족합니다.");
+                    return false;
+                }
 
+                IsCarried = true;
+                FallSpeed = 0f;
+                UpdateCollider();
+                print($"{itemName} : {gripEnd} 방향 혼자 운반 시작");
                 return true;
             }
 
-            // 세 번째 플레이어 참여 방지
-            if (SecondCarrier != null) return false;
+            if (FirstGripEnd == (int)gripEnd)
+            {
+                print("반대쪽에서 이삿짐을 잡아주세요.");
+                return false;
+            }
 
-            // 첫 번째 운반자가 물건 근처에 있는지 확인
-            if (!IsNearItem(Carrier))
+            if (!Carrier.IsValid || !IsNearItem(Carrier))
             {
                 BeginDrop();
                 return false;
             }
 
-            // 물건 들어 올리기
-            Vector3 liftedPosition = transform.position + Vector3.up * liftHeight;
+            // 두 번째 운반자가 반대쪽을 잡으면 먼저 리듬 시작 (아직 들어 올리지 않음)
+            SecondCarrier = player;
+            StartSeparation = player.transform.position - Carrier.transform.position;
+            StartRhythm(false);
+            UpdateCollider();
+            return true;
+        }
 
-            if (!TryMoveTo(liftedPosition, transform.rotation))
+        // Host 틱 기준으로 첫 들기 / 운반 유지 리듬 공통 시작
+        private void StartRhythm(bool repeat)
+        {
+            IsRepeatRhythm = repeat;
+            RepeatRhythmRemaining = 0f;
+            RhythmFirstStartPosition = Carrier.transform.position;
+            RhythmSecondStartPosition = SecondCarrier.transform.position;
+            float dt = Runner.DeltaTime;
+            RhythmIntervalTicks = Mathf.Max(3, Mathf.RoundToInt(rhythmBeatSeconds / dt));
+            RhythmWindowTicks = Mathf.Clamp(Mathf.RoundToInt(rhythmHitWindow / dt), 1, (RhythmIntervalTicks - 1) / 2);
+            int readyTicks = Mathf.Max(RhythmIntervalTicks, Mathf.CeilToInt(rhythmReadySeconds / dt));
+            RhythmTargetTick = (int)Runner.Tick + readyTicks;
+            RhythmBeatIndex = 0;
+            RhythmFirstHit = false;
+            RhythmSecondHit = false;
+            RhythmResult = 0;
+            IsRhythmActive = true;
+            ClearCoopPlan();
+            print(repeat ? $"{itemName} : 운반 유지 리듬 시작" : $"{itemName} : 협동 리듬 시작");
+        }
+
+        // PlayerMovement에서 현재 네트워크 입력 틱의 R키 상승 에지 전달
+        public void TryRhythmPress(NetworkObject player)
+        {
+            if (!HasStateAuthority || !IsRhythmActive || player == null) return;
+            bool first = player == Carrier;
+            if (!first && player != SecondCarrier) return;
+            // 같은 박자에서 이미 맞춘 플레이어의 추가 입력은 무시
+            if (first ? (bool)RhythmFirstHit : (bool)RhythmSecondHit) return;
+
+            int difference = (int)Runner.Tick - RhythmTargetTick;
+            if (Mathf.Abs(difference) > RhythmWindowTicks)
             {
-                print("이삿짐을 들어 올릴 공간이 부족합니다.");
-                return false;
+                FailRhythm("타이밍 실패");
+                return;
             }
 
-            // 두 번째 운반자 등록
-            SecondCarrier = player;
+            if (first) RhythmFirstHit = true;
+            else RhythmSecondHit = true;
+            if (!RhythmFirstHit || !RhythmSecondHit) return;
 
+            RhythmBeatIndex++;
+            if (RhythmBeatIndex >= RhythmBeatCount)
+            {
+                if (IsRepeatRhythm)
+                    FinishRepeatRhythm();
+                else if (!TryFinishCoopLift())
+                    FailRhythm("들어 올릴 공간 부족");
+                return;
+            }
+
+            // 실제 입력 시점에 관계없이 일정한 박자 유지
+            RhythmTargetTick += RhythmIntervalTicks;
+            RhythmFirstHit = false;
+            RhythmSecondHit = false;
+        }
+
+        // 입력하지 않은 경우에도 판정 종료 / 이탈 검사
+        private void UpdateRhythm()
+        {
+            if (Carrier == null || SecondCarrier == null || !Carrier.IsValid || !SecondCarrier.IsValid)
+            {
+                FailRhythm("운반자 이탈");
+                return;
+            }
+            // 반복 리듬은 첫 운반 때의 방향이 아니라 현재 잡은 위치를 기준으로 검사
+            Vector3 firstDrift = Carrier.transform.position - RhythmFirstStartPosition;
+            Vector3 secondDrift = SecondCarrier.transform.position - RhythmSecondStartPosition;
+            Vector3 drift = secondDrift - firstDrift;
+            bool invalidGrip = IsRepeatRhythm
+                ? HasRhythmGripDrift(firstDrift) || HasRhythmGripDrift(secondDrift) || HasRhythmGripDrift(drift)
+                : HasRhythmGripDrift(drift) || !IsNearItem(Carrier) || !IsNearItem(SecondCarrier);
+            if (invalidGrip)
+            {
+                FailRhythm("잡는 위치 이탈");
+                return;
+            }
+            // 마지막 허용 틱의 입력이 실행 순서에 관계없이 처리되도록 그 다음 틱에 실패
+            if ((int)Runner.Tick - RhythmTargetTick > RhythmWindowTicks)
+                FailRhythm("리듬 입력 시간 초과");
+        }
+
+        private bool HasRhythmGripDrift(Vector3 drift)
+        {
+            return Mathf.Abs(drift.y) > maxHeightDifference || Vector3.ProjectOnPlane(drift, Vector3.up).magnitude > maxGripDrift;
+        }
+
+        // 다음 리듬 발생까지 실제 운반 이동 시간 (Host에서만 난수 선택)
+        private void ScheduleRepeatRhythm()
+        {
+            if (!enableRepeatRhythm)
+            {
+                RepeatRhythmRemaining = 0f;
+                return;
+            }
+            float min = Mathf.Max(0.5f, repeatRhythmMinSeconds);
+            float max = Mathf.Max(min, repeatRhythmMaxSeconds);
+            RepeatRhythmRemaining = UnityEngine.Random.Range(min, max);
+        }
+
+        private void UpdateRepeatRhythm(bool moved)
+        {
+            if (!enableRepeatRhythm || !IsCooperativeCarrying || !moved) return;
+            RepeatRhythmRemaining = Mathf.Max(0f, RepeatRhythmRemaining - Runner.DeltaTime);
+            if (RepeatRhythmRemaining <= 0f)
+            {
+                StartRhythm(true);
+                UpdateCollider();
+            }
+        }
+
+        // 이미 수평으로 들고 있으므로 위치 / 높이 / 회전 기준을 다시 계산하지 않음
+        private void FinishRepeatRhythm()
+        {
+            IsRhythmActive = false;
+            RhythmResult = 1;
+            ClearCoopPlan();
+            ScheduleRepeatRhythm();
+            UpdateCollider();
+            print($"{itemName} : 운반 유지 리듬 성공");
+        }
+
+        private void FailRhythm(string reason)
+        {
+            if (!IsRhythmActive) return;
+            print($"{itemName} : 협동 리듬 실패 ({reason})");
+            BeginDrop();
+        }
+
+        // 세 박자를 모두 맞춘 뒤 기존 2인 운반 자세로 전환
+        private bool TryFinishCoopLift()
+        {
+            if (Carrier == null || SecondCarrier == null || !Carrier.IsValid || !SecondCarrier.IsValid) return false;
+            Vector3 center = GetCenter(transform.position, transform.rotation);
+            float bottomY = center.y - GetVerticalExtent(transform.rotation);
+            Quaternion levelRotation = SoloBaseRotation;
+            Vector3 levelCenter = center;
+            levelCenter.y = bottomY + liftHeight + GetVerticalExtent(levelRotation);
+            Vector3 liftedPosition = levelCenter - levelRotation * Vector3.Scale(itemCollider.center, transform.lossyScale);
+
+            Physics.SyncTransforms();
+            if (!CanPlaceAt(liftedPosition, levelRotation)) return false;
+
+            transform.SetPositionAndRotation(liftedPosition, levelRotation);
             Vector3 firstPosition = Carrier.transform.position;
             Vector3 secondPosition = SecondCarrier.transform.position;
-
-            // 두 플레이어의 중간 위치 계산
-            Vector3 center = (firstPosition + secondPosition) * 0.5f;
-
-            CarryOffset = transform.position - center;
+            CarryOffset = transform.position - (firstPosition + secondPosition) * 0.5f;
             StartSeparation = secondPosition - firstPosition;
-
+            CoopStartRotation = levelRotation;
+            ClearCoopPlan();
+            IsRhythmActive = false;
+            RhythmResult = 1;
             IsCarried = true;
             FallSpeed = 0f;
-
             UpdateCollider();
-
-            print($"{itemName} : 2인 협동 운반 시작");
-
+            ScheduleRepeatRhythm();
+            print($"{itemName} : 리듬 성공 / 양쪽 협동 운반 시작");
             return true;
+        }
+
+        // 잡는 면과 반대 면의 하단 중앙점 (스케일을 반영한 로컬 좌표)
+        private bool GetSoloBottomPoints(out Vector3 heldBottom, out Vector3 freeBottom)
+        {
+            heldBottom = freeBottom = Vector3.zero;
+            if (largeCarryGrip == null || FirstGripEnd == 0) return false;
+            LargeCarryGrip.GripEnd end = (LargeCarryGrip.GripEnd)FirstGripEnd;
+            Transform held = largeCarryGrip.GetGrabPoint(end);
+            Transform free = largeCarryGrip.GetGrabPoint(end == LargeCarryGrip.GripEnd.A ? LargeCarryGrip.GripEnd.B : LargeCarryGrip.GripEnd.A);
+            if (held == null || free == null) return false;
+
+            Vector3 axis = transform.InverseTransformPoint(held.position) - transform.InverseTransformPoint(free.position);
+            if (Mathf.Abs(axis.x) + Mathf.Abs(axis.z) < 0.001f) return false;
+            Vector3 offset = Mathf.Abs(axis.x) >= Mathf.Abs(axis.z)
+                ? Vector3.right * Mathf.Sign(axis.x) * itemCollider.size.x * 0.5f
+                : Vector3.forward * Mathf.Sign(axis.z) * itemCollider.size.z * 0.5f;
+            Vector3 bottom = itemCollider.center - Vector3.up * itemCollider.size.y * 0.5f;
+            heldBottom = Vector3.Scale(bottom + offset, transform.lossyScale);
+            freeBottom = Vector3.Scale(bottom - offset, transform.lossyScale);
+            return true;
+        }
+
+        // 반대쪽 끝이 놓일 바닥 탐색 (자기 자신과 플레이어 제외)
+        private bool TryGetDragGround(Vector3 point, float referenceY, out float groundY)
+        {
+            groundY = float.NegativeInfinity;
+            Vector3 origin = new Vector3(point.x, referenceY + soloGroundStep, point.z);
+            int count = gameObject.scene.GetPhysicsScene().Raycast(origin, Vector3.down, groundHits, soloGroundStep + soloGroundDrop, obstacleMask, QueryTriggerInteraction.Ignore);
+            if (count >= groundHits.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = groundHits[i];
+                if (!IsObstacle(hit.collider) || hit.normal.y < 0.6f) continue;
+                groundY = Mathf.Max(groundY, hit.point.y);
+            }
+            return !float.IsNegativeInfinity(groundY);
+        }
+
+        // 혼자 끌 때 반대쪽은 바닥에 닿도록 자세 계산
+        private bool TryUpdateSoloPose(Vector3 playerPosition, out bool hitWall)
+        {
+            hitWall = false;
+            if (!GetSoloBottomPoints(out Vector3 heldBottom, out Vector3 freeBottom)) return false;
+            if (Carrier == null || !Carrier.IsValid) return false;
+
+            // 트레일러 방식: 시선이 아니라 실제 이동과 직전 바닥 접점을 기준으로 회전
+            Vector3 playerDelta = playerPosition - SoloPreviousPlayerPosition;
+            if (IsSoloDragging && playerDelta.sqrMagnitude < 0.00000001f) return true;
+
+            Vector3 previousDragPoint = transform.position + transform.rotation * freeBottom;
+            float yawDelta = GetSoloTrailerYaw(playerPosition, previousDragPoint);
+            Quaternion yawRotation = Quaternion.AngleAxis(yawDelta, Vector3.up);
+            Quaternion baseRotation = yawRotation * SoloBaseRotation;
+            Vector3 anchorOffset = yawRotation * SoloAnchorOffset;
+            Vector3 desiredHeld = playerPosition + anchorOffset;
+            Vector3 span = baseRotation * (heldBottom - freeBottom);
+            float length = span.magnitude;
+            if (length < 0.01f) return false;
+            Vector3 axis = Vector3.Cross(span.normalized, Vector3.up).normalized;
+            if (axis.sqrMagnitude < 0.001f) return false;
+
+            Physics.SyncTransforms();
+            float referenceY = previousDragPoint.y;
+            Vector3 probe = desiredHeld - span;
+            Vector3 position = transform.position;
+            Quaternion rotation = transform.rotation;
+
+            // 기울기에 따라 바닥 쪽 끝의 수평 위치도 달라지므로 한 번 더 보정
+            for (int i = 0; i < 2; i++)
+            {
+                if (!TryGetDragGround(probe, referenceY, out float groundY)) return false;
+                float rise = Mathf.Clamp(desiredHeld.y - groundY - Skin, 0f, length * Mathf.Sin(soloMaxTilt * Mathf.Deg2Rad));
+                float angle = Mathf.Asin(rise / length) * Mathf.Rad2Deg;
+                rotation = Quaternion.AngleAxis(angle, axis) * baseRotation;
+                Vector3 anchor = new Vector3(desiredHeld.x, groundY + Skin + rise, desiredHeld.z);
+                if (Mathf.Abs(anchor.y - desiredHeld.y) > soloMaxHandDrift) return false;
+                position = anchor - rotation * heldBottom;
+                probe = position + rotation * freeBottom;
+            }
+
+            // 바닥과 스치는 이동은 정상으로 처리하고 벽/장애물만 검사
+            Vector3 currentCenter = GetCenter(transform.position, transform.rotation);
+            Vector3 targetCenter = GetCenter(position, rotation);
+            Vector3 horizontal = Vector3.ProjectOnPlane(targetCenter - currentCenter, Vector3.up);
+            if (horizontal.sqrMagnitude > 0.000001f && FindObstacle(currentCenter + Vector3.up * Skin * 2f, GetHalfSize(), horizontal.normalized, transform.rotation, horizontal.magnitude, out _, true))
+            {
+                hitWall = true;
+                return false;
+            }
+            if (!CanPlaceAt(position, rotation)) return false;
+
+            transform.SetPositionAndRotation(position, rotation);
+            // 이동/회전에 성공한 경우에만 다음 틱 기준값 저장
+            SoloBaseRotation = baseRotation;
+            SoloAnchorOffset = anchorOffset;
+            SoloPreviousPlayerPosition = playerPosition;
+
+            // 처음 들어 올리는 순간은 제외하고, 바닥 쪽 끝의 이동 거리만 마찰 피해로 계산
+            if (IsSoloDragging) ApplySoloDragWear(previousDragPoint, position + rotation * freeBottom);
+            return true;
+        }
+
+        // 직전 바닥 접점을 축으로, 플레이어가 실제로 이동한 만큼만 방향 전환
+        private float GetSoloTrailerYaw(Vector3 playerPosition, Vector3 previousDragPoint)
+        {
+            Vector3 movement = Vector3.ProjectOnPlane(playerPosition - SoloPreviousPlayerPosition, Vector3.up);
+            float distance = movement.magnitude;
+            if (distance < 0.0001f) return 0f;
+
+            Vector3 before = Vector3.ProjectOnPlane(SoloPreviousPlayerPosition - previousDragPoint, Vector3.up);
+            Vector3 after = before + movement;
+            if (before.sqrMagnitude < 0.0001f || after.sqrMagnitude < 0.0001f) return 0f;
+
+            float yawDelta = Vector3.SignedAngle(before, after, Vector3.up) * soloTrailerSteering;
+
+            // 이동 거리와 연결 길이에 비례한 회전 제한: 순간 회전 및 급격한 뒤집힘 방지
+            float effectiveLength = Mathf.Max(0.25f, before.magnitude);
+            float distanceLimit = distance / effectiveLength * Mathf.Rad2Deg * soloTrailerSteering;
+            float speedLimit = soloTurnSpeed * Runner.DeltaTime;
+            float maxYaw = Mathf.Min(distanceLimit, speedLimit);
+            return Mathf.Clamp(yawDelta, -maxYaw, maxYaw);
+        }
+
+        // 혼자 끌 때 이동 거리 비례 내구도 감소 (회전 포함, 정지/공동 운반 제외)
+        private void ApplySoloDragWear(Vector3 previousPoint, Vector3 currentPoint)
+        {
+            if (!HasStateAuthority || !IsSoloDragging || IsBroken || soloDragDamagePerMeter <= 0f) return;
+
+            Vector3 displacement = currentPoint - previousPoint;
+            displacement.y = 0f;
+            float distance = displacement.magnitude;
+            if (distance < 0.0001f) return;
+
+            SoloDragWearRemainder += distance * soloDragDamagePerMeter;
+            int damage = Mathf.FloorToInt(SoloDragWearRemainder);
+            if (damage <= 0) return;
+
+            // 소수점 피해는 누적하여 짧게 여러 번 끌어도 피해가 적용되도록 유지
+            SoloDragWearRemainder -= damage;
+            ApplyDamage(damage);
+        }
+
+        private float GetVerticalExtent(Quaternion rotation)
+        {
+            Vector3 half = Vector3.Scale(itemCollider.size * 0.5f, transform.lossyScale);
+            return Mathf.Abs((rotation * Vector3.right).y * half.x) + Mathf.Abs((rotation * Vector3.up).y * half.y) + Mathf.Abs((rotation * Vector3.forward).y * half.z);
         }
 
         // 플레이어가 이삿짐 근처에 있는지 확인
@@ -186,10 +605,123 @@ namespace KTS
             return Vector3.Distance(playerPosition, closestPoint) <= partnerWaitDistance;
         }
 
+        // IK 및 상체 애니메이션에서 사용할 플레이어별 힘주는 상태
+        public bool IsCarrierStraining(NetworkObject player)
+        {
+            if (!IsCooperativeCarrying || player == null) return false;
+            if (player == Carrier) return FirstCarrierStraining;
+            if (player == SecondCarrier) return SecondCarrierStraining;
+            return false;
+        }
+
+        // 실제 손 IK에서 사용할 현재 운반자의 잡는 면
+        public Transform GetCarrierGripPoint(NetworkObject player)
+        {
+            if (largeCarryGrip == null || player == null || !IsCarried || FirstGripEnd == 0) return null;
+            LargeCarryGrip.GripEnd end = (LargeCarryGrip.GripEnd)FirstGripEnd;
+            if (player == Carrier) return largeCarryGrip.GetGrabPoint(end);
+            if (player == SecondCarrier) return largeCarryGrip.GetGrabPoint(end == LargeCarryGrip.GripEnd.A ? LargeCarryGrip.GripEnd.B : LargeCarryGrip.GripEnd.A);
+            return null;
+        }
+
+        // 양쪽 입력을 Host에서 같은 틱 기준으로 읽고 공통 이동량 결정
+        private void RefreshCoopPlan()
+        {
+            if (!HasStateAuthority || !IsCooperativeCarrying) return;
+            int tick = (int)Runner.Tick;
+            if (CoopPlanValid && CoopPlanTick == tick) return;
+
+            CoopPlanTick = tick;
+            CoopPlanValid = true;
+            CoopFirstVelocity = Vector3.zero;
+            CoopSecondVelocity = Vector3.zero;
+            FirstCarrierStraining = false;
+            SecondCarrierStraining = false;
+
+            if (!Carrier.IsValid || !SecondCarrier.IsValid) return;
+            PlayerMovement first = Carrier.GetComponent<PlayerMovement>();
+            PlayerMovement second = SecondCarrier.GetComponent<PlayerMovement>();
+            if (first == null || second == null) return;
+
+            Vector3 a = first.GetCarryMoveIntent();
+            Vector3 b = second.GetCarryMoveIntent();
+            bool firstMoving = a.magnitude >= coopInputDeadzone;
+            bool secondMoving = b.magnitude >= coopInputDeadzone;
+            FirstCarrierStraining = firstMoving;
+            SecondCarrierStraining = secondMoving;
+            if (!firstMoving || !secondMoving) return;
+
+            Vector3 dirA = a.normalized;
+            Vector3 dirB = b.normalized;
+            float speed = Mathf.Min(first.CarryWalkSpeed, second.CarryWalkSpeed) * largeSpeed * Mathf.Min(a.magnitude, b.magnitude);
+
+            // 같은 월드 방향이면 두 플레이어에게 동일한 이동 속도 적용
+            if (Vector3.Dot(dirA, dirB) >= Mathf.Cos(coopMoveAngle * Mathf.Deg2Rad))
+            {
+                Vector3 shared = (dirA + dirB).normalized * speed;
+                CoopFirstVelocity = shared;
+                CoopSecondVelocity = shared;
+                FirstCarrierStraining = false;
+                SecondCarrierStraining = false;
+                return;
+            }
+
+            // 물건의 양쪽에서 서로 반대 방향으로 옆걸음할 때만 제자리 회전 허용
+            Vector3 separation = Vector3.ProjectOnPlane(SecondCarrier.transform.position - Carrier.transform.position, Vector3.up);
+            if (separation.sqrMagnitude < 0.01f) return;
+            Vector3 tangentA = Vector3.Cross(Vector3.up, -separation.normalized);
+            float turnA = Vector3.Dot(dirA, tangentA);
+            float turnB = Vector3.Dot(dirB, -tangentA);
+            if (Mathf.Abs(turnA) < coopTurnAlignment || Mathf.Abs(turnB) < coopTurnAlignment || turnA * turnB <= 0f) return;
+            if (Vector3.Dot(dirA, dirB) > -0.5f) return;
+
+            float dt = Runner.DeltaTime;
+            if (dt <= 0f) return;
+            float radius = separation.magnitude * 0.5f;
+            float angularSpeed = Mathf.Min(coopTurnSpeed, speed / radius * Mathf.Rad2Deg);
+            float angle = Mathf.Sign(turnA) * angularSpeed * Mathf.Min(Mathf.Abs(turnA), Mathf.Abs(turnB)) * dt;
+            Vector3 firstOffset = -separation * 0.5f;
+            Vector3 nextOffset = Quaternion.AngleAxis(angle, Vector3.up) * firstOffset;
+            CoopFirstVelocity = (nextOffset - firstOffset) / dt;
+            CoopSecondVelocity = -CoopFirstVelocity;
+            FirstCarrierStraining = false;
+            SecondCarrierStraining = false;
+        }
+
+        // Host는 동일한 틱의 공동 이동 계획 사용, 클라이언트는 최근 수신한 계획으로 예측
+        public Vector3 GetCooperativeVelocity(NetworkObject player, Vector3 localIntent)
+        {
+            if (!IsCooperativeCarrying || player == null) return Vector3.zero;
+            if (HasStateAuthority) RefreshCoopPlan();
+            else if (localIntent.magnitude < coopInputDeadzone) return Vector3.zero;
+
+            if (!CoopPlanValid) return Vector3.zero;
+            if (player == Carrier) return CoopFirstVelocity;
+            if (player == SecondCarrier) return CoopSecondVelocity;
+            return Vector3.zero;
+        }
+
+        private void ClearCoopPlan()
+        {
+            CoopPlanValid = false;
+            CoopPlanTick = 0;
+            CoopFirstVelocity = Vector3.zero;
+            CoopSecondVelocity = Vector3.zero;
+            FirstCarrierStraining = false;
+            SecondCarrierStraining = false;
+        }
+
         // 협동 운반 위치 갱신
         private void UpdateLargeCarry()
         {
             if (itemSize != ItemSize.Large) return;
+
+            // 리듬 판정 중에는 물건의 기존 기울기와 위치 유지
+            if (IsRhythmActive)
+            {
+                UpdateRhythm();
+                return;
+            }
 
             // 동료 대기 상태
             if (IsWaitingForPartner)
@@ -204,10 +736,22 @@ namespace KTS
                 return;
             }
 
+            if (IsSoloDragging)
+            {
+                bool hitWall = false;
+                if (!Carrier.IsValid || !TryUpdateSoloPose(Carrier.transform.position, out hitWall))
+                {
+                    // 바닥이 없거나 끌 공간이 없으면 내려놓음 (실패한 이동은 마찰 피해 제외)
+                    BeginDrop(hitWall);
+                    print("혼자 운반할 수 없어 이삿짐을 내려놓았습니다.");
+                }
+                return;
+            }
+
             if (!IsCarried) return;
 
             // 운반자 이탈 확인
-            if (Carrier == null || SecondCarrier == null)
+            if (Carrier == null || SecondCarrier == null || !Carrier.IsValid || !SecondCarrier.IsValid)
             {
                 BeginDrop();
                 return;
@@ -216,34 +760,43 @@ namespace KTS
             Vector3 firstPosition = Carrier.transform.position;
             Vector3 secondPosition = SecondCarrier.transform.position;
 
+            RefreshCoopPlan();
             Vector3 separation = secondPosition - firstPosition;
+            Vector3 startFlat = Vector3.ProjectOnPlane(StartSeparation, Vector3.up);
+            Vector3 currentFlat = Vector3.ProjectOnPlane(separation, Vector3.up);
 
-            // 두 플레이어의 상대적인 거리 변화 확인
-            Vector3 drift = separation - StartSeparation;
-
-            float heightDifference = Mathf.Abs(drift.y);
-            drift.y = 0f;
-
-            if (drift.magnitude > maxGripDrift || heightDifference > maxHeightDifference)
+            // 회전 자체는 허용하고 운반자 간 거리 및 높이 변화만 검사
+            float heightDifference = Mathf.Abs(separation.y - StartSeparation.y);
+            float distanceDrift = Mathf.Abs(currentFlat.magnitude - startFlat.magnitude);
+            if (startFlat.sqrMagnitude < 0.01f || currentFlat.sqrMagnitude < 0.01f || distanceDrift > maxGripDrift || heightDifference > maxHeightDifference)
             {
                 BeginDrop();
-
                 print("두 플레이어의 운반 위치가 너무 멀어졌습니다.");
-
                 return;
             }
 
-            // 두 플레이어의 중간 위치 계산
+            // 두 플레이어의 실제 위치에서 이삿짐의 방향과 중심을 계산
+            float yaw = Vector3.SignedAngle(startFlat, currentFlat, Vector3.up);
+            Quaternion deltaRotation = Quaternion.AngleAxis(yaw, Vector3.up);
+            Quaternion targetRotation = deltaRotation * CoopStartRotation;
             Vector3 center = (firstPosition + secondPosition) * 0.5f;
-            Vector3 targetPosition = center + CarryOffset;
+            Vector3 targetPosition = center + deltaRotation * CarryOffset;
 
-            // 장애물 충돌 확인
-            if (!TryMoveTo(targetPosition, transform.rotation))
+            // 수평 이동 또는 회전이 실제로 발생했는지 확인 (점프/낙하만으로는 시간 차감 안 함)
+            Vector3 horizontalDelta = Vector3.ProjectOnPlane(targetPosition - transform.position, Vector3.up);
+            bool moved = horizontalDelta.sqrMagnitude > 0.000001f || Quaternion.Angle(transform.rotation, targetRotation) > 0.02f;
+            // 충돌이나 미세한 위치 보정이 아닌 공동 이동 계획이 있을 때만 차감
+            moved = moved && (CoopFirstVelocity.sqrMagnitude > 0.0001f || CoopSecondVelocity.sqrMagnitude > 0.0001f);
+
+            // 장애물 충돌 확인 (회전 후 자세도 검사)
+            if (!TryMoveTo(targetPosition, targetRotation))
             {
                 BeginDrop(true);
-
                 print("대형 이삿짐이 장애물에 충돌했습니다.");
+                return;
             }
+
+            UpdateRepeatRhythm(moved);
         }
 
         // 운반 중 이동 및 충돌 검사
@@ -273,15 +826,22 @@ namespace KTS
                 return false;
 
             // 최종 위치의 장애물 검사
-            Collider[] overlaps = Physics.OverlapBox(targetCenter, halfSize, rotation, obstacleMask, QueryTriggerInteraction.Ignore);
-
-            foreach (Collider obstacle in overlaps)
-            {
-                if (IsObstacle(obstacle)) return false;
-            }
+            if (!CanPlaceAt(position, rotation)) return false;
 
             transform.SetPositionAndRotation(position, rotation);
 
+            return true;
+        }
+
+        // 최종 자세에 장애물이 겹치는지 확인
+        private bool CanPlaceAt(Vector3 position, Quaternion rotation)
+        {
+            int count = gameObject.scene.GetPhysicsScene().OverlapBox(GetCenter(position, rotation), GetHalfSize(), poseHits, rotation, obstacleMask, QueryTriggerInteraction.Ignore);
+            if (count >= poseHits.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                if (IsObstacle(poseHits[i])) return false;
+            }
             return true;
         }
 
@@ -291,6 +851,21 @@ namespace KTS
             if (!HasStateAuthority) return;
 
             bool wasCarried = IsCarried;
+
+            // 리듬 실패 또는 E키 취소 시에도 양쪽 운반 상태 해제
+            if (IsRhythmActive) RhythmResult = -1;
+
+            // 혼자 끌던 물건 및 들어 올리기 전 리듬은 바닥에 수평으로 내려놓음
+            if (IsSoloDragging || (IsRhythmActive && !IsRepeatRhythm))
+            {
+                Vector3 center = GetCenter(transform.position, transform.rotation);
+                float bottomY = center.y - GetVerticalExtent(transform.rotation);
+                center.y = bottomY + GetVerticalExtent(SoloBaseRotation);
+                Vector3 levelPosition = center - SoloBaseRotation * Vector3.Scale(itemCollider.center, transform.lossyScale);
+                // 회전 과정에 장애물이 있으면 기존 기울기를 유지하고 낙하 처리
+                Physics.SyncTransforms();
+                if (CanPlaceAt(levelPosition, SoloBaseRotation)) transform.SetPositionAndRotation(levelPosition, SoloBaseRotation);
+            }
 
             // 모든 운반자의 상태 해제
             ClearCarriers();
@@ -314,9 +889,23 @@ namespace KTS
 
             Carrier = null;
             SecondCarrier = null;
+            if (IsRhythmActive) RhythmResult = -1;
+            IsRhythmActive = false;
+            // 결과 UI가 직전 리듬 종류를 읽을 수 있도록 IsRepeatRhythm은 다음 StartRhythm까지 유지
+            RepeatRhythmRemaining = 0f;
+            RhythmFirstStartPosition = Vector3.zero;
+            RhythmSecondStartPosition = Vector3.zero;
+            RhythmFirstHit = false;
+            RhythmSecondHit = false;
+            FirstGripEnd = 0;
+            SoloAnchorOffset = Vector3.zero;
+            SoloBaseRotation = Quaternion.identity;
+            SoloPreviousPlayerPosition = Vector3.zero;
 
             CarryOffset = Vector3.zero;
             StartSeparation = Vector3.zero;
+            CoopStartRotation = Quaternion.identity;
+            ClearCoopPlan();
 
             if (first != null && first.IsValid)
                 first.GetComponent<PlayerInteraction>()?.ClearHeldItem(Object);
@@ -414,18 +1003,20 @@ namespace KTS
         }
 
         // 이동 경로의 가장 가까운 장애물 탐색
-        private bool FindObstacle(Vector3 center, Vector3 halfSize, Vector3 direction, Quaternion rotation, float distance, out RaycastHit closestHit)
+        private bool FindObstacle(Vector3 center, Vector3 halfSize, Vector3 direction, Quaternion rotation, float distance, out RaycastHit closestHit, bool ignoreFloor = false)
         {
             closestHit = default;
 
-            RaycastHit[] hits = Physics.BoxCastAll(center, halfSize, direction, rotation, distance, obstacleMask, QueryTriggerInteraction.Ignore);
+            int count = gameObject.scene.GetPhysicsScene().BoxCast(center, halfSize, direction, obstacleHits, rotation, distance, obstacleMask, QueryTriggerInteraction.Ignore);
 
             float nearestDistance = float.PositiveInfinity;
             bool found = false;
 
-            foreach (RaycastHit hit in hits)
+            for (int i = 0; i < count; i++)
             {
+                RaycastHit hit = obstacleHits[i];
                 if (!IsObstacle(hit.collider)) continue;
+                if (ignoreFloor && hit.normal.y >= 0.6f) continue;
                 if (hit.distance >= nearestDistance) continue;
 
                 nearestDistance = hit.distance;
@@ -466,7 +1057,7 @@ namespace KTS
         private void UpdateCollider()
         {
             if (itemCollider != null)
-                itemCollider.enabled = !IsCarried;
+                itemCollider.enabled = !IsCarried || IsSoloDragging || (IsRhythmActive && !IsRepeatRhythm);
         }
 
         public override void Render()

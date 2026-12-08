@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace KTS
 {
@@ -25,7 +26,7 @@ namespace KTS
             {
                 CarryableItem item = HeldCarryable;
 
-                return item != null && item.IsCooperativeCarrying;
+                return item != null && item.Size == ItemSize.Large && item.IsCarried;
             }
         }
 
@@ -37,9 +38,6 @@ namespace KTS
                 CarryableItem item = HeldCarryable;
 
                 if (item == null) return 1f;
-
-                // 동료 대기 중에는 이동속도 유지
-                if (item.IsWaitingForPartner) return 1f;
 
                 return item.SpeedMultiplier;
             }
@@ -91,7 +89,8 @@ namespace KTS
             Vector3 origin = cameraRoot.position;
             Vector3 direction = Quaternion.Euler(lookRotation.x, lookRotation.y, 0f) * Vector3.forward;
 
-            if (!Physics.Raycast(origin, direction, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore))
+            Physics.SyncTransforms();
+            if (!gameObject.scene.GetPhysicsScene().Raycast(origin, direction, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore))
                 return;
 
             CarryableItem item = hit.collider.GetComponentInParent<CarryableItem>();
