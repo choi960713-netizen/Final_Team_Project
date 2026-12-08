@@ -88,6 +88,21 @@ namespace KTS
             }
         }
 
+        // 현재 틱의 실제 월드 이동 의도 (협동 판정용, 속도 배율 적용 전)
+        public Vector3 GetCarryMoveIntent()
+        {
+            if (!GetInput(out GameplayInput input)) return Vector3.zero;
+            return GetWorldMoveIntent(input);
+        }
+
+        public float CarryWalkSpeed => IsCrouching ? walkSpeed * crouchSpeedMultiplier : walkSpeed;
+
+        private static Vector3 GetWorldMoveIntent(GameplayInput input)
+        {
+            Vector2 move = Vector2.ClampMagnitude(input.MoveDirection, 1f);
+            return Quaternion.Euler(0f, input.LookRotation.y, 0f) * new Vector3(move.x, 0f, move.y);
+        }
+
         public override void FixedUpdateNetwork()
         {
             if (GetInput(out GameplayInput input))
@@ -138,15 +153,22 @@ namespace KTS
                     speed *= interaction.SpeedMultiplier;
 
                 // 이동 방향 계산
-                Vector2 moveInput = Vector2.ClampMagnitude(input.MoveDirection, 1f);
-                Vector3 direction = new Vector3(moveInput.x, 0f, moveInput.y);
-                Vector3 velocity = Quaternion.Euler(0f, input.LookRotation.y, 0f) * direction * speed;
+                Vector3 moveIntent = GetWorldMoveIntent(input);
+                Vector3 velocity = moveIntent * speed;
+
+                // 2인 운반은 Host가 결정한 공통 이동/회전 속도 사용
+                CarryableItem cooperativeItem = interaction != null ? interaction.HeldCarryable : null;
+                bool rhythmLocked = cooperativeItem != null && cooperativeItem.IsRhythmActive;
+                if (rhythmLocked)
+                    velocity = Vector3.zero;
+                else if (cooperativeItem != null && cooperativeItem.IsCooperativeCarrying)
+                    velocity = cooperativeItem.GetCooperativeVelocity(Object, moveIntent);
 
                 float jumpImpulse = 0f;
 
                 // 점프 입력 확인 및 준비 시작
                 if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump)
-                    && kcc.IsGrounded && !isCarryingItem && !IsCrouching && !IsJumpPreparing)
+                    && kcc.IsGrounded && !IsCrouching && !IsJumpPreparing && !rhythmLocked)
                 {
                     IsJumpPreparing = true;
                     JumpTimer = TickTimer.CreateFromSeconds(Runner, jumpDelay);
@@ -156,7 +178,7 @@ namespace KTS
                 if (IsJumpPreparing)
                 {
                     // 공중, 이삿짐 운반, 앉기 상태일 경우 점프 취소
-                    if (!kcc.IsGrounded || isCarryingItem || IsCrouching)
+                    if (!kcc.IsGrounded || IsCrouching || rhythmLocked)
                     {
                         IsJumpPreparing = false;
                         JumpTimer = TickTimer.None;
@@ -177,6 +199,10 @@ namespace KTS
                 // 이삿짐 상호작용
                 if (interaction != null)
                     interaction.ProcessInput(input, PreviousButtons);
+
+                // R키 리듬 입력 (Host에서만 현재 입력 틱 판정)
+                if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.Rhythm))
+                    interaction?.HeldCarryable?.TryRhythmPress(Object);
 
                 // 손전등 시선 방향 갱신
                 if (playerFlashlight != null)

@@ -105,6 +105,7 @@ namespace KTS
 
             gameplayInput.Buttons.Set(PlayerButton.Crouch, false);
             gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, false);
+            gameplayInput.Buttons.Set(PlayerButton.Rhythm, Keyboard.current != null && Keyboard.current.rKey.isPressed);
 
             return input;
         }
