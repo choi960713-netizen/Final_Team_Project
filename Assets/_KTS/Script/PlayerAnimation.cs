@@ -31,6 +31,11 @@ namespace KTS
         private Animator checkedAnimator;
         private RuntimeAnimatorController checkedController;
         private bool hasCarryMode;
+        private int pickupLayer = -1;
+        private bool playingPickup;
+        private static readonly int PickupActiveHash = Animator.StringToHash("PickupActive");
+        private static readonly int PickupPhaseHash = Animator.StringToHash("PickupPhase");
+        private static readonly int PickupStateHash = Animator.StringToHash("Base Layer.Pickup");
 
         private static readonly int CarryModeHash = Animator.StringToHash("CarryMode");
 
@@ -113,6 +118,7 @@ namespace KTS
             animator.SetBool(CarryingHash, AnimCarrying);
             animator.SetBool("IsCrouching", playerMovement != null && playerMovement.IsCrouching);
             UpdateCarryMode();
+            UpdatePickup();
             // ★ 네트워크 점프 준비 상태 확인
             bool isJumpPreparing = playerMovement != null && playerMovement.IsJumpPreparing;
 
@@ -127,6 +133,9 @@ namespace KTS
             if (checkedAnimator != animator || checkedController != animator.runtimeAnimatorController)
             {
                 checkedAnimator = animator;
+                animator.applyRootMotion = false;
+                pickupLayer = animator.GetLayerIndex("PickupLowerBody");
+                playingPickup = false;
                 checkedController = animator.runtimeAnimatorController;
                 hasCarryMode = false;
                 foreach (AnimatorControllerParameter parameter in animator.parameters)
@@ -154,6 +163,40 @@ namespace KTS
             animator.SetFloat(CarryModeHash, mode);
         }
 
+        // 최초 들기와 협동 들기는 이삿짐 하나의 시작 틱을 공유한다.
+        private void UpdatePickup()
+        {
+            if (pickupLayer < 0) return;
+            CarryableItem item = interaction != null ? interaction.HeldCarryable : null;
+            bool active = item != null && item.Object != null && item.Object.IsValid && item.IsPickingUp
+                && (item.Carrier == Object || item.SecondCarrier == Object);
+            animator.SetBool(PickupActiveHash, active);
+            if (!active)
+            {
+                animator.SetLayerWeight(pickupLayer, 0f);
+                playingPickup = false;
+                return;
+            }
+
+            animator.SetBool(CarryingHash, true);
+            if (!playingPickup)
+                animator.CrossFadeInFixedTime(PickupStateHash, 0.1f, 0, 0f);
+            playingPickup = true;
+
+            float seconds = item.PickupRenderSeconds;
+            float phase = Mathf.Clamp01((seconds - CarryableItem.PickupDescent) / CarryableItem.PickupClipTime);
+            float weight = Mathf.SmoothStep(0f, 1f, seconds / CarryableItem.PickupDescent)
+                * Mathf.SmoothStep(0f, 1f, (CarryableItem.PickupDuration - seconds) / 0.18f);
+            // 이미 들고 있는 쪽은 덜 앉아서 어깨가 손보다 낮아지지 않게 한다.
+            if (item.Size == ItemSize.Large && item.TryGetHandTargets(Object, out var left, out var right))
+            {
+                float height = (left.position.y + right.position.y) * 0.5f - transform.position.y;
+                weight *= Mathf.Lerp(0.75f, 0.32f, Mathf.InverseLerp(0.8f, 1.18f, height));
+            }
+            animator.SetFloat(PickupPhaseHash, phase);
+            animator.SetLayerWeight(pickupLayer, weight);
+        }
+
         // 이삿짐 운반 중 방향별 하체 애니메이션
         private void UpdateCarryLowerBody()
         {
@@ -175,7 +218,7 @@ namespace KTS
             bool isMovingBackward = moveY < -0.1f;
 
             // 하체 레이어 활성화 조건
-            bool useLowerBody = isCarrying && isGrounded && isCarryState && (isMovingSideways || isMovingBackward);
+            bool useLowerBody = !playingPickup && isCarrying && isGrounded && isCarryState && (isMovingSideways || isMovingBackward);
 
             // 하체 애니메이션 가중치 조절
             float targetWeight = useLowerBody ? 1f : 0f;
@@ -187,7 +230,16 @@ namespace KTS
         // 캐릭터 변경 시 Animator 교체
         public void SetCharacterAnimator(Animator newAnimator)
         {
+            if (animator != null && pickupLayer >= 0 && animator.runtimeAnimatorController == checkedController)
+            {
+                animator.SetLayerWeight(pickupLayer, 0f);
+                animator.SetBool(PickupActiveHash, false);
+            }
+            checkedAnimator = null;
+            pickupLayer = -1;
+            playingPickup = false;
             animator = newAnimator;
+            if (animator != null) animator.applyRootMotion = false;
         }
     }
 }

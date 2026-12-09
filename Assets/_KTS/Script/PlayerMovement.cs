@@ -158,8 +158,8 @@ namespace KTS
 
                 // 2인 운반은 Host가 결정한 공통 이동/회전 속도 사용
                 CarryableItem cooperativeItem = interaction != null ? interaction.HeldCarryable : null;
-                bool rhythmLocked = cooperativeItem != null && cooperativeItem.IsRhythmActive;
-                if (rhythmLocked)
+                bool carryLocked = cooperativeItem != null && (cooperativeItem.IsRhythmActive || cooperativeItem.IsPickingUp);
+                if (carryLocked)
                     velocity = Vector3.zero;
                 else if (cooperativeItem != null && cooperativeItem.IsCooperativeCarrying)
                     velocity = cooperativeItem.GetCooperativeVelocity(Object, moveIntent);
@@ -168,7 +168,7 @@ namespace KTS
 
                 // 점프 입력 확인 및 준비 시작
                 if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump)
-                    && kcc.IsGrounded && !IsCrouching && !IsJumpPreparing && !rhythmLocked)
+                    && kcc.IsGrounded && !IsCrouching && !IsJumpPreparing && !carryLocked)
                 {
                     IsJumpPreparing = true;
                     JumpTimer = TickTimer.CreateFromSeconds(Runner, jumpDelay);
@@ -178,7 +178,7 @@ namespace KTS
                 if (IsJumpPreparing)
                 {
                     // 공중, 이삿짐 운반, 앉기 상태일 경우 점프 취소
-                    if (!kcc.IsGrounded || IsCrouching || rhythmLocked)
+                    if (!kcc.IsGrounded || IsCrouching || carryLocked)
                     {
                         IsJumpPreparing = false;
                         JumpTimer = TickTimer.None;
@@ -209,7 +209,8 @@ namespace KTS
                     playerFlashlight.UpdateLookRotation(input.LookRotation);
 
                 // F키 상호작용
-                if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.DispatchTruck))
+                if (HasStateAuthority && interaction?.HeldCarryable?.IsPickingUp != true &&
+                    input.Buttons.WasPressed(PreviousButtons, PlayerButton.DispatchTruck))
                 {
                     // 트럭 단말기 근처라면 트럭 출발
                     bool truckInteraction = TruckDelivery.DispatchNearby(Runner, transform.position);

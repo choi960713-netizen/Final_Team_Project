@@ -111,7 +111,7 @@ namespace KTS
         [Networked] private float SoloDragWearRemainder { get; set; }
 
         public bool IsWaitingForPartner => itemSize == ItemSize.Large && Carrier != null && !IsCarried;
-        public bool IsCooperativeCarrying => itemSize == ItemSize.Large && IsCarried && Carrier != null && SecondCarrier != null && !IsRhythmActive;
+        public bool IsCooperativeCarrying => itemSize == ItemSize.Large && IsCarried && Carrier != null && SecondCarrier != null && !IsRhythmActive && !IsPickingUp;
         public bool IsSoloDragging => itemSize == ItemSize.Large && IsCarried && Carrier != null && SecondCarrier == null;
         private readonly RaycastHit[] groundHits = new RaycastHit[64];
         private readonly RaycastHit[] obstacleHits = new RaycastHit[128];
@@ -121,6 +121,86 @@ namespace KTS
         private Quaternion originalRotation;
 
         private const float Skin = 0.015f;
+
+        // 이미 앉아 있는 Snatch 첫 프레임까지 내려간 뒤 원속도로 일어난다.
+        public const float PickupDescent = 0.24f;
+        public const float PickupClipTime = 35f / 30f;
+        public const float PickupDuration = PickupDescent + PickupClipTime;
+        [Networked] public NetworkBool IsPickingUp { get; private set; }
+        [Networked] private int PickupStartTick { get; set; }
+
+        // 위치와 회전은 Host에서만 계산한다. 클라이언트는 짐의 렌더 시각에 맞춰 같은 클립을 평가한다.
+        private Pose pickupFrom, pickupTo;
+        private Transform pickupHoldPoint;
+        private bool pickupPair;
+        public float PickupRenderSeconds => Mathf.Clamp(
+            (float)(HasStateAuthority ? Runner.LocalRenderTime : Runner.RemoteRenderTime)
+            - PickupStartTick * Runner.DeltaTime, 0f, PickupDuration);
+
+        // Snatch의 mixamorig:Hips Y (30fps). 27프레임 이후 잔동작은 물건에 반영하지 않는다.
+        private static readonly float[] SnatchHipY =
+        {
+            21.29f, 21.30f, 22.19f, 23.98f, 26.50f, 29.59f, 33.08f, 36.74f,
+            40.32f, 43.52f, 46.04f, 47.82f, 49.29f, 50.77f, 52.22f, 53.56f,
+            54.76f, 55.84f, 56.79f, 57.59f, 58.26f, 58.83f, 59.32f, 59.74f,
+            60.08f, 60.34f, 60.50f, 60.55f
+        };
+
+        private static float LiftFraction(float seconds)
+        {
+            float frame = Mathf.Clamp((seconds - PickupDescent) * 30f, 0f, SnatchHipY.Length - 1);
+            int i = Mathf.Min(Mathf.FloorToInt(frame), SnatchHipY.Length - 2);
+            float y = Mathf.Lerp(SnatchHipY[i], SnatchHipY[i + 1], frame - i);
+            return Mathf.InverseLerp(SnatchHipY[0], SnatchHipY[SnatchHipY.Length - 1], y);
+        }
+
+        private void BeginPickup(Vector3 position, Quaternion rotation, Transform follow = null)
+        {
+            pickupFrom = new Pose(transform.position, transform.rotation);
+            pickupTo = new Pose(position, rotation);
+            pickupHoldPoint = follow;
+            pickupPair = SecondCarrier != null;
+            PickupStartTick = (int)Runner.Tick;
+            IsPickingUp = true;
+        }
+
+        private void UpdatePickup()
+        {
+            if (Carrier == null || !Carrier.IsValid ||
+                (pickupPair && (SecondCarrier == null || !SecondCarrier.IsValid)) ||
+                (itemSize != ItemSize.Large && pickupHoldPoint == null))
+            {
+                BeginDrop();
+                return;
+            }
+
+            float elapsed = ((int)Runner.Tick - PickupStartTick) * Runner.DeltaTime;
+            float lift = LiftFraction(elapsed);
+            if (lift <= 0f) return;
+            if (pickupHoldPoint != null)
+                pickupTo = new Pose(pickupHoldPoint.position, pickupHoldPoint.rotation);
+
+            Vector3 position = Vector3.Lerp(pickupFrom.position, pickupTo.position, lift);
+            Quaternion rotation = Quaternion.Slerp(pickupFrom.rotation, pickupTo.rotation, lift);
+            if (IsSoloDragging && GetSoloBottomPoints(out _, out var free))
+            {
+                // 반대쪽 끝을 바닥에 둔 채 회전한다.
+                Vector3 pivot = Vector3.Lerp(pickupFrom.position + pickupFrom.rotation * free,
+                    pickupTo.position + pickupTo.rotation * free, lift);
+                position = pivot - rotation * free;
+            }
+
+            if (!TryMoveTo(position, rotation))
+            {
+                BeginDrop(true);
+                return;
+            }
+            if (elapsed < PickupDuration) return;
+
+            IsPickingUp = false;
+            pickupHoldPoint = null;
+            if (pickupPair) ScheduleRepeatRhythm();
+        }
 
         public string ItemName => itemName;
         public ItemSize Size => itemSize;
@@ -194,14 +274,17 @@ namespace KTS
         // 물건 들기
         public bool TryPickup(NetworkObject player)
         {
-            if (!HasStateAuthority || IsFalling || player == null || !player.IsValid) return false;
+            if (!HasStateAuthority || IsPickingUp || IsFalling || player == null || !player.IsValid) return false;
 
             // 대형 이삿짐 협동 운반
             if (itemSize == ItemSize.Large)
                 return TryPickupLarge(player);
 
             // 소형 및 중형 이삿짐
-            if (IsCarried) return false;
+            if (IsCarried || !player.TryGetComponent(out PlayerInteraction interaction)) return false;
+            Transform point = interaction.HoldPoint;
+            if (point == null) return false;
+            BeginPickup(point.position, point.rotation, point);
             Carrier = player;
             IsCarried = true;
             FallSpeed = 0f;
@@ -249,7 +332,7 @@ namespace KTS
                 Carrier = player;
                 SoloPreviousPlayerPosition = player.transform.position;
 
-                if (!TryUpdateSoloPose(player.transform.position, out _))
+                if (!TryUpdateSoloPose(player.transform.position, out _, true))
                 {
                     Carrier = null;
                     FirstGripEnd = 0;
@@ -430,10 +513,10 @@ namespace KTS
             Physics.SyncTransforms();
             if (!CanPlaceAt(liftedPosition, levelRotation)) return false;
 
-            transform.SetPositionAndRotation(liftedPosition, levelRotation);
+            BeginPickup(liftedPosition, levelRotation);
             Vector3 firstPosition = Carrier.transform.position;
             Vector3 secondPosition = SecondCarrier.transform.position;
-            CarryOffset = transform.position - (firstPosition + secondPosition) * 0.5f;
+            CarryOffset = liftedPosition - (firstPosition + secondPosition) * 0.5f;
             StartSeparation = secondPosition - firstPosition;
             CoopStartRotation = levelRotation;
             ClearCoopPlan();
@@ -442,7 +525,6 @@ namespace KTS
             IsCarried = true;
             FallSpeed = 0f;
             UpdateCollider();
-            ScheduleRepeatRhythm();
             print($"{itemName} : 리듬 성공 / 양쪽 협동 운반 시작");
             return true;
         }
@@ -485,7 +567,7 @@ namespace KTS
         }
 
         // 혼자 끌 때 반대쪽은 바닥에 닿도록 자세 계산
-        private bool TryUpdateSoloPose(Vector3 playerPosition, out bool hitWall)
+        private bool TryUpdateSoloPose(Vector3 playerPosition, out bool hitWall, bool pickingUp = false)
         {
             hitWall = false;
             if (!GetSoloBottomPoints(out Vector3 heldBottom, out Vector3 freeBottom)) return false;
@@ -537,7 +619,8 @@ namespace KTS
             }
             if (!CanPlaceAt(position, rotation)) return false;
 
-            transform.SetPositionAndRotation(position, rotation);
+            if (pickingUp) BeginPickup(position, rotation);
+            else transform.SetPositionAndRotation(position, rotation);
             // 이동/회전에 성공한 경우에만 다음 틱 기준값 저장
             SoloBaseRotation = baseRotation;
             SoloAnchorOffset = anchorOffset;
@@ -805,7 +888,7 @@ namespace KTS
         {
             if (!HasStateAuthority || !IsCarried || holdPoint == null) return false;
 
-            return TryMoveTo(holdPoint.position, holdPoint.rotation);
+            return IsPickingUp || TryMoveTo(holdPoint.position, holdPoint.rotation);
         }
 
         // 공통 이동 및 충돌 검사
@@ -884,6 +967,8 @@ namespace KTS
         // 운반자 초기화
         private void ClearCarriers()
         {
+            IsPickingUp = false;
+            pickupHoldPoint = null;
             NetworkObject first = Carrier;
             NetworkObject second = SecondCarrier;
 
@@ -920,6 +1005,11 @@ namespace KTS
             if (!HasStateAuthority) return;
 
             // 대형 이삿짐 협동 운반 처리
+            if (IsPickingUp)
+            {
+                UpdatePickup();
+                return;
+            }
             UpdateLargeCarry();
 
             if (!IsFalling) return;
