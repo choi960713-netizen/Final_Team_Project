@@ -27,6 +27,12 @@ namespace KTS
 
         // ★ 플레이어 이동 스크립트 참조
         private PlayerMovement playerMovement;
+        private PlayerInteraction interaction;
+        private Animator checkedAnimator;
+        private RuntimeAnimatorController checkedController;
+        private bool hasCarryMode;
+
+        private static readonly int CarryModeHash = Animator.StringToHash("CarryMode");
 
         private static readonly int MoveXHash = Animator.StringToHash("MoveX");
         private static readonly int MoveYHash = Animator.StringToHash("MoveY");
@@ -41,7 +47,8 @@ namespace KTS
         public override void Spawned()
         {
             // ★ 이동 스크립트 가져오기
-            playerMovement = GetComponent<PlayerMovement>();
+            playerMovement = movement != null ? movement : GetComponent<PlayerMovement>();
+            interaction = GetComponent<PlayerInteraction>();
 
             if (animator == null) animator = GetComponentInChildren<Animator>(true);
 
@@ -88,14 +95,24 @@ namespace KTS
         {
             if (animator == null) return;
 
-            animator.SetFloat(MoveXHash, AnimDirection.x, dampTime, Time.deltaTime);
-            animator.SetFloat(MoveYHash, AnimDirection.y, dampTime, Time.deltaTime);
+            // 운반 중 모델만 짐 쪽을 향하므로 하체 Blend Tree의 이동 방향도 모델 기준으로 변환한다.
+            Vector2 direction = AnimDirection;
+            if (animator.TryGetComponent<LargeCarryHandIK>(out var handIK) && handIK.IsPosing)
+            {
+                Vector3 world = transform.rotation * new Vector3(direction.x, 0f, direction.y);
+                Vector3 local = Quaternion.Inverse(animator.transform.rotation) * world;
+                direction = new Vector2(local.x, local.z);
+            }
+
+            animator.SetFloat(MoveXHash, direction.x, dampTime, Time.deltaTime);
+            animator.SetFloat(MoveYHash, direction.y, dampTime, Time.deltaTime);
             animator.SetFloat(MoveSpeedHash, AnimSpeed, dampTime, Time.deltaTime);
 
             animator.SetFloat(VerticalSpeedHash, AnimVerticalSpeed);
             animator.SetBool(GroundedHash, AnimGrounded);
             animator.SetBool(CarryingHash, AnimCarrying);
-            animator.SetBool("IsCrouching", movement.IsCrouching);
+            animator.SetBool("IsCrouching", playerMovement != null && playerMovement.IsCrouching);
+            UpdateCarryMode();
             // ★ 네트워크 점프 준비 상태 확인
             bool isJumpPreparing = playerMovement != null && playerMovement.IsJumpPreparing;
 
@@ -104,6 +121,39 @@ namespace KTS
 
             UpdateCarryLowerBody();
         }
+        // 기존 네트워크 운반 상태로 대형 운반 모션 선택 (모든 클라이언트)
+        private void UpdateCarryMode()
+        {
+            if (checkedAnimator != animator || checkedController != animator.runtimeAnimatorController)
+            {
+                checkedAnimator = animator;
+                checkedController = animator.runtimeAnimatorController;
+                hasCarryMode = false;
+                foreach (AnimatorControllerParameter parameter in animator.parameters)
+                {
+                    if (parameter.nameHash != CarryModeHash || parameter.type != AnimatorControllerParameterType.Float) continue;
+                    hasCarryMode = true;
+                    break;
+                }
+            }
+
+            // 아직 수정하지 않은 캐릭터의 Animator도 기존대로 작동
+            if (!hasCarryMode) return;
+
+            float mode = 0f;
+            CarryableItem item = interaction != null ? interaction.HeldCarryable : null;
+            if (item != null && item.Object != null && item.Object.IsValid && item.Size == ItemSize.Large && item.IsCarried && (item.Carrier == Object || item.SecondCarrier == Object))
+            {
+                // 첫 리듬 중에는 아직 물건이 기울어져 있으므로 혼자 끌기 자세 유지
+                // 운반 유지 리듬 중에는 물건이 수평이므로 협동 자세 유지
+                bool coopPose = item.SecondCarrier != null && (!item.IsRhythmActive || item.IsRepeatRhythm);
+                mode = coopPose ? 2f : 0f;
+            }
+
+            // 중간 값으로 보간하면 다른 운반 종류의 모션이 섞일 수 있으므로 즉시 선택
+            animator.SetFloat(CarryModeHash, mode);
+        }
+
         // 이삿짐 운반 중 방향별 하체 애니메이션
         private void UpdateCarryLowerBody()
         {
