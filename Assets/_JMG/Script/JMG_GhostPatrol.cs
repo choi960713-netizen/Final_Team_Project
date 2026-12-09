@@ -1,6 +1,7 @@
 ﻿
 using UnityEngine;
 using UnityEngine.AI;
+using System.Collections;
 
 public class JMG_GhostPatrol : MonoBehaviour
 {
@@ -9,24 +10,62 @@ public class JMG_GhostPatrol : MonoBehaviour
     [SerializeField] private float patrolSpeed = 3.5f;
     [SerializeField] private float waitTime = 2f;
 
+    [Header("Teleport Settings")]
+    [SerializeField] private bool useTeleport = true;
+    [Range(0f, 1f)]
+    [SerializeField] private float teleportChance = 0.25f;
+    [SerializeField] private float teleportInterval = 25f;
+    [SerializeField] private float teleportHideTime = 0.35f;
+    [SerializeField] private float teleportMinPlayerDistance = 8f;
+
+    [Header("Cry Settings")]
+    [SerializeField] private bool useRandomCry = true;
+    [SerializeField] private float cryCheckInterval = 25f;
+    [Range(0f, 1f)]
+    [SerializeField] private float cryChance = 0.3f;
+    [SerializeField] private float maxCryDuration = 10f;
+
     [Header("Player Detection")]
     private Transform player;
     [SerializeField] private float detectionRange = 15f;
     [SerializeField] private float eyeHeight = 1.5f;
     [SerializeField] private float playerHeight = 1f;
+    [SerializeField] private float maxVerticalDifference = 1f;
 
     [Header("Chase Settings")]
     [SerializeField] private float chaseSpeed = 6f;
+    [SerializeField] private float angryChaseSpeed = 9f;
     [SerializeField] private float loseRange = 20f;
     [SerializeField] private float loseWaitTime = 3f;
+    [SerializeField] private float angerDuration = 1.5f;
 
     [Header("Attack Settings")]
     [SerializeField] private float attackRange = 2.5f;
+    [SerializeField] private float attackAnimationDuration = 1f;
+    [SerializeField] private float attackRecoveryDuration = 1.5f;
+
+    [Header("Sound Detection")]
+    [SerializeField] private float hearingRange = 15f;
+    [SerializeField] private float noiseVerticalRange = 3f;
+    [SerializeField] private float investigationSpeed = 4f;
+    [SerializeField] private float investigationTime = 5f;
 
     [Header("Animation")]
-    [SerializeField] private GhostAnimationController_HGD animationController;
+    [SerializeField] private Animator animator;
+
+    private static readonly int GhostStateHash =
+        Animator.StringToHash("GhostState");
+
+    private const int IDLE = 0;
+    private const int MOVE = 1;
+    private const int CHASE = 2;
+    private const int ATTACK = 3;
+    private const int ANGER = 4;
+    private const int CRY = 5;
+    private const int COMBAT_IDLE = 6;
 
     private NavMeshAgent agent;
+    private Renderer[] ghostRenderers;
 
     private int currentIndex = -1;
     private int previousIndex = -1;
@@ -34,17 +73,37 @@ public class JMG_GhostPatrol : MonoBehaviour
     private float waitTimer;
     private float loseTimer;
     private float destinationUpdateTimer;
-    [SerializeField] private float destinationUpdateInterval = 0.2f;
+    private float cryCheckTimer;
+    private float cryTimer;
+    private float teleportTimer;
+    private float angerTimer;
+    private float attackTimer;
+    private float recoveryTimer;
+    private float investigationTimer;
 
     private bool isWaiting;
     private bool isChasing;
+    private bool isAngry;
+    private bool isEnragedChase;
+    private bool isCrying;
+    private bool isTeleporting;
+    private bool isInvestigating;
+    private bool isAttacking;
+    private bool isRecovering;
+
+    private Vector3 noisePosition;
+
+    private const float DESTINATION_UPDATE_INTERVAL = 0.2f;
 
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
 
-        if (animationController == null)
-            animationController = GetComponent<GhostAnimationController_HGD>();
+        if (animator == null)
+            animator = GetComponentInChildren<Animator>(true);
+
+        if (animator != null)
+            ghostRenderers = animator.GetComponentsInChildren<Renderer>(true);
     }
 
     private void Start()
@@ -56,9 +115,28 @@ public class JMG_GhostPatrol : MonoBehaviour
             return;
         }
 
-        if (animationController == null)
+        if (animator == null || !animator.runtimeAnimatorController)
         {
-            Debug.LogError("Ghost Animation Controller가 없습니다.");
+            Debug.LogError("Ghost Animator 또는 Controller가 없습니다.");
+            enabled = false;
+            return;
+        }
+
+        bool hasGhostState = false;
+
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.nameHash == GhostStateHash &&
+                parameter.type == AnimatorControllerParameterType.Int)
+            {
+                hasGhostState = true;
+                break;
+            }
+        }
+
+        if (!hasGhostState)
+        {
+            Debug.LogError("Animator에 GhostState Int 파라미터가 없습니다.");
             enabled = false;
             return;
         }
@@ -74,26 +152,335 @@ public class JMG_GhostPatrol : MonoBehaviour
         agent.stoppingDistance = 2f;
         agent.isStopped = false;
 
+        cryCheckTimer = cryCheckInterval;
+        teleportTimer = teleportInterval;
+
         FindPlayer();
-
         MoveToWaypoint();
-
-        animationController.SetState(
-            GhostAnimationController_HGD.GhostState.Move
-        );
     }
 
     private void Update()
     {
+        if (isTeleporting)
+            return;
+
         if (player == null)
-        {
             FindPlayer();
 
-            if (player == null)
+        // 공격 애니메이션 재생
+        if (isAttacking)
+        {
+            UpdateAttack();
+            return;
+        }
+
+        // 공격 후 경직
+        if (isRecovering)
+        {
+            UpdateAttackRecovery();
+            return;
+        }
+
+        // 분노 애니메이션
+        if (isAngry)
+        {
+            UpdateAnger();
+            return;
+        }
+
+        // 플레이어 시야 확인
+        if (player != null)
+        {
+            float distance = Vector3.Distance(
+                transform.position,
+                player.position
+            );
+
+            float verticalDifference = Mathf.Abs(
+                transform.position.y - player.position.y
+            );
+
+            bool canSee =
+                verticalDifference <= maxVerticalDifference &&
+                distance <= detectionRange &&
+                CanSeePlayer(detectionRange);
+
+            // Cry 중 플레이어 발견
+            if (isCrying && canSee)
             {
-                Patrol();
+                StartAnger();
                 return;
             }
+
+            // 일반 순찰 중 플레이어 발견
+            if (!isChasing &&
+                !isCrying &&
+                !isInvestigating &&
+                canSee)
+            {
+                StartNormalChase();
+                return;
+            }
+        }
+
+        // 울음 상태
+        if (isCrying)
+        {
+            cryTimer -= Time.deltaTime;
+
+            if (cryTimer <= 0f)
+                EndCry();
+
+            return;
+        }
+
+        // 추격
+        if (isChasing)
+        {
+            UpdateChase();
+            return;
+        }
+
+        // 소음 조사
+        if (isInvestigating)
+        {
+            UpdateInvestigation();
+            return;
+        }
+
+        // 일반 순찰
+        Patrol();
+
+        UpdateCryEvent();
+        UpdateTeleportEvent();
+    }
+
+    // =================================
+    // ANIMATION
+    // =================================
+
+    private void SetGhostState(int state)
+    {
+        if (animator == null)
+            return;
+
+        if (animator.GetInteger(GhostStateHash) != state)
+            animator.SetInteger(GhostStateHash, state);
+    }
+
+    // =================================
+    // NORMAL CHASE
+    // =================================
+
+    private void StartNormalChase()
+    {
+        isChasing = true;
+        isEnragedChase = false;
+        isInvestigating = false;
+
+        loseTimer = 0f;
+        destinationUpdateTimer = 0f;
+
+        agent.isStopped = false;
+        agent.speed = chaseSpeed;
+
+        SetGhostState(CHASE);
+
+        Debug.Log("일반 추격 시작!");
+    }
+
+    // =================================
+    // ANGER
+    // =================================
+
+    private void StartAnger()
+    {
+        if (isAngry || isChasing)
+            return;
+
+        isCrying = false;
+        isInvestigating = false;
+        isWaiting = false;
+
+        isAngry = true;
+        isEnragedChase = true;
+
+        angerTimer = angerDuration;
+
+        agent.isStopped = true;
+
+        SetGhostState(ANGER);
+
+        Debug.Log("귀신 분노 상태!");
+    }
+
+    private void UpdateAnger()
+    {
+        angerTimer -= Time.deltaTime;
+
+        if (angerTimer <= 0f)
+        {
+            isAngry = false;
+            isChasing = true;
+
+            loseTimer = 0f;
+            destinationUpdateTimer = 0f;
+
+            agent.isStopped = false;
+            agent.speed = angryChaseSpeed;
+
+            SetGhostState(CHASE);
+
+            Debug.Log("분노 추격 시작!");
+        }
+    }
+
+    // =================================
+    // CRY
+    // =================================
+
+    private void UpdateCryEvent()
+    {
+        if (!useRandomCry)
+            return;
+
+        cryCheckTimer -= Time.deltaTime;
+
+        if (cryCheckTimer > 0f)
+            return;
+
+        cryCheckTimer = cryCheckInterval;
+
+        if (Random.value <= cryChance)
+            StartCry();
+    }
+
+    private void StartCry()
+    {
+        isCrying = true;
+        cryTimer = maxCryDuration;
+
+        agent.isStopped = true;
+
+        SetGhostState(CRY);
+
+        Debug.Log("귀신이 울기 시작했습니다.");
+    }
+
+    private void EndCry()
+    {
+        isCrying = false;
+
+        agent.isStopped = false;
+
+        agent.speed = patrolSpeed;
+
+        MoveToWaypoint();
+
+        Debug.Log("귀신 울음 종료!");
+    }
+
+    // =================================
+    // ATTACK
+    // =================================
+
+    private void StartAttack()
+    {
+        if (isAttacking || isRecovering)
+            return;
+
+        isAttacking = true;
+        attackTimer = attackAnimationDuration;
+
+        agent.isStopped = true;
+
+        SetGhostState(ATTACK);
+
+        Debug.Log("귀신 공격 시작!");
+    }
+
+    private void UpdateAttack()
+    {
+        attackTimer -= Time.deltaTime;
+
+        if (attackTimer <= 0f)
+        {
+            isAttacking = false;
+            isRecovering = true;
+
+            recoveryTimer = attackRecoveryDuration;
+
+            SetGhostState(COMBAT_IDLE);
+
+            Debug.Log("공격 종료! 경직 시작!");
+        }
+    }
+
+    private void UpdateAttackRecovery()
+    {
+        recoveryTimer -= Time.deltaTime;
+
+        if (recoveryTimer > 0f)
+            return;
+
+        isRecovering = false;
+
+        bool canSeePlayer = false;
+
+        if (player != null)
+        {
+            float distance = Vector3.Distance(
+                transform.position,
+                player.position
+            );
+
+            float verticalDifference = Mathf.Abs(
+                transform.position.y - player.position.y
+            );
+
+            canSeePlayer =
+                distance <= loseRange &&
+                verticalDifference <= maxVerticalDifference &&
+                CanSeePlayer(loseRange);
+        }
+
+        if (isChasing && canSeePlayer)
+        {
+            agent.isStopped = false;
+            agent.speed = isEnragedChase
+                ? angryChaseSpeed
+                : chaseSpeed;
+
+            destinationUpdateTimer = 0f;
+
+            SetGhostState(CHASE);
+
+            Debug.Log("경직 종료! 추격 재개!");
+        }
+        else
+        {
+            isChasing = false;
+            isEnragedChase = false;
+
+            agent.isStopped = false;
+            agent.speed = patrolSpeed;
+
+            MoveToWaypoint();
+
+            Debug.Log("경직 종료! 순찰 복귀!");
+        }
+    }
+
+    // =================================
+    // CHASE
+    // =================================
+
+    private void UpdateChase()
+    {
+        if (player == null)
+        {
+            LosePlayer();
+            return;
         }
 
         float distance = Vector3.Distance(
@@ -101,99 +488,295 @@ public class JMG_GhostPatrol : MonoBehaviour
             player.position
         );
 
-        //Debug.Log(
-        //     $"[Ghost 추적] 이름: {player.name} / " +
-        //     $"좌표: {player.position} / " +
-        //     $"거리: {Vector3.Distance(transform.position, player.position)}"
-        // );
+        float verticalDifference = Mathf.Abs(
+            transform.position.y - player.position.y
+        );
 
-        // 플레이어 최초 감지
-        if (!isChasing && distance <= detectionRange)
+        bool canDetect =
+            verticalDifference <= maxVerticalDifference &&
+            distance <= loseRange &&
+            CanSeePlayer(loseRange);
+
+        if (canDetect)
         {
-            bool canSee = CanSeePlayer(detectionRange);
+            loseTimer = 0f;
 
-            Debug.Log(
-                $"[감지 검사] 거리: {distance:F2} / " +
-                $"시야 확보: {canSee}"
-            );
-
-            if (canSee)
+            if (distance <= attackRange)
             {
-                isChasing = true;
-                loseTimer = 0f;
-                isWaiting = false;
-
-                animationController.SetState(
-                    GhostAnimationController_HGD.GhostState.Chase
-                );
-
-                Debug.Log("플레이어 감지 성공! 추격 시작!");
+                StartAttack();
+                return;
             }
+
+            agent.isStopped = false;
+            agent.speed = isEnragedChase
+                ? angryChaseSpeed
+                : chaseSpeed;
+
+            destinationUpdateTimer -= Time.deltaTime;
+
+            if (destinationUpdateTimer <= 0f)
+            {
+                agent.SetDestination(player.position);
+                destinationUpdateTimer = DESTINATION_UPDATE_INTERVAL;
+            }
+
+            SetGhostState(CHASE);
+        }
+        else
+        {
+            loseTimer += Time.deltaTime;
+
+            if (loseTimer >= loseWaitTime)
+                LosePlayer();
+        }
+    }
+
+    private void LosePlayer()
+    {
+        isChasing = false;
+        isEnragedChase = false;
+        isAngry = false;
+
+        loseTimer = 0f;
+
+        agent.isStopped = false;
+        agent.speed = patrolSpeed;
+
+        MoveToWaypoint();
+
+        Debug.Log("플레이어 놓침! 순찰 복귀!");
+    }
+
+    // =================================
+    // TELEPORT
+    // =================================
+
+    private void UpdateTeleportEvent()
+    {
+        if (!useTeleport)
+            return;
+
+        teleportTimer -= Time.deltaTime;
+
+        if (teleportTimer > 0f)
+            return;
+
+        teleportTimer = teleportInterval;
+
+        if (Random.value <= teleportChance)
+            StartCoroutine(TeleportRoutine());
+    }
+
+    private IEnumerator TeleportRoutine()
+    {
+        if (isTeleporting)
+            yield break;
+
+        Transform target = GetTeleportWaypoint();
+
+        if (target == null)
+            yield break;
+
+        if (!NavMesh.SamplePosition(
+            target.position,
+            out NavMeshHit hit,
+            1f,
+            agent.areaMask))
+        {
+            yield break;
         }
 
-        // 추격 상태
-        if (isChasing)
+        isTeleporting = true;
+        agent.isStopped = true;
+
+        SetGhostState(IDLE);
+        SetGhostVisible(false);
+
+        yield return new WaitForSeconds(teleportHideTime);
+
+        bool warped = agent.Warp(hit.position);
+
+        if (warped)
         {
-            if (distance <= loseRange && CanSeePlayer(loseRange))
+            currentIndex = System.Array.IndexOf(waypoints, target);
+            previousIndex = currentIndex;
+
+            agent.ResetPath();
+
+            // 순간이동한 위치에서 대기
+            isWaiting = true; 
+            waitTimer = 1.5f;
+
+            SetGhostState(IDLE);
+
+            Debug.Log("순간이동 성공: " + target.name);
+        }
+        else
+        {
+            Debug.LogWarning("NavMesh Warp 실패!");
+
+            agent.isStopped = false;
+            MoveToWaypoint();
+        }
+
+        SetGhostVisible(true);
+
+        isTeleporting = false;
+    }
+
+    private Transform GetTeleportWaypoint()
+    {
+        for (int i = 0; i < 50; i++)
+        {
+            int index = Random.Range(0, waypoints.Length);
+            Transform candidate = waypoints[index];
+
+            if (candidate == null || index == currentIndex)
+                continue;
+
+            // 플레이어와 너무 가까운 위치 제외
+            if (player != null &&
+                Vector3.Distance(candidate.position, player.position)
+                < teleportMinPlayerDistance)
+                continue;
+
+            // 실제 NavMesh 위에 있는지 확인
+            if (!NavMesh.SamplePosition(
+                candidate.position,
+                out NavMeshHit hit,
+                1f,
+                agent.areaMask))
             {
-                loseTimer = 0f;
-
-                // 공격 범위에 들어온 경우
-                if (distance <= attackRange)
-                {
-                    agent.isStopped = true;
-
-                    animationController.SetState(
-                        GhostAnimationController_HGD.GhostState.Attack
-                    );
-                }
-                else
-                {
-                    // 공격 범위 밖이면 추격
-                    agent.isStopped = false;
-                    agent.speed = chaseSpeed;
-
-                    destinationUpdateTimer -= Time.deltaTime;
-
-                    if (destinationUpdateTimer <= 0f)
-                    {
-                        agent.SetDestination(player.position);
-                        destinationUpdateTimer = destinationUpdateInterval;
-                    }
-
-                    animationController.SetState(
-                        GhostAnimationController_HGD.GhostState.Chase
-                    );
-                }
-            }
-            else
-            {
-                // 플레이어를 놓친 시간 계산
-                loseTimer += Time.deltaTime;
-
-                if (loseTimer >= loseWaitTime)
-                {
-                    isChasing = false;
-                    loseTimer = 0f;
-
-                    agent.isStopped = false;
-
-                    Debug.Log("플레이어 놓침! 순찰 복귀!");
-
-                    MoveToWaypoint();
-                }
+                continue;
             }
 
+            // Waypoint와 NavMesh 위치가 너무 다르면 제외
+            if (Vector3.Distance(candidate.position, hit.position) > 0.5f)
+                continue;
+
+            return candidate;
+        }
+
+        Debug.LogWarning("순간이동 가능한 Waypoint가 없습니다.");
+        return null;
+    }
+
+    private void SetGhostVisible(bool visible)
+    {
+        if (ghostRenderers == null)
+            return;
+
+        foreach (Renderer ghostRenderer in ghostRenderers)
+        {
+            if (ghostRenderer != null)
+                ghostRenderer.enabled = visible;
+        }
+    }
+
+    // =================================
+    // SOUND DETECTION
+    // =================================
+
+    // 플레이어가 달리는 동안 외부에서 호출
+    public void ReportNoise(Vector3 position, float noiseRadius)
+    {
+        if (isChasing || isAngry || isAttacking ||
+            isRecovering || isTeleporting)
+            return;
+
+        float distance = Vector3.Distance(
+            transform.position,
+            position
+        );
+
+        float verticalDifference = Mathf.Abs(
+            transform.position.y - position.y
+        );
+
+        if (distance > Mathf.Min(noiseRadius, hearingRange))
+            return;
+
+        if (verticalDifference > noiseVerticalRange)
+            return;
+
+        noisePosition = position;
+
+        if (isCrying)
+        {
+            StartAnger();
             return;
         }
 
-        Patrol();
+        isInvestigating = true;
+        investigationTimer = investigationTime;
+
+        agent.speed = investigationSpeed;
+        agent.isStopped = false;
+
+        agent.SetDestination(noisePosition);
+
+        SetGhostState(MOVE);
+
+        Debug.Log("귀신이 소음을 감지했습니다!");
     }
+
+    private void UpdateInvestigation()
+    {
+        investigationTimer -= Time.deltaTime;
+
+        if (player != null)
+        {
+            float distance = Vector3.Distance(
+                transform.position,
+                player.position
+            );
+
+            float verticalDifference = Mathf.Abs(
+                transform.position.y - player.position.y
+            );
+
+            if (verticalDifference <= maxVerticalDifference &&
+                distance <= detectionRange &&
+                CanSeePlayer(detectionRange))
+            {
+                isInvestigating = false;
+                StartNormalChase();
+                return;
+            }
+        }
+
+        if (!agent.pathPending &&
+            agent.remainingDistance <= agent.stoppingDistance + 0.2f)
+        {
+            agent.isStopped = true;
+            SetGhostState(IDLE);
+        }
+
+        if (investigationTimer <= 0f)
+        {
+            isInvestigating = false;
+
+            agent.isStopped = false;
+            agent.speed = patrolSpeed;
+
+            MoveToWaypoint();
+        }
+    }
+
+    // =================================
+    // PLAYER DETECTION
+    // =================================
 
     private bool CanSeePlayer(float maxDistance)
     {
-        Vector3 origin = transform.position + Vector3.up * eyeHeight;
-        Vector3 target = player.position + Vector3.up * playerHeight;
+        if (player == null)
+            return false;
+
+        Vector3 origin =
+            transform.position + Vector3.up * eyeHeight;
+
+        Vector3 target =
+            player.position + Vector3.up * playerHeight;
 
         Vector3 direction = target - origin;
         float distance = direction.magnitude;
@@ -209,28 +792,32 @@ public class JMG_GhostPatrol : MonoBehaviour
             QueryTriggerInteraction.Ignore
         );
 
+        System.Array.Sort(
+            hits,
+            (a, b) => a.distance.CompareTo(b.distance)
+        );
+
         foreach (RaycastHit hit in hits)
         {
             Transform hitTransform = hit.transform;
 
-            // 귀신 자신의 Collider는 무시
             if (hitTransform == transform ||
                 hitTransform.IsChildOf(transform))
                 continue;
 
-            // 플레이어 자체 또는 자식이면 감지 성공
             if (hitTransform == player ||
                 hitTransform.IsChildOf(player))
                 return true;
 
-            // 플레이어 앞에 장애물이 있음
-            Debug.Log("[시야 차단] " + hitTransform.name);
             return false;
         }
 
-        // 플레이어에 Collider가 없어도 앞에 장애물이 없다면 감지 성공
         return true;
     }
+
+    // =================================
+    // PATROL
+    // =================================
 
     private void Patrol()
     {
@@ -244,20 +831,15 @@ public class JMG_GhostPatrol : MonoBehaviour
             return;
         }
 
-        // Waypoint 도착
         if (!isWaiting)
         {
             isWaiting = true;
             waitTimer = waitTime;
 
-            animationController.SetState(
-                GhostAnimationController_HGD.GhostState.Idle
-            );
-
+            SetGhostState(IDLE);
             return;
         }
 
-        // 대기 시간
         waitTimer -= Time.deltaTime;
 
         if (waitTimer <= 0f)
@@ -272,7 +854,6 @@ public class JMG_GhostPatrol : MonoBehaviour
         if (waypoints == null || waypoints.Length == 0)
             return;
 
-        // 유효한 Waypoint 개수 확인
         int validCount = 0;
 
         foreach (Transform waypoint in waypoints)
@@ -282,12 +863,8 @@ public class JMG_GhostPatrol : MonoBehaviour
         }
 
         if (validCount == 0)
-        {
-            Debug.LogError("사용 가능한 Waypoint가 없습니다.");
             return;
-        }
 
-        // 랜덤 목적지 선택
         int randomIndex = -1;
 
         for (int attempt = 0; attempt < 30; attempt++)
@@ -304,7 +881,6 @@ public class JMG_GhostPatrol : MonoBehaviour
             break;
         }
 
-        // 랜덤 선택 실패 시 첫 번째 유효 지점 사용
         if (randomIndex == -1)
         {
             for (int i = 0; i < waypoints.Length; i++)
@@ -328,9 +904,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         bool result = agent.SetDestination(target.position);
 
-        animationController.SetState(
-            GhostAnimationController_HGD.GhostState.Move
-        );
+        SetGhostState(MOVE);
 
         Debug.Log(
             "랜덤 순찰 목적지: " + target.name +
@@ -338,16 +912,14 @@ public class JMG_GhostPatrol : MonoBehaviour
         );
     }
 
+    // =================================
+    // PLAYER SEARCH
+    // =================================
+
     private void FindPlayer()
     {
         GameObject[] players =
             GameObject.FindGameObjectsWithTag("Player");
-
-        if (players.Length == 0)
-        {
-            player = null;
-            return;
-        }
 
         foreach (GameObject obj in players)
         {
@@ -355,11 +927,6 @@ public class JMG_GhostPatrol : MonoBehaviour
                 continue;
 
             player = obj.transform;
-
-            Debug.Log(
-                $"Ghost가 플레이어 추적 시작: {player.name} / {player.position}"
-            );
-
             return;
         }
 
@@ -369,11 +936,5 @@ public class JMG_GhostPatrol : MonoBehaviour
     public void SetPlayer(Transform newPlayer)
     {
         player = newPlayer;
-
-        Debug.Log(
-            "Ghost 플레이어 연결 완료: " +
-            player.name +
-            " / 위치: " + player.position
-        );
     }
 }
