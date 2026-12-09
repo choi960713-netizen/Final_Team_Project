@@ -8,6 +8,7 @@ public struct CSW_MapPartData : INetworkStruct
     public Vector3 Position;
     public Quaternion Rotation;
     public uint OpenMask;
+    public int ThemeId;
 }
 
 // 지하실 씬의 NetworkObject에 부착합니다.

@@ -321,7 +321,9 @@ public class CSW_MapGenerator : MonoBehaviour
                         PrefabId = System.Array.IndexOf(prefabs, p.prefab),
                         Position = p.position,
                         Rotation = p.rotation,
-                        OpenMask = mask
+                        OpenMask = mask,
+                        ThemeId = p.prefab.TryGetComponent<CSW_RoomTheme>(out var theme)
+                            ? theme.SelectRandomTheme() : -1
                     };
                 }
 
@@ -818,6 +820,8 @@ public class CSW_MapGenerator : MonoBehaviour
                 CurrentStartRoom = instance.GetComponent<CSW_StartRoom>();
             for (int i = 0; i < instance.sockets.Length; i++)
                 instance.sockets[i].SetConnected((part.OpenMask & (1u << i)) != 0);
+            if (instance.TryGetComponent<CSW_RoomTheme>(out var theme))
+                theme.ApplyTheme(part.ThemeId);
         }
         generatedMap.SetActive(true);
         return true;
