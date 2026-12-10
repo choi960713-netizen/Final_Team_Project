@@ -89,6 +89,10 @@ public class CSW_MapGenerator : MonoBehaviour
         };
     }
 
+    [Header("유령 생성 (로컬 테스트)")]
+    public CSW_GhostSpawner ghostSpawner;
+    private int localDifficulty = 1;
+
     private GameObject generatedMap;
 
     private int searchSteps;
@@ -177,7 +181,10 @@ public class CSW_MapGenerator : MonoBehaviour
         }
 
         if (TryGenerateLayout(difficulty, out CSW_MapPartData[] data))
+        {
+            localDifficulty = difficulty;
             BuildFromData(data);
+        }
     }
 
     // 프리팹 생성 없이 맵 배치 데이터만 계산
@@ -844,6 +851,9 @@ public class CSW_MapGenerator : MonoBehaviour
         surface.BuildNavMesh();
 
         Debug.Log("지하실 NavMesh 생성 완료");
+        // 네트워크 유령 스폰은 팀원의 권한/동기화 구현과 연동 후 적용.
+        if (!useNetwork && ghostSpawner != null && CurrentStartRoom != null)
+            ghostSpawner.SpawnGhosts(generatedMap, CurrentStartRoom.transform, localDifficulty, surface.agentTypeID);
         return true;
     }
 
@@ -902,6 +912,7 @@ public class CSW_MapGenerator : MonoBehaviour
 
     public void ClearMap()
     {
+        if (ghostSpawner != null) ghostSpawner.ClearGhosts();
         CurrentStartRoom = null;
         if (generatedMap != null)
         {
