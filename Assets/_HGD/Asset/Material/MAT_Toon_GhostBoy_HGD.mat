@@ -112,13 +112,14 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Brightness: 1.1
+    - _AmbientBrightness: 0.31
+    - _Brightness: 1.04
     - _BumpScale: 1
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
-    - _FlatShading: 1
+    - _FlatShading: 0
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1
@@ -132,7 +133,7 @@ Material:
     - _QueueControl: 0
     - _QueueOffset: 0
     - _RimEnabled: 1
-    - _RimIntensity: 0.1
+    - _RimIntensity: 0.065
     - _RimPower: 3
     - _SPECULAR_IOR: 1.5
     - _SPECULAR_ROUGHNESS: 0
@@ -151,7 +152,7 @@ Material:
     - _EMISSION_COLOR: {r: 0, g: 0, b: 0, a: 0}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _OutlineColor: {r: 0.079999976, g: 0.079999976, b: 0.079999976, a: 1}
-    - _RimColor: {r: 1, g: 1, b: 1, a: 1}
+    - _RimColor: {r: 0.65, g: 0.66, b: 0.73, a: 1}
     - _SPECULAR_COLOR: {r: 1, g: 1, b: 1, a: 0}
     - _ShadowColor: {r: 0.45, g: 0.45, b: 0.54999995, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}

@@ -15,6 +15,8 @@ Shader "HGD/ToonShader"
 
         // 전체 밝기
         _Brightness ("Brightness", Range(0,2)) = 1
+        _AmbientBrightness ("Minimum Ambient Light", Range(0,1)) = 0.22
+        _AdditionalLightStrength ("Point and Spot Light Strength", Range(0,2)) = 0.75
 
         // 외곽선 설정
         [Toggle] _OutlineEnabled ("Outline Enabled", Float) = 1
@@ -58,6 +60,8 @@ Shader "HGD/ToonShader"
             float _ShadowSmoothness;
             float _ShadowStrength;
             float _Brightness;
+            float _AmbientBrightness;
+            float _AdditionalLightStrength;
             float _OutlineEnabled;
             float4 _OutlineColor;
             float _OutlineWidth;
@@ -68,6 +72,27 @@ Shader "HGD/ToonShader"
             float _FlatShading;
             float _Cull;
         CBUFFER_END
+
+        float3 ToonNormal(float3 positionWS, float3 normalWS)
+        {
+            float3 normal = NormalizeNormalPerPixel(normalWS);
+            if (_FlatShading < .5)
+                return normal;
+            float3 face = cross(ddy(positionWS), ddx(positionWS));
+            float squareLength = dot(face, face);
+            if (squareLength < 1e-16)
+                return normal;
+            face *= rsqrt(squareLength);
+            return dot(face, normal) < 0 ? -face : face;
+        }
+
+        half3 ToonDirectLight(float3 normalWS, Light light)
+        {
+            half diffuse = saturate(dot(normalWS, light.direction));
+            half band = smoothstep(_ShadowThreshold - _ShadowSmoothness,
+                                   _ShadowThreshold + _ShadowSmoothness, diffuse);
+            return light.color * (band * light.distanceAttenuation * light.shadowAttenuation);
+        }
 
         ENDHLSL
 
@@ -85,6 +110,7 @@ Shader "HGD/ToonShader"
 
             #pragma vertex OutlineVert
             #pragma fragment OutlineFrag
+            #pragma multi_compile_fog
 
             struct Attributes
             {
@@ -95,6 +121,7 @@ Shader "HGD/ToonShader"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                half fogFactor : TEXCOORD0;
             };
 
             Varyings OutlineVert(Attributes input)
@@ -108,6 +135,7 @@ Shader "HGD/ToonShader"
                 positionWS += normalWS * _OutlineWidth * _OutlineEnabled;
 
                 output.positionCS = TransformWorldToHClip(positionWS);
+                output.fogFactor = ComputeFogFactor(output.positionCS.z);
 
                 return output;
             }
@@ -117,7 +145,7 @@ Shader "HGD/ToonShader"
                 // 외곽선 비활성화 시 렌더링 제외
                 clip(_OutlineEnabled - 0.5);
 
-                return _OutlineColor;
+                return half4(MixFog(_OutlineColor.rgb, input.fogFactor), _OutlineColor.a);
             }
 
             ENDHLSL
@@ -129,17 +157,21 @@ Shader "HGD/ToonShader"
             Name "ToonForward"
             Tags { "LightMode" = "UniversalForwardOnly" }
 
-            Cull Back
+            Cull [_Cull]
             ZWrite On
 
             HLSLPROGRAM
 
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fog
 
             struct Attributes
@@ -157,6 +189,7 @@ Shader "HGD/ToonShader"
                 float2 uv : TEXCOORD2;
                 float4 shadowCoord : TEXCOORD3;
                 float fogFactor : TEXCOORD4;
+                half3 vertexLight : TEXCOORD5;
             };
 
             Varyings vert(Attributes input)
@@ -171,6 +204,7 @@ Shader "HGD/ToonShader"
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.shadowCoord = GetShadowCoord(positionInputs);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
+                output.vertexLight = VertexLighting(output.positionWS, output.normalWS);
 
                 return output;
             }
@@ -180,46 +214,41 @@ Shader "HGD/ToonShader"
                 // 기본 텍스처 색상
                 half4 baseColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
 
-                // 월드 공간 노멀
-                float3 normalWS = normalize(input.normalWS);
-
-                // 삼각형 면 단위 노멀 계산
-                float3 flatNormal = normalize(cross(ddy(input.positionWS), ddx(input.positionWS)));
-
-                // 노멀 방향 보정
-                flatNormal *= dot(flatNormal, normalWS) < 0 ? -1 : 1;
-
-                // 부드러운 노멀과 폴리곤 노멀 선택
-                normalWS = normalize(lerp(normalWS, flatNormal, _FlatShading));
-
-                // 메인 광원 및 실시간 그림자 정보
-                float4 shadowCoord = input.shadowCoord;
-
-                #if !defined(_MAIN_LIGHT_SHADOWS_SCREEN)
-                    shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                float3 normalWS = ToonNormal(input.positionWS, input.normalWS);
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.positionWS;
+                inputData.normalWS = normalWS;
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                    inputData.shadowCoord = input.shadowCoord;
+                #else
+                    inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 #endif
 
-                Light mainLight = GetMainLight(shadowCoord);
-
-                // 노멀과 광원 방향의 내적
-                float NdotL = saturate(dot(normalWS, mainLight.direction));
-
-                // 툰 명암 경계 생성
-                float toon = smoothstep(
-                    _ShadowThreshold - _ShadowSmoothness,
-                    _ShadowThreshold + _ShadowSmoothness,
-                    NdotL
-                );
-
-                // 실시간 그림자 적용
-                toon *= mainLight.shadowAttenuation;
-
-                // 밝은 색과 그림자 색 혼합
-                half3 shadowColor = baseColor.rgb * _ShadowColor.rgb;
-
-                shadowColor = lerp(baseColor.rgb, shadowColor, _ShadowStrength);
-
-                half3 finalColor = lerp(shadowColor, baseColor.rgb * mainLight.color, toon);
+                const half4 shadowMask = half4(1,1,1,1);
+                Light mainLight = GetMainLight(inputData.shadowCoord, inputData.positionWS, shadowMask);
+                half3 direct = ToonDirectLight(normalWS, mainLight);
+                half3 additional = 0;
+                #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+                    additional = input.vertexLight;
+                #endif
+                #if defined(_ADDITIONAL_LIGHTS) || USE_CLUSTER_LIGHT_LOOP
+                    #if USE_CLUSTER_LIGHT_LOOP
+                        UNITY_LOOP for (uint lightIndex = 0;
+                            lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
+                        {
+                            additional += ToonDirectLight(normalWS, GetAdditionalLight(lightIndex, inputData.positionWS, shadowMask));
+                        }
+                    #endif
+                    uint pixelLightCount = GetAdditionalLightsCount();
+                    LIGHT_LOOP_BEGIN(pixelLightCount)
+                        additional += ToonDirectLight(normalWS, GetAdditionalLight(lightIndex, inputData.positionWS, shadowMask));
+                    LIGHT_LOOP_END
+                #endif
+                half3 ambient = max(SampleSH(normalWS), _AmbientBrightness) *
+                                lerp(half3(1,1,1), _ShadowColor.rgb, _ShadowStrength);
+                half3 illumination = ambient + direct + additional * _AdditionalLightStrength;
+                half3 finalColor = baseColor.rgb * illumination;
 
                 // 카메라 방향 계산
                 float3 viewDir = GetWorldSpaceNormalizeViewDir(input.positionWS);
@@ -229,7 +258,8 @@ Shader "HGD/ToonShader"
 
                 rim = pow(rim, _RimPower);
 
-                finalColor += rim * _RimColor.rgb * _RimIntensity * _RimEnabled;
+                half rimLight = saturate(max(illumination.r, max(illumination.g, illumination.b)));
+                finalColor += rim * _RimColor.rgb * _RimIntensity * _RimEnabled * rimLight;
 
                 // 전체 밝기 적용
                 finalColor *= _Brightness;
@@ -249,7 +279,7 @@ Shader "HGD/ToonShader"
             Name "ShadowCaster"
             Tags { "LightMode" = "ShadowCaster" }
 
-            Cull Back
+            Cull [_Cull]
             ZWrite On
             ZTest LEqual
             ColorMask 0
@@ -312,7 +342,7 @@ Shader "HGD/ToonShader"
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
 
-            Cull Back
+            Cull [_Cull]
             ZWrite On
             ColorMask R
 
@@ -331,6 +361,47 @@ Shader "HGD/ToonShader"
                 return positionCS.z;
             }
 
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthNormalsOnly"
+            Tags { "LightMode" = "DepthNormalsOnly" }
+            Cull [_Cull]
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex DepthNormalsVert
+            #pragma fragment DepthNormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+
+            struct DepthNormalsVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS : TEXCOORD1;
+            };
+
+            DepthNormalsVaryings DepthNormalsVert(float4 positionOS : POSITION, float3 normalOS : NORMAL)
+            {
+                DepthNormalsVaryings output;
+                output.positionWS = TransformObjectToWorld(positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.normalWS = TransformObjectToWorldNormal(normalOS);
+                return output;
+            }
+
+            half4 DepthNormalsFrag(DepthNormalsVaryings input) : SV_Target
+            {
+                float3 normalWS = ToonNormal(input.positionWS, input.normalWS);
+                #if defined(_GBUFFER_NORMALS_OCT)
+                    float2 oct = PackNormalOctQuadEncode(normalWS) * .5 + .5;
+                    return half4(PackFloat2To888(saturate(oct)), 0);
+                #else
+                    return half4(normalWS, 0);
+                #endif
+            }
             ENDHLSL
         }
     }
