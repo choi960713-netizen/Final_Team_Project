@@ -64,7 +64,7 @@ namespace KTS
             if (Object == null || !Object.IsValid) return;
 
             NetworkObject player = GetLocalPlayer();
-            bool canUse = CanUse(player);
+            bool canUse = !GameOptionManager.IsOpen && CanUse(player);
 
             if (!canUse || EmoteMenu.IsOpen)
                 CloseMenu();
@@ -117,7 +117,7 @@ namespace KTS
         // 캐릭터 선택창 열기
         public void OpenMenu()
         {
-            if (menuOpen || IsOpen || EmoteMenu.IsOpen || !CanUse(GetLocalPlayer())) return;
+            if (menuOpen || IsOpen || GameOptionManager.IsOpen || EmoteMenu.IsOpen || !CanUse(GetLocalPlayer())) return;
 
             previousCursorLock = Cursor.lockState;
             previousCursorVisible = Cursor.visible;

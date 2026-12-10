@@ -32,6 +32,12 @@ namespace KTS
         private RuntimeAnimatorController checkedController;
         private bool hasCarryMode;
         private int pickupLayer = -1;
+        private int carryJumpLayer = -1;
+        private const float ArmReleaseTime = 0.1f;
+        private static readonly int CarryStateHash = Animator.StringToHash("Base Layer.Carry");
+        private static readonly int JumpStateHash = Animator.StringToHash("Base Layer.Jump");
+        private static readonly int FallStateHash = Animator.StringToHash("Base Layer.Fall");
+        private static readonly int ArmPoseHash = Animator.StringToHash("CarryJumpArms.CarryPose");
         private bool playingPickup;
         private static readonly int PickupActiveHash = Animator.StringToHash("PickupActive");
         private static readonly int PickupPhaseHash = Animator.StringToHash("PickupPhase");
@@ -125,7 +131,8 @@ namespace KTS
             // ★ 실제 점프 이전에 점프 애니메이션 재생
             animator.SetBool(JumpPreparingHash, isJumpPreparing);
 
-            UpdateCarryLowerBody();
+            bool carryJump = UpdateCarryJumpArms(isJumpPreparing);
+            UpdateCarryLowerBody(carryJump);
         }
         // 기존 네트워크 운반 상태로 대형 운반 모션 선택 (모든 클라이언트)
         private void UpdateCarryMode()
@@ -135,6 +142,7 @@ namespace KTS
                 checkedAnimator = animator;
                 animator.applyRootMotion = false;
                 pickupLayer = animator.GetLayerIndex("PickupLowerBody");
+                carryJumpLayer = animator.GetLayerIndex("CarryJumpArms");
                 playingPickup = false;
                 checkedController = animator.runtimeAnimatorController;
                 hasCarryMode = false;
@@ -197,8 +205,32 @@ namespace KTS
             animator.SetLayerWeight(pickupLayer, weight);
         }
 
+        private static bool IsAirState(int state) => state == JumpStateHash || state == FallStateHash;
+
+        // 준비 틱이 생략돼도 Any State → Jump가 평가되는 첫 프레임부터 팔을 보호한다.
+        // 착지는 별도 상태 없이 Jump/Fall → Carry 전환이 끝날 때까지 유지한다.
+        private bool UpdateCarryJumpArms(bool preparing)
+        {
+            if (carryJumpLayer < 0) return false;
+
+            var current = animator.GetCurrentAnimatorStateInfo(0);
+            bool inAir = preparing || !AnimGrounded || IsAirState(current.fullPathHash) ||
+                (animator.IsInTransition(0) && IsAirState(animator.GetNextAnimatorStateInfo(0).fullPathHash));
+            bool hold = AnimCarrying && !playingPickup && inAir;
+            float weight = animator.GetLayerWeight(carryJumpLayer);
+            if (hold && weight <= 0f && current.fullPathHash == CarryStateHash)
+            {
+                // 기존 Carry 보행 주기에서 이어 받아 손이 튀지 않도록 한다.
+                animator.Play(ArmPoseHash, carryJumpLayer, Mathf.Repeat(current.normalizedTime, 1f));
+            }
+
+            float next = playingPickup ? 0f : hold ? 1f : Mathf.MoveTowards(weight, 0f, Time.deltaTime / ArmReleaseTime);
+            animator.SetLayerWeight(carryJumpLayer, next);
+            return hold;
+        }
+
         // 이삿짐 운반 중 방향별 하체 애니메이션
-        private void UpdateCarryLowerBody()
+        private void UpdateCarryLowerBody(bool carryJump)
         {
             int layerIndex = animator.GetLayerIndex("CarryLowerBody");
 
@@ -225,7 +257,8 @@ namespace KTS
             float currentWeight = animator.GetLayerWeight(layerIndex);
             float weight = Mathf.MoveTowards(currentWeight, targetWeight, Time.deltaTime * carryLowerBodyBlendSpeed);
 
-            animator.SetLayerWeight(layerIndex, weight);
+            // 이륙 시 남아 있는 횡이동/후진 레이어가 점프 하체를 덮지 않게 한다.
+            animator.SetLayerWeight(layerIndex, carryJump ? 0f : weight);
         }
         // 캐릭터 변경 시 Animator 교체
         public void SetCharacterAnimator(Animator newAnimator)
@@ -235,6 +268,9 @@ namespace KTS
                 animator.SetLayerWeight(pickupLayer, 0f);
                 animator.SetBool(PickupActiveHash, false);
             }
+            if (animator != null && carryJumpLayer >= 0 && animator.runtimeAnimatorController == checkedController)
+                animator.SetLayerWeight(carryJumpLayer, 0f);
+            carryJumpLayer = -1;
             checkedAnimator = null;
             pickupLayer = -1;
             playingPickup = false;
