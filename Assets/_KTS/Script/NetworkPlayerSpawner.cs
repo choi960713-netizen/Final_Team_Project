@@ -66,6 +66,7 @@ namespace KTS
 
         public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
         {
+            NetworkManager.DisconnectVoice(runner);
             spawnedPlayers.Clear();
             occupiedSlots.Clear();
 

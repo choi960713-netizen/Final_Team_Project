@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using UnityEngine.Audio;
 using UnityEngine.InputSystem;
 using TMPro;
@@ -21,6 +22,16 @@ namespace KTS
         [Header("Option UI")]
         [SerializeField] private GameObject optionPanel;
         [SerializeField] private GameObject[] optionPages;
+
+        [Header("Quit Confirmation")]
+        [SerializeField] private CanvasGroup optionControls;
+        [SerializeField] private GameObject quitPopup;
+        [SerializeField] private Button quitButton;
+        [SerializeField] private Button confirmQuitButton;
+        [SerializeField] private Button cancelQuitButton;
+
+        private bool Confirming => quitPopup != null && quitPopup.activeSelf;
+        private bool hadLocalPlayer;
 
         [Header("Control")]
         [SerializeField] private Slider sensitivitySlider;
@@ -61,9 +72,7 @@ namespace KTS
         {
             IsOpen = false;
 
-            // 기존 마이크 감도 저장값 초기화 (임시)
-            PlayerPrefs.DeleteKey(Key + "MicThreshold");
-            PlayerPrefs.Save();
+            quitPopup.SetActive(false);
 
             // 마이크 감도 슬라이더 범위 보장
             micSensitivitySlider.minValue = 0.001f;
@@ -85,6 +94,16 @@ namespace KTS
         // ESC 입력 및 로컬 마이크 연결
         private void Update()
         {
+            if (NetworkManager.IsQuitting) return;
+            if (IsOpen && hadLocalPlayer && PlayerStatus.Local == null)
+            {
+                // Host 접속 종료 시 남아 있는 옵션 및 확인창을 닫는다.
+                HideOptions();
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                return;
+            }
+
             BindLocalRecorder();
 
             if (Keyboard.current == null) return;
@@ -92,7 +111,8 @@ namespace KTS
 
             if (IsOpen)
             {
-                CloseOption();
+                if (Confirming) CancelQuit();
+                else CloseOption();
                 return;
             }
 
@@ -163,6 +183,7 @@ namespace KTS
             RefreshMicrophones();
             LoadUI();
 
+            hadLocalPlayer = PlayerStatus.Local != null;
             IsOpen = true;
             optionPanel.SetActive(true);
 
@@ -175,8 +196,45 @@ namespace KTS
         // 옵션창 닫기
         public void CloseOption()
         {
-            if (!IsOpen) return;
+            if (!IsOpen || Confirming || NetworkManager.IsQuitting) return;
+            HideOptions();
+        }
 
+        public void OpenQuitPopup()
+        {
+            if (!IsOpen || Confirming || NetworkManager.IsQuitting) return;
+            optionControls.interactable = false;
+            optionControls.blocksRaycasts = false;
+            quitPopup.SetActive(true);
+            cancelQuitButton.Select();
+        }
+
+        public void CancelQuit()
+        {
+            if (!Confirming || NetworkManager.IsQuitting) return;
+            HideQuitPopup();
+            quitButton.Select();
+        }
+
+        public void ConfirmQuit()
+        {
+            if (!IsOpen || !Confirming || NetworkManager.IsQuitting) return;
+            confirmQuitButton.interactable = false;
+            cancelQuitButton.interactable = false;
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+            NetworkManager.QuitGame();
+        }
+
+        private void HideQuitPopup()
+        {
+            quitPopup.SetActive(false);
+            optionControls.interactable = true;
+            optionControls.blocksRaycasts = true;
+        }
+
+        private void HideOptions()
+        {
+            HideQuitPopup();
             IsOpen = false;
             optionPanel.SetActive(false);
 
@@ -187,6 +245,7 @@ namespace KTS
         // 설정 페이지 변경
         public void ShowPage(int index)
         {
+            if (Confirming || NetworkManager.IsQuitting) return;
             if (index < 0 || index >= optionPages.Length) return;
 
             for (int i = 0; i < optionPages.Length; i++)
@@ -240,6 +299,7 @@ namespace KTS
         // 기본값 복원
         public void ResetDefaults()
         {
+            if (Confirming || NetworkManager.IsQuitting) return;
             sensitivitySlider.value = 0.15f;
             masterSlider.value = 1f;
             bgmSlider.value = 0.7f;
@@ -257,6 +317,7 @@ namespace KTS
         // 설정 저장 및 적용
         public void ApplySettings()
         {
+            if (Confirming || NetworkManager.IsQuitting) return;
             PlayerPrefs.SetFloat(Key + "Sensitivity", sensitivitySlider.value);
             PlayerPrefs.SetFloat(Key + "Master", masterSlider.value);
             PlayerPrefs.SetFloat(Key + "BGM", bgmSlider.value);
@@ -370,8 +431,8 @@ namespace KTS
         // 비활성화 시 커서 복구
         private void OnDisable()
         {
-            if (IsOpen)
-                CloseOption();
+            if (IsOpen && optionPanel != null && optionPanel.activeSelf)
+                HideOptions();
         }
     }
 }

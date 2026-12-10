@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace KTS
 {
@@ -15,6 +16,7 @@ namespace KTS
 
         [Networked] public NetworkObject HeldItem { get; private set; }
 
+        internal Transform HoldPoint => holdPoint;
         public bool IsCarrying => HeldItem != null;
 
         public CarryableItem HeldCarryable => HeldItem != null ? HeldItem.GetComponent<CarryableItem>() : null;
@@ -25,7 +27,7 @@ namespace KTS
             {
                 CarryableItem item = HeldCarryable;
 
-                return item != null && item.IsCooperativeCarrying;
+                return item != null && item.Size == ItemSize.Large && item.IsCarried;
             }
         }
 
@@ -37,9 +39,6 @@ namespace KTS
                 CarryableItem item = HeldCarryable;
 
                 if (item == null) return 1f;
-
-                // 동료 대기 중에는 이동속도 유지
-                if (item.IsWaitingForPartner) return 1f;
 
                 return item.SpeedMultiplier;
             }
@@ -62,6 +61,7 @@ namespace KTS
                 }
 
                 // 대형은 CarryableItem에서 별도로 이동 처리
+                if (item.IsPickingUp) return;
                 if (item.Size != ItemSize.Large)
                 {
                     if (!item.Follow(holdPoint))
@@ -91,7 +91,8 @@ namespace KTS
             Vector3 origin = cameraRoot.position;
             Vector3 direction = Quaternion.Euler(lookRotation.x, lookRotation.y, 0f) * Vector3.forward;
 
-            if (!Physics.Raycast(origin, direction, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore))
+            Physics.SyncTransforms();
+            if (!gameObject.scene.GetPhysicsScene().Raycast(origin, direction, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore))
                 return;
 
             CarryableItem item = hit.collider.GetComponentInParent<CarryableItem>();
@@ -100,27 +101,7 @@ namespace KTS
 
             if (!item.TryPickup(Object)) return;
 
-            // 대형 이삿짐
-            if (item.Size == ItemSize.Large)
-            {
-                HeldItem = item.Object;
-
-                return;
-            }
-
-            // 소형 및 중형 이삿짐
-            if (!item.Follow(holdPoint))
-            {
-                item.BeginDrop();
-
-                print("물건을 들 공간이 부족합니다.");
-
-                return;
-            }
-
             HeldItem = item.Object;
-
-            print($"{item.ItemName} 들기 성공");
         }
 
         // 물건 내려놓기

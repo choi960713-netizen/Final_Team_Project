@@ -19,7 +19,7 @@ Material:
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
-  m_LockedProperties: []
+  m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
@@ -29,12 +29,15 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _EmissionStrength: 0
-    - _DetailMode: 0
-    - _Smoothness: 0.18
-    - _Metallic: 0.0
     - _AmbientFloor: 0.24
     - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _Metallic: 0
+    - _Smoothness: 0.18
+    - _WeatherAmount: 0.82
+    - _WeatherProfile: 3
     m_Colors:
     - _BaseColor: {r: 0.616379, g: 0.570323, b: 0.488999, a: 1}
   m_BuildTextureStacks: []
+  m_AllowLocking: 1

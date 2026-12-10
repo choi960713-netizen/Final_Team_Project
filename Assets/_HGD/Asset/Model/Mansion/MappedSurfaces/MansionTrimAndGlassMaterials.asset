@@ -1,0 +1,818 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &-8125575993617129386
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Brass - interior shadows - Patinated Iron
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: d8c6091479de84a41b345ec4a46ff12d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.1416
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0.32
+    - _Smoothness: 0.27
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.79, g: 0.59, b: 0.35, a: 1}
+    - _TileMeters: {r: 0.47, g: 0.47, b: 0.47, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-7816038680449016636
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Brass - Patinated Iron
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: d8c6091479de84a41b345ec4a46ff12d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.24
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0.32
+    - _Smoothness: 0.27
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.79, g: 0.59, b: 0.35, a: 1}
+    - _TileMeters: {r: 0.47, g: 0.47, b: 0.47, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-7736080850414709690
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Iron - interior shadows - Patinated Iron
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: d8c6091479de84a41b345ec4a46ff12d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.1416
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0.32
+    - _Smoothness: 0.27
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.37, g: 0.38, b: 0.43, a: 1}
+    - _TileMeters: {r: 0.47, g: 0.47, b: 0.47, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-7439038142767792607
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Ebony - Recessed Oak - Roof Lining
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: f3a6375327189ee4ab368ebb5918a78f, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 2800000, guid: 79576ca5d6c671e4f973e90de0722a41, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.205
+    - _Cull: 0
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0
+    - _Smoothness: 0.12
+    - _UnderCutoff: 0.21
+    - _Underside: 1
+    - _WeatherAmount: 0.39
+    - _WeatherProfile: 1
+    m_Colors:
+    - _BaseColor: {r: 0.64, g: 0.61, b: 0.56, a: 1}
+    - _TileMeters: {r: 1.8, g: 0.75, b: 1.35, a: 0}
+    - _UnderRepeat: {r: 1.6, g: 1.84, b: 0, a: 0}
+    - _UnderTint: {r: 0.83, g: 0.77, b: 0.67, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-4275264510225008865
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Oak - Oak Trim
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: f3a6375327189ee4ab368ebb5918a78f, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.24
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0
+    - _Smoothness: 0.18
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.87, g: 0.78, b: 0.7, a: 1}
+    - _TileMeters: {r: 1.82, g: 0.43, b: 1.64, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-3993681942427177782
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_AgedPanel - Oak Trim
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: f3a6375327189ee4ab368ebb5918a78f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.24
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0
+    - _Smoothness: 0.18
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0.58
+    - _WeatherProfile: 1
+    m_Colors:
+    - _BaseColor: {r: 0.87, g: 0.78, b: 0.7, a: 1}
+    - _TileMeters: {r: 1.82, g: 0.43, b: 1.64, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-1379704701416434837
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Slate - Roof Lining
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 4071d76b9c0e5ed6b48fdee8b6740e21, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 2800000, guid: 79576ca5d6c671e4f973e90de0722a41, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.24
+    - _Cull: 0
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 0
+    - _Metallic: 0
+    - _Smoothness: 0.14
+    - _UnderCutoff: 0.21
+    - _Underside: 1
+    - _WeatherAmount: 0.7
+    - _WeatherProfile: 3
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _TileMeters: {r: 1, g: 1, b: 1, a: 0}
+    - _UnderRepeat: {r: 1.6, g: 1.84, b: 0, a: 0}
+    - _UnderTint: {r: 0.83, g: 0.77, b: 0.67, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-955453618762132115
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Oak - interior shadows - Oak Trim
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: f3a6375327189ee4ab368ebb5918a78f, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.1416
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0
+    - _Smoothness: 0.18
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.87, g: 0.78, b: 0.7, a: 1}
+    - _TileMeters: {r: 1.82, g: 0.43, b: 1.64, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: MansionTrimAndGlassMaterials
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 9acb0b94638ff184dbed51ddcf32971b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.24
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0.11
+    - _Smoothness: 0.58
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.26, g: 0.49, b: 0.405, a: 1}
+    - _TileMeters: {r: 0.3, g: 0.58, b: 0.3, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &2058997021101294320
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Ebony - interior shadows - Oak Trim
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: f3a6375327189ee4ab368ebb5918a78f, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.1416
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0
+    - _Smoothness: 0.18
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.61, g: 0.6, b: 0.61, a: 1}
+    - _TileMeters: {r: 1.82, g: 0.43, b: 1.64, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &3939139038600157918
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Ebony - Oak Trim
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: f3a6375327189ee4ab368ebb5918a78f, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.24
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0
+    - _Smoothness: 0.18
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.61, g: 0.6, b: 0.61, a: 1}
+    - _TileMeters: {r: 1.82, g: 0.43, b: 1.64, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &3979932941540730123
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_AgedPanel - interior shadows - Oak Trim
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: f3a6375327189ee4ab368ebb5918a78f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.1416
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0
+    - _Smoothness: 0.18
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0.58
+    - _WeatherProfile: 1
+    m_Colors:
+    - _BaseColor: {r: 0.87, g: 0.78, b: 0.7, a: 1}
+    - _TileMeters: {r: 1.82, g: 0.43, b: 1.64, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &4329385122943229016
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_BottleGreen - interior shadows - Bottle
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 9acb0b94638ff184dbed51ddcf32971b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.186
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0.11
+    - _Smoothness: 0.58
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.26, g: 0.49, b: 0.405, a: 1}
+    - _TileMeters: {r: 0.3, g: 0.58, b: 0.3, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &4808469077952681537
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_OxideRed - interior shadows - Bottle
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 9acb0b94638ff184dbed51ddcf32971b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.186
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0.11
+    - _Smoothness: 0.58
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.63, g: 0.355, b: 0.165, a: 1}
+    - _TileMeters: {r: 0.3, g: 0.58, b: 0.3, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &5977980996770649956
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_Iron - Patinated Iron
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: d8c6091479de84a41b345ec4a46ff12d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.24
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0.32
+    - _Smoothness: 0.27
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.37, g: 0.38, b: 0.43, a: 1}
+    - _TileMeters: {r: 0.47, g: 0.47, b: 0.47, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &7440827731146679941
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HM_OxideRed - Bottle
+  m_Shader: {fileID: 4800000, guid: 1bf10c11f1c558ce8111d89e478a6690, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 9acb0b94638ff184dbed51ddcf32971b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UnderMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientFloor: 0.24
+    - _Cull: 2
+    - _DetailMode: 0
+    - _EmissionStrength: 0
+    - _LocalMapping: 1
+    - _Metallic: 0.11
+    - _Smoothness: 0.58
+    - _UnderCutoff: 0.67
+    - _Underside: 0
+    - _WeatherAmount: 0
+    - _WeatherProfile: 0
+    m_Colors:
+    - _BaseColor: {r: 0.63, g: 0.355, b: 0.165, a: 1}
+    - _TileMeters: {r: 0.3, g: 0.58, b: 0.3, a: 0}
+    - _UnderRepeat: {r: 1.8, g: 1.8, b: 0, a: 0}
+    - _UnderTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
