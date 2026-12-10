@@ -604,7 +604,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             agent.ResetPath();
 
             // 순간이동한 위치에서 대기
-            isWaiting = true; 
+            isWaiting = true;
             waitTimer = 1.5f;
 
             SetGhostState(IDLE);
@@ -936,5 +936,9 @@ public class JMG_GhostPatrol : MonoBehaviour
     public void SetPlayer(Transform newPlayer)
     {
         player = newPlayer;
+    }
+    public void SetWaypoints(Transform[] newWaypoints)
+    {
+        waypoints = newWaypoints;
     }
 }

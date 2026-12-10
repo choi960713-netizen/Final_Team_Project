@@ -95,14 +95,14 @@ namespace KTS
             if (!ready || interaction == null || interaction.Object == null || !interaction.Object.IsValid) return false;
             var held = interaction.HeldItem;
             if (held == null || !held.IsValid || !held.TryGetComponent(out item)) return false;
-            return item.Object != null && item.Object.IsValid && item.Size == ItemSize.Large && item.IsCarried;
+            return item.Object != null && item.Object.IsValid && item.IsCarried && (item.Size == ItemSize.Large || item.IsPickingUp);
         }
 
         private void Update()
         {
             RestoreStance();
             // PlayerAnimation.Render가 이동 방향을 변환할 수 있게 시각 모델의 방향만 먼저 맞춘다.
-            if (TryGetItem(out var item) && FaceGrip(item.GetCarrierGripPoint(interaction.Object))) return;
+            if (TryGetItem(out var item) && item.Size == ItemSize.Large && FaceGrip(item.GetCarrierGripPoint(interaction.Object))) return;
             ResetPose();
         }
 
@@ -118,8 +118,17 @@ namespace KTS
 
         private void LateUpdate()
         {
-            if (!TryGetItem(out var item) ||
-                !item.TryGetHandTargets(interaction.Object, out var left, out var right) || !FaceGrip(left.parent))
+            if (!TryGetItem(out var item))
+            {
+                ResetPose();
+                return;
+            }
+            if (item.Size != ItemSize.Large)
+            {
+                PosePickup(item);
+                return;
+            }
+            if (!item.TryGetHandTargets(interaction.Object, out var left, out var right) || !FaceGrip(left.parent))
             {
                 ResetPose();
                 return;
@@ -147,6 +156,52 @@ namespace KTS
             SolveArm(rightArm, 1f, -shake);
             CurlIndex(leftIndex, leftArm.data.tip, left);
             CurlIndex(rightIndex, rightArm.data.tip, right);
+        }
+
+        // 소형과 중형은 앞면 양쪽 모서리를 짚은 뒤 Carry 손 자세로 돌아간다.
+        private void PosePickup(CarryableItem item)
+        {
+            if (!item.TryGetComponent(out BoxCollider box)) return;
+            float seconds = item.PickupRenderSeconds;
+            float blend = Mathf.SmoothStep(0f, 1f, seconds / CarryableItem.PickupDescent)
+                * Mathf.SmoothStep(0f, 1f, (CarryableItem.PickupDuration - seconds) / 0.22f);
+            if (blend <= 0f) return;
+
+            Transform basis = box.transform;
+            Vector3 center = basis.TransformPoint(box.center);
+            Vector3 local = basis.InverseTransformDirection(transform.position - center);
+            bool useX = Mathf.Abs(local.x) > Mathf.Abs(local.z);
+            Vector3 normal = useX ? basis.right * Mathf.Sign(local.x) : basis.forward * Mathf.Sign(local.z);
+            Vector3 across = Vector3.Cross(basis.up, -normal).normalized;
+            Vector3 half = Vector3.Scale(box.size, basis.lossyScale) * 0.5f;
+            Vector3 face = center + normal * Mathf.Abs(useX ? half.x : half.z);
+            float width = Mathf.Max(0f, Mathf.Abs(useX ? half.z : half.x) - 0.055f);
+
+            animatedHipPosition = hips.localPosition;
+            stanceApplied = true;
+            Vector3 offset = Vector3.ProjectOnPlane(face - transform.position, Vector3.up);
+            float reach = Mathf.Max(0f, offset.magnitude - 0.37f);
+            hips.position += offset.normalized * (blend * Mathf.Min(reach, maxStanceShift));
+            PickupArm(leftArm, face - across * width, -across, normal, -1f, blend);
+            PickupArm(rightArm, face + across * width, across, normal, 1f, blend);
+        }
+
+        private void PickupArm(TwoBoneIKConstraint arm, Vector3 contact, Vector3 fingers,
+            Vector3 normal, float side, float blend)
+        {
+            Transform wrist = arm.data.tip;
+            Quaternion rotation = Quaternion.LookRotation(-normal, fingers);
+            Vector3 goal = contact - rotation * PalmOffset;
+            Transform upper = arm.data.root, elbow = arm.data.mid, clavicle = upper.parent;
+            Quaternion shoulderPose = clavicle.localRotation, upperPose = upper.localRotation;
+            Quaternion elbowPose = elbow.localRotation, wristPose = wrist.localRotation;
+            arm.data.target.SetPositionAndRotation(goal, rotation);
+            SolveArm(arm, side, 0f);
+            // 손목뿐 아니라 팔꿈치와 쇄골도 원본 Carry에서 부드럽게 전환한다.
+            clavicle.localRotation = Quaternion.Slerp(shoulderPose, clavicle.localRotation, blend);
+            upper.localRotation = Quaternion.Slerp(upperPose, upper.localRotation, blend);
+            elbow.localRotation = Quaternion.Slerp(elbowPose, elbow.localRotation, blend);
+            wrist.localRotation = Quaternion.Slerp(wristPose, wrist.localRotation, blend);
         }
 
         private void AlignTorso()

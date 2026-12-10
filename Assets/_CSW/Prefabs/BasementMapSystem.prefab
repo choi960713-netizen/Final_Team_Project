@@ -1,0 +1,251 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &576966940231812237
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6234146078132303431}
+  - component: {fileID: 476494204207659398}
+  - component: {fileID: 3796923416489517861}
+  m_Layer: 0
+  m_Name: NetworkSyncManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6234146078132303431
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 576966940231812237}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1597066748590017591}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &476494204207659398
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 576966940231812237}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 1718813533
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 3796923416489517861}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &3796923416489517861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 576966940231812237}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af7863e6c04301243867e31da00af825, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CSW_MapNetworkSync
+  mapGenerator: {fileID: 0}
+  _PartCount: 0
+  _MapVersion: 0
+--- !u!1 &1680655293724851915
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1597066748590017591}
+  m_Layer: 0
+  m_Name: BasementMapSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1597066748590017591
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1680655293724851915}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6234146078132303431}
+  - {fileID: 5258126861118864884}
+  - {fileID: 1472632191834248770}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1694301578082356593
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5258126861118864884}
+  - component: {fileID: 8183512253587928655}
+  m_Layer: 0
+  m_Name: MapGenerator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5258126861118864884
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694301578082356593}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1597066748590017591}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8183512253587928655
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694301578082356593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 973601fb91016e34b86f40b81d24f21f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CSW_MapGenerator
+  bigSizeRoom: {fileID: 7759005980418101429, guid: 285e1c758d6f2cf46825d28245801abc, type: 3}
+  startRoom: {fileID: 7759005980418101429, guid: 09204cc61bfa78242a7257daa2aebd44, type: 3}
+  middleSizeRoom: {fileID: 7743811638069360198, guid: 3b3c9150825942c4099bd4b961f180cf, type: 3}
+  smallSizeRoom: {fileID: 1470400628225201655, guid: 2f55d599aedd99c4f9350cb2955bc1f8, type: 3}
+  normalHallway: {fileID: 5539090342128560034, guid: 9d54d82a60719f846b75e296f9f579f3, type: 3}
+  narrowHallway: {fileID: 6578124571177420917, guid: 52401f7c25a66db40bda13cb9a53a29f, type: 3}
+  crossHallway4Dir: {fileID: 3604665465071799694, guid: 54c91e2e5f2ab06408d536336d22ec98, type: 3}
+  crossHallway3Dir: {fileID: 890699287807361992, guid: ff7496afd29a7f7448ff19957eef3c5c, type: 3}
+  difficulties:
+  - bigRoomCount: 1
+    middleRoomCount: 3
+    smallRoomCount: 5
+    normalHallwayCount: 5
+    narrowHallwayCount: 0
+    cross4DirCount: 0
+    cross3DirCount: 1
+  - bigRoomCount: 1
+    middleRoomCount: 5
+    smallRoomCount: 7
+    normalHallwayCount: 7
+    narrowHallwayCount: 3
+    cross4DirCount: 1
+    cross3DirCount: 1
+  - bigRoomCount: 1
+    middleRoomCount: 7
+    smallRoomCount: 9
+    normalHallwayCount: 9
+    narrowHallwayCount: 5
+    cross4DirCount: 2
+    cross3DirCount: 3
+  - bigRoomCount: 2
+    middleRoomCount: 9
+    smallRoomCount: 11
+    normalHallwayCount: 4
+    narrowHallwayCount: 2
+    cross4DirCount: 2
+    cross3DirCount: 3
+  - bigRoomCount: 3
+    middleRoomCount: 11
+    smallRoomCount: 13
+    normalHallwayCount: 9
+    narrowHallwayCount: 5
+    cross4DirCount: 3
+    cross3DirCount: 4
+  maxGenerationAttempts: 10
+  maxSearchSteps: 10000
+  socketTolerance: 0.01
+  overlapTolerance: 0.001
+  thresholdPrefab: {fileID: 600478538338541153, guid: 1796f08bb7f74c24da45863fca11d756, type: 3}
+  thresholdHeightOffset: 0.5
+  useNetwork: 0
+  networkSync: {fileID: 3796923416489517861}
+  ghostSpawner: {fileID: 4887578951995540367}
+  logIndividualOverlaps: 0
+--- !u!1 &5116778445990372536
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1472632191834248770}
+  - component: {fileID: 4887578951995540367}
+  m_Layer: 0
+  m_Name: GhostSpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1472632191834248770
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5116778445990372536}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1597066748590017591}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4887578951995540367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5116778445990372536}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d15f8b18a3a65b4ab73ca6afec02afa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CSW_GhostSpawner
+  ghostPrefab: {fileID: 7311408953297366582, guid: e96275469f273514987322c97a24ce4d, type: 3}
+  ghostCounts: 0100000001000000010000000200000002000000
+  waypointGroupName: GhostWaypoints
+  sampleDistance: 0.5
+  minSpawnDistance: 8
