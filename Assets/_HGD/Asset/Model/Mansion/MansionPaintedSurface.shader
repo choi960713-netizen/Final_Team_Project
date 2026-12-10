@@ -57,11 +57,13 @@ Shader "HGD/Mansion/Painted Surface"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "MappedSurfaces/MansionWindowProjection.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -267,7 +269,8 @@ Shader "HGD/Mansion/Painted Surface"
                 half gloss = pow(saturate(dot(inputData.normalWS, halfway)), lerp(8.0h, 48.0h, roughnessFinish))
                            * roughnessFinish * primary.shadowAttenuation * saturate(dot(inputData.normalWS, primary.direction));
                 half3 shine = primary.color * gloss * lerp(.022h, .14h, _Metallic);
-                return half4(MixFog(painted * (illumination + _EmissionStrength) + shine,
+                half3 moonlight = MansionWindowIllumination(input.positionWS,inputData.normalWS);
+                return half4(MixFog(painted * (illumination + _EmissionStrength + moonlight) + moonlight*.08 + shine,
                                   input.vertexLightAndFog.w), 1);
             }
             ENDHLSL
