@@ -3,7 +3,7 @@ using UnityEngine.Animations.Rigging;
 
 namespace KTS
 {
-    // Animator가 있는 캐릭터 모델마다 하나씩 추가
+    // 가구의 HandTarget은 읽기 전용이다. Carry 평가 후 선택된 모델의 본만 보정한다.
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-50)]
     public class LargeCarryHandIK : MonoBehaviour
@@ -14,51 +14,412 @@ namespace KTS
         [SerializeField] private Transform leftIKTarget;
         [SerializeField] private Transform rightIKTarget;
 
-        [Header("Wrist Rotation Offsets")]
+        [Header("Upright Carry")]
+        [Tooltip("골반에서 목까지의 목표 기울기(도). 0은 수직, 양수는 앞으로 기울입니다.")]
+        [SerializeField, Range(-8f, 12f)] private float torsoLean = 0f;
+        [Tooltip("원본 클립에서 한 프레임에 허용하는 척추 보정의 최대 각도입니다.")]
+        [SerializeField, Range(0f, 80f)] private float maxSpineCorrection = 35f;
+        [Tooltip("모델 중심에서 양손 접촉점 중앙까지의 수평 거리(m). 짐과 KCC는 움직이지 않습니다.")]
+        [SerializeField, Range(0.24f, 0.40f)] private float gripDistance = 0.305f;
+        [Tooltip("발을 포함한 시각 자세의 최대 수평 보정 거리(m)")]
+        [SerializeField, Range(0f, 0.65f)] private float maxStanceShift = 0.48f;
+        [Tooltip("낮은 끝에서 잡을 때 발을 고정하고 무릎으로 낮출 수 있는 거리(m)")]
+        [SerializeField, Range(0f, 0.28f)] private float maxKneeDrop = 0.28f;
+
+        [Header("Elbows")]
+        [Tooltip("어깨에서 본 팔꿈치 방향(m). X는 양쪽 바깥, Y는 위, Z는 몸 앞입니다.")]
+        [SerializeField] private Vector3 elbowOffset = new Vector3(0.06f, -0.25f, -0.065f);
+        [SerializeField, Range(40f, 105f)] private float elbowBend = 78f;
+        [SerializeField, Range(0f, 45f)] private float maxShoulderCorrection = 42f;
+        [SerializeField, Min(0f)] private float strainAmplitude = 0.025f;
+
+        [Header("Palm and Fingers")]
+        [Tooltip("손목에서 손바닥 접촉점까지의 거리(m). 손가락 쪽은 손 로컬 +Y, 손바닥 면은 +Z입니다.")]
+        [SerializeField, Min(0f)] private float palmAlongHand = 0.095f;
+        [SerializeField, Min(0f)] private float palmDepth = 0.0685f;
+        [SerializeField, Range(0f, 30f)] private float fingerInwardAngle = 0f;
+        [Tooltip("Player01 손 메시 기준 굽힘 비율입니다. 0이면 원본 손가락 애니메이션을 유지합니다.")]
+        [SerializeField, Range(0f, 1f)] private float fingerCurl = 1f;
+        [Tooltip("HandTarget 기준 자세에서 추가할 손 로컬 회전(도). 회전해도 접촉점은 유지됩니다.")]
         [SerializeField] private Vector3 leftRotationOffset;
         [SerializeField] private Vector3 rightRotationOffset;
+        [SerializeField] private bool drawContactDebug;
+
+        private TwoBoneIKConstraint leftArm, rightArm;
+        private Transform hips, spine, neck, leftIndex, rightIndex;
+        private Quaternion restRotation;
+        private Transform leftFoot, rightFoot;
+        private Vector3 animatedHipPosition;
+        private bool stanceApplied;
+        private CarryableItem currentItem;
+        private BoxCollider boundsBox;
+        private float strain;
+        private bool ready;
+        public bool IsPosing { get; private set; }
 
         private void Awake()
         {
+            restRotation = transform.localRotation;
             if (interaction == null) interaction = GetComponentInParent<PlayerInteraction>(true);
-            SetWeight(0f);
+            if (carryRig == null || leftIKTarget == null || rightIKTarget == null) return;
+
+            // 자동 Rig가 숙인 자세로 먼저 팔을 풀지 않게 한다. 기존 두 Constraint의 본과 Target을
+            // 그대로 사용하되 실제 계산은 Carry 평가 후 LateUpdate에서 상체 → 팔 순으로 한 번만 한다.
+            carryRig.weight = 0f;
+            foreach (var arm in carryRig.GetComponentsInChildren<TwoBoneIKConstraint>(true))
+            {
+                if (!arm.IsValid()) continue;
+                if (arm.data.target == leftIKTarget) leftArm = arm;
+                if (arm.data.target == rightIKTarget) rightArm = arm;
+            }
+
+            var animator = GetComponent<Animator>();
+            if (animator != null && animator.isHuman)
+            {
+                hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+                neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+                leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                leftIndex = animator.GetBoneTransform(HumanBodyBones.LeftIndexProximal);
+                rightIndex = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+            }
+
+            ready = leftArm != null && rightArm != null && hips != null && spine != null && neck != null;
+            if (!ready) Debug.LogWarning("운반 IK의 양팔 Constraint, Target, Hips, Spine, Neck 연결을 확인하세요.", this);
         }
 
-        private void OnEnable()
+        private bool TryGetItem(out CarryableItem item)
         {
-            SetWeight(0f);
+            item = null;
+            if (!ready || interaction == null || interaction.Object == null || !interaction.Object.IsValid) return false;
+            var held = interaction.HeldItem;
+            if (held == null || !held.IsValid || !held.TryGetComponent(out item)) return false;
+            return item.Object != null && item.Object.IsValid && item.IsCarried && (item.Size == ItemSize.Large || item.IsPickingUp);
         }
 
-        // 기존 Animator 위에 손 위치를 보정. 로컬 및 원격 캐릭터 모두 처리
         private void Update()
         {
-            if (interaction == null || interaction.Object == null || !interaction.Object.IsValid || carryRig == null || leftIKTarget == null || rightIKTarget == null)
-            {
-                SetWeight(0f);
-                return;
-            }
-
-            CarryableItem item = interaction.HeldCarryable;
-            if (item == null || !item.TryGetHandTargets(interaction.Object, out Transform leftHand, out Transform rightHand))
-            {
-                SetWeight(0f);
-                return;
-            }
-
-            // 물건의 실제 렌더링 Transform에서 손 위치와 회전을 가져옴
-            leftIKTarget.SetPositionAndRotation(leftHand.position, leftHand.rotation * Quaternion.Euler(leftRotationOffset));
-            rightIKTarget.SetPositionAndRotation(rightHand.position, rightHand.rotation * Quaternion.Euler(rightRotationOffset));
-            SetWeight(1f);
+            RestoreStance();
+            // PlayerAnimation.Render가 이동 방향을 변환할 수 있게 시각 모델의 방향만 먼저 맞춘다.
+            if (TryGetItem(out var item) && item.Size == ItemSize.Large && FaceGrip(item.GetCarrierGripPoint(interaction.Object))) return;
+            ResetPose();
         }
 
-        private void SetWeight(float weight)
+        private bool FaceGrip(Transform grip)
         {
-            if (carryRig != null) carryRig.weight = weight;
+            if (grip == null) return false;
+            Vector3 forward = Vector3.ProjectOnPlane(-grip.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.0001f) return false;
+            transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            IsPosing = true;
+            return true;
+        }
+
+        private void LateUpdate()
+        {
+            if (!TryGetItem(out var item))
+            {
+                ResetPose();
+                return;
+            }
+            if (item.Size != ItemSize.Large)
+            {
+                PosePickup(item);
+                return;
+            }
+            if (!item.TryGetHandTargets(interaction.Object, out var left, out var right) || !FaceGrip(left.parent))
+            {
+                ResetPose();
+                return;
+            }
+
+            if (currentItem != item)
+            {
+                currentItem = item;
+                boundsBox = item.GetComponent<BoxCollider>();
+            }
+
+            // 가구에 기록한 월드 접촉점과 방향을 그대로 사용한다. 자세를 맞춘 뒤 팔을 한 번만 푼다.
+            animatedHipPosition = hips.localPosition;
+            stanceApplied = true;
+            AlignTorso();
+            SetWrist(leftIKTarget, left, -1f, leftRotationOffset);
+            SetWrist(rightIKTarget, right, 1f, rightRotationOffset);
+            AdjustStance((left.position + right.position) * 0.5f);
+
+            bool oneMoving = (bool)item.FirstCarrierStraining != (bool)item.SecondCarrierStraining;
+            bool effort = oneMoving && item.IsCarrierStraining(interaction.Object);
+            strain = Mathf.MoveTowards(strain, effort ? 1f : 0f, Time.deltaTime * 10f);
+            float shake = strain * strainAmplitude * Mathf.Sin(Time.time * 2f * Mathf.PI * 12f);
+            SolveArm(leftArm, -1f, shake);
+            SolveArm(rightArm, 1f, -shake);
+            CurlIndex(leftIndex, leftArm.data.tip, left);
+            CurlIndex(rightIndex, rightArm.data.tip, right);
+        }
+
+        // 소형과 중형은 앞면 양쪽 모서리를 짚은 뒤 Carry 손 자세로 돌아간다.
+        private void PosePickup(CarryableItem item)
+        {
+            if (!item.TryGetComponent(out BoxCollider box)) return;
+            float seconds = item.PickupRenderSeconds;
+            float blend = Mathf.SmoothStep(0f, 1f, seconds / CarryableItem.PickupDescent)
+                * Mathf.SmoothStep(0f, 1f, (CarryableItem.PickupDuration - seconds) / 0.22f);
+            if (blend <= 0f) return;
+
+            Transform basis = box.transform;
+            Vector3 center = basis.TransformPoint(box.center);
+            Vector3 local = basis.InverseTransformDirection(transform.position - center);
+            bool useX = Mathf.Abs(local.x) > Mathf.Abs(local.z);
+            Vector3 normal = useX ? basis.right * Mathf.Sign(local.x) : basis.forward * Mathf.Sign(local.z);
+            Vector3 across = Vector3.Cross(basis.up, -normal).normalized;
+            Vector3 half = Vector3.Scale(box.size, basis.lossyScale) * 0.5f;
+            Vector3 face = center + normal * Mathf.Abs(useX ? half.x : half.z);
+            float width = Mathf.Max(0f, Mathf.Abs(useX ? half.z : half.x) - 0.055f);
+
+            animatedHipPosition = hips.localPosition;
+            stanceApplied = true;
+            Vector3 offset = Vector3.ProjectOnPlane(face - transform.position, Vector3.up);
+            float reach = Mathf.Max(0f, offset.magnitude - 0.37f);
+            hips.position += offset.normalized * (blend * Mathf.Min(reach, maxStanceShift));
+            PickupArm(leftArm, face - across * width, -across, normal, -1f, blend);
+            PickupArm(rightArm, face + across * width, across, normal, 1f, blend);
+        }
+
+        private void PickupArm(TwoBoneIKConstraint arm, Vector3 contact, Vector3 fingers,
+            Vector3 normal, float side, float blend)
+        {
+            Transform wrist = arm.data.tip;
+            Quaternion rotation = Quaternion.LookRotation(-normal, fingers);
+            Vector3 goal = contact - rotation * PalmOffset;
+            Transform upper = arm.data.root, elbow = arm.data.mid, clavicle = upper.parent;
+            Quaternion shoulderPose = clavicle.localRotation, upperPose = upper.localRotation;
+            Quaternion elbowPose = elbow.localRotation, wristPose = wrist.localRotation;
+            arm.data.target.SetPositionAndRotation(goal, rotation);
+            SolveArm(arm, side, 0f);
+            // 손목뿐 아니라 팔꿈치와 쇄골도 원본 Carry에서 부드럽게 전환한다.
+            clavicle.localRotation = Quaternion.Slerp(shoulderPose, clavicle.localRotation, blend);
+            upper.localRotation = Quaternion.Slerp(upperPose, upper.localRotation, blend);
+            elbow.localRotation = Quaternion.Slerp(elbowPose, elbow.localRotation, blend);
+            wrist.localRotation = Quaternion.Slerp(wristPose, wrist.localRotation, blend);
+        }
+
+        private void AlignTorso()
+        {
+            // 골반-목 축의 앞뒤 기울기만 정렬한다. 좌우 체중 이동, 하체와 원래 시선은 보존한다.
+            Vector3 side = transform.right;
+            Vector3 from = Vector3.ProjectOnPlane(neck.position - spine.position, side);
+            Vector3 offset = Vector3.ProjectOnPlane(spine.position - hips.position, side);
+            Vector3 up = Quaternion.AngleAxis(torsoLean, side) * Vector3.up;
+            float along = Vector3.Dot(offset, up);
+            float radius = Mathf.Sqrt(Mathf.Max(0f, from.sqrMagnitude - offset.sqrMagnitude + along * along));
+            Vector3 to = up * (along + radius) - offset;
+            if (from.sqrMagnitude < 0.0001f || to.sqrMagnitude < 0.0001f) return;
+            Quaternion gaze = neck.rotation;
+            Quaternion correction = Quaternion.FromToRotation(from, to);
+            spine.rotation = Quaternion.RotateTowards(Quaternion.identity, correction, maxSpineCorrection) * spine.rotation;
+            neck.rotation = gaze;
+        }
+
+        // +Z(파랑)는 가구 밖으로 나오는 표면 법선, +Y(초록)는 손가락이 뻗는 방향이다.
+        // Player01 손의 +Z는 손바닥 면, +Y는 Hand → Index1이다. 접촉 오프셋은 월드 m 단위다.
+        private Vector3 PalmOffset => new Vector3(0f, palmAlongHand, palmDepth);
+
+        private void SetWrist(Transform target, Transform contact, float side, Vector3 offset)
+        {
+            Quaternion rotation = Quaternion.LookRotation(-contact.forward, contact.up)
+                * Quaternion.AngleAxis(-side * fingerInwardAngle, Vector3.forward) * Quaternion.Euler(offset);
+            target.SetPositionAndRotation(contact.position - rotation * PalmOffset, rotation);
+        }
+
+        private void AdjustStance(Vector3 center)
+        {
+            // 잡은 거리와 옆으로 빗나간 만큼만 시각 골격을 정렬한다. 루트, 모델 Transform, 충돌체는 이동하지 않는다.
+            Vector3 offset = Vector3.ProjectOnPlane(center - transform.position, Vector3.up) - transform.forward * gripDistance;
+            Vector3 shoulders = (leftArm.data.root.position + rightArm.data.root.position) * 0.5f;
+            float sway = Vector3.Dot(shoulders - transform.position, transform.right);
+            offset -= transform.right * (sway - Mathf.Clamp(sway, -0.04f, 0.04f));
+            hips.position += Vector3.ClampMagnitude(offset, maxStanceShift);
+            if (leftFoot == null || rightFoot == null) return;
+
+            // 처음 합류하는 사람은 기울어진 짐의 낮은 쪽을 잡는다. 발의 현재 보행 위치를 보존한다.
+            float shoulderY = (leftArm.data.root.position.y + rightArm.data.root.position.y) * 0.5f;
+            float wristY = (leftIKTarget.position.y + rightIKTarget.position.y) * 0.5f;
+            float armLength = (UpperLength(leftArm) + UpperLength(rightArm)) * 0.5f;
+            float drop = Mathf.Clamp(shoulderY - wristY - armLength - 0.015f, 0f, maxKneeDrop);
+            if (drop <= 0.0001f) return;
+            Vector3 l = leftFoot.position, r = rightFoot.position;
+            hips.position += Vector3.down * drop;
+            PlantFoot(leftFoot, l);
+            PlantFoot(rightFoot, r);
+        }
+
+        private static float UpperLength(TwoBoneIKConstraint arm)
+        {
+            return Vector3.Distance(arm.data.root.position, arm.data.mid.position);
+        }
+
+        private void PlantFoot(Transform foot, Vector3 goal)
+        {
+            Transform knee = foot.parent, thigh = knee.parent;
+            Quaternion rotation = foot.rotation;
+            Vector3 pole = Vector3.ProjectOnPlane(knee.position - thigh.position, foot.position - thigh.position);
+            if (pole.sqrMagnitude < 0.0001f) pole = transform.forward;
+            SolveChain(thigh, knee, foot, goal, pole, transform.forward);
+            foot.rotation = rotation;
+        }
+
+        private void SolveArm(TwoBoneIKConstraint arm, float side, float shake)
+        {
+            ref var data = ref arm.data;
+            Transform upper = data.root, elbow = data.mid, wrist = data.tip;
+            Vector3 goal = data.target.position;
+            float a = Vector3.Distance(upper.position, elbow.position);
+            float b = Vector3.Distance(elbow.position, wrist.position);
+            if (a < 0.001f || b < 0.001f) return;
+
+            // 손이 먼 경우 쇄골만 제한적으로 따라가고 상체 기울기를 다시 바꾸지 않는다.
+            float reachSq = a * a + b * b + 2f * a * b * Mathf.Cos(elbowBend * Mathf.Deg2Rad);
+            if ((goal - upper.position).sqrMagnitude > reachSq)
+            {
+                Transform clavicle = upper.parent;
+                Vector3 bone = upper.position - clavicle.position;
+                Vector3 toGoal = goal - clavicle.position;
+                Vector3 axis = Vector3.Cross(bone, toGoal);
+                if (axis.sqrMagnitude > 0.00000001f)
+                {
+                    float cosine = (bone.sqrMagnitude + toGoal.sqrMagnitude - reachSq) / (2f * bone.magnitude * toGoal.magnitude);
+                    float angle = Vector3.Angle(bone, toGoal) - Mathf.Acos(Mathf.Clamp(cosine, -1f, 1f)) * Mathf.Rad2Deg;
+                    clavicle.rotation = Quaternion.AngleAxis(Mathf.Clamp(angle, 0f, maxShoulderCorrection), axis.normalized) * clavicle.rotation;
+                }
+            }
+
+            // 낮은 팔꿈치를 기준으로 굽힘 평면을 정한다. 힘주는 효과는 목표 좌표를 바꾸지 않는다.
+            Vector3 hint = transform.rotation * new Vector3(side * elbowOffset.x + shake, elbowOffset.y, elbowOffset.z);
+            SolveChain(upper, elbow, wrist, goal, hint, transform.right * side);
+            wrist.rotation = data.target.rotation;
+        }
+
+        private static void SolveChain(Transform upper, Transform elbow, Transform wrist, Vector3 goal, Vector3 hint, Vector3 fallback)
+        {
+            float a = Vector3.Distance(upper.position, elbow.position);
+            float b = Vector3.Distance(elbow.position, wrist.position);
+            if (a < 0.001f || b < 0.001f) return;
+            Vector3 start = upper.position;
+            Vector3 delta = goal - start;
+            if (delta.sqrMagnitude < 0.000001f) return;
+            Vector3 forward = delta.normalized;
+            float d = Mathf.Clamp(delta.magnitude, Mathf.Abs(a - b) + 0.0001f, a + b - 0.0001f);
+            float along = (a * a - b * b + d * d) / (2f * d);
+            float height = Mathf.Sqrt(Mathf.Max(0f, a * a - along * along));
+            Vector3 pole = Vector3.ProjectOnPlane(hint, forward);
+            if (pole.sqrMagnitude < 0.00001f) pole = Vector3.ProjectOnPlane(Vector3.down, forward);
+            if (pole.sqrMagnitude < 0.00001f) pole = Vector3.ProjectOnPlane(fallback, forward);
+            Vector3 mid = start + forward * along + pole.normalized * height;
+            upper.rotation = Quaternion.FromToRotation(elbow.position - start, mid - start) * upper.rotation;
+            elbow.rotation = Quaternion.FromToRotation(wrist.position - elbow.position, start + forward * d - elbow.position) * elbow.rotation;
+        }
+
+        // 협동 중에는 본체 Collider가 꺼질 수 있다. 물리 질의 없이 지정한 면에서 모서리까지의
+        // 실제 거리를 구한다. 외곽 박스와 일치하지 않는 소파 등은 HandTarget 접평면을 우선한다.
+        private float EdgeDistance(Transform contact, Vector3 tangent)
+        {
+            if (boundsBox == null) return float.PositiveInfinity;
+            Transform box = boundsBox.transform;
+            Vector3 local = box.InverseTransformPoint(contact.position) - boundsBox.center;
+            Vector3 half = boundsBox.size * 0.5f;
+            Vector3 normal = box.InverseTransformDirection(contact.forward);
+            Vector3 step = box.InverseTransformVector(tangent);
+            Vector3 scale = box.lossyScale;
+            bool onFace = false;
+            float edge = float.PositiveInfinity;
+            for (int i = 0; i < 3; i++)
+            {
+                float gap = half[i] - Mathf.Abs(local[i]);
+                if (gap * Mathf.Abs(scale[i]) < -0.005f) return float.PositiveInfinity;
+                if (Mathf.Abs(normal[i]) > 0.98f && normal[i] * local[i] > 0f && gap * Mathf.Abs(scale[i]) < 0.005f)
+                {
+                    onFace = true;
+                    continue;
+                }
+                if (Mathf.Abs(step[i]) < 0.00001f) continue;
+                float distance = (Mathf.Sign(step[i]) * half[i] - local[i]) / step[i];
+                edge = Mathf.Min(edge, Mathf.Max(0f, distance));
+            }
+            return onFace ? edge : float.PositiveInfinity;
+        }
+
+        // Player01의 손가락은 손마다 Index1~4 한 체인으로 묶여 있다. 엄지 쪽 두께와 손끝의 차이를
+        // 메시에서 측정한 기본 굽힘으로 보완하고, 모서리를 지나면 끝마디를 더 감는다.
+        private void CurlIndex(Transform joint, Transform wrist, Transform contact)
+        {
+            if (joint == null || fingerCurl <= 0f) return;
+            Vector3 along = Vector3.ProjectOnPlane(wrist.up, contact.forward).normalized;
+            if (along.sqrMagnitude < 0.001f) return;
+            float edge = EdgeDistance(contact, along);
+            Vector3 inward = -contact.forward;
+            Vector3 axis = Vector3.Cross(along, inward);
+            for (int i = 0; i < 3 && joint != null && joint.childCount > 0; i++)
+            {
+                Transform next = joint.GetChild(0);
+                Vector3 segment = next.position - joint.position;
+                float end = Vector3.Dot(joint.position - contact.position, along) + segment.magnitude;
+                float wrap = Mathf.Clamp01((end - edge) / Mathf.Max(segment.magnitude, 0.001f));
+                float curl = (i == 0 ? 0f : i == 1 ? 42.5f : 62f + 14f * wrap) * fingerCurl;
+                Vector3 direction = Quaternion.AngleAxis(curl, axis) * along;
+                joint.rotation = Quaternion.FromToRotation(segment, direction) * joint.rotation;
+                joint = next;
+            }
+        }
+
+        private void ResetPose()
+        {
+            RestoreStance();
+            if (!IsPosing) return;
+            currentItem = null;
+            boundsBox = null;
+            transform.localRotation = restRotation;
+            strain = 0f;
+            IsPosing = false;
+        }
+
+        // Animator가 평가되지 않는 프레임에도 골반 이동이 누적되지 않게 한다.
+        private void RestoreStance()
+        {
+            if (!stanceApplied) return;
+            if (hips != null) hips.localPosition = animatedHipPosition;
+            stanceApplied = false;
         }
 
         private void OnDisable()
         {
-            SetWeight(0f);
+            ResetPose();
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (!drawContactDebug || !IsPosing || !TryGetItem(out var item)) return;
+            if (!item.TryGetHandTargets(interaction.Object, out var left, out var right)) return;
+            DrawContact(leftArm, left);
+            DrawContact(rightArm, right);
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawLine(hips.position, neck.position);
+        }
+
+        private void DrawContact(TwoBoneIKConstraint arm, Transform contact)
+        {
+            Vector3 palm = arm.data.tip.position + arm.data.tip.rotation * PalmOffset;
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(contact.position, 0.015f);
+            Gizmos.color = Vector3.Distance(palm, contact.position) < 0.005f ? Color.green : Color.red;
+            Gizmos.DrawSphere(palm, 0.01f);
+            Gizmos.DrawLine(palm, contact.position);
+            Gizmos.DrawLine(palm, palm + arm.data.tip.forward * 0.1f);
+#if UNITY_EDITOR
+            float error = Vector3.Distance(palm, contact.position) * 1000f;
+            float bend = Vector3.Angle(arm.data.mid.position - arm.data.root.position, arm.data.tip.position - arm.data.mid.position);
+            UnityEditor.Handles.Label(arm.data.mid.position, $"{arm.name}  {error:F1} mm  /  {bend:F0}°");
+#endif
         }
     }
 }

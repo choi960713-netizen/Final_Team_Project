@@ -16,6 +16,7 @@ namespace KTS
 
         [Networked] public NetworkObject HeldItem { get; private set; }
 
+        internal Transform HoldPoint => holdPoint;
         public bool IsCarrying => HeldItem != null;
 
         public CarryableItem HeldCarryable => HeldItem != null ? HeldItem.GetComponent<CarryableItem>() : null;
@@ -60,6 +61,7 @@ namespace KTS
                 }
 
                 // 대형은 CarryableItem에서 별도로 이동 처리
+                if (item.IsPickingUp) return;
                 if (item.Size != ItemSize.Large)
                 {
                     if (!item.Follow(holdPoint))
@@ -99,27 +101,7 @@ namespace KTS
 
             if (!item.TryPickup(Object)) return;
 
-            // 대형 이삿짐
-            if (item.Size == ItemSize.Large)
-            {
-                HeldItem = item.Object;
-
-                return;
-            }
-
-            // 소형 및 중형 이삿짐
-            if (!item.Follow(holdPoint))
-            {
-                item.BeginDrop();
-
-                print("물건을 들 공간이 부족합니다.");
-
-                return;
-            }
-
             HeldItem = item.Object;
-
-            print($"{item.ItemName} 들기 성공");
         }
 
         // 물건 내려놓기

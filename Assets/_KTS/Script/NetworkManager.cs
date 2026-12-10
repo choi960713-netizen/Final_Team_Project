@@ -1,4 +1,6 @@
+using System.Threading.Tasks;
 using Fusion;
+using VoiceState = Photon.Realtime.ClientState;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -19,10 +21,83 @@ namespace KTS
 
         private NetworkRunner runner;
         private bool isStarting;
+        public static bool IsQuitting { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetQuitState() => IsQuitting = false;
+
+        // Host가 방을 닫아도 Client는 연결만 정리하고 앱을 계속 실행한다.
+        internal static void DisconnectVoice(NetworkRunner session)
+        {
+            if (session == null || !session.TryGetComponent(out FusionVoiceClient voice)) return;
+            voice.AutoConnectAndJoin = false;
+            if (voice.Client == null || voice.ClientState == VoiceState.PeerCreated ||
+                voice.ClientState == VoiceState.Disconnected || voice.ClientState == VoiceState.Disconnecting) return;
+
+            if (voice.Client.IsConnected) voice.Disconnect();
+            else voice.Client.Disconnect();
+        }
+
+        private static async Task ShutdownSession(NetworkRunner session)
+        {
+            try
+            {
+                DisconnectVoice(session);
+                // Voice와 Runner가 같은 오브젝트에 있으므로 파괴 전에 연결 종료 응답을 기다린다.
+                if (session != null && session.TryGetComponent(out FusionVoiceClient voice))
+                {
+                    double deadline = Time.realtimeSinceStartupAsDouble + 3.0;
+                    while (voice != null && voice.Client != null && voice.ClientState != VoiceState.Disconnected &&
+                           voice.ClientState != VoiceState.PeerCreated)
+                    {
+                        if (Time.realtimeSinceStartupAsDouble >= deadline)
+                        {
+                            Debug.LogWarning("Voice 연결 종료 응답이 늦어 Fusion 종료를 진행합니다.");
+                            break;
+                        }
+                        await Task.Yield();
+                    }
+                }
+            }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+            }
+
+            if (session != null && !session.IsShutdown)
+                await session.Shutdown();
+        }
+
+        // 씬이 내려가면서 옵션 UI가 파괴돼도 종료 절차는 계속된다.
+        public static async void QuitGame()
+        {
+            if (IsQuitting) return;
+            IsQuitting = true;
+            try
+            {
+                var tasks = new System.Collections.Generic.List<Task>();
+                foreach (NetworkRunner session in new System.Collections.Generic.List<NetworkRunner>(NetworkRunner.Instances))
+                {
+                    if (session != null && !session.IsShutdown)
+                        tasks.Add(ShutdownSession(session));
+                }
+                await Task.WhenAll(tasks);
+            }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+            }
+
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
 
         private void Update()
         {
-            if (Keyboard.current == null || isStarting || runner != null) return;
+            if (IsQuitting || GameOptionManager.IsOpen || Keyboard.current == null || isStarting || runner != null) return;
 
             if (Keyboard.current.f1Key.wasPressedThisFrame) StartGame(GameMode.Host);
             if (Keyboard.current.f2Key.wasPressedThisFrame) StartGame(GameMode.Client);
@@ -97,6 +172,7 @@ namespace KTS
 
             isStarting = false;
 
+            if (IsQuitting) return;
             if (result.Ok)
             {
                 print($"Network Start Success : {mode}");
