@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Unity.AI.Navigation;
+using UnityEngine.AI;
 
 public class CSW_MapGenerator : MonoBehaviour
 {
@@ -66,6 +68,10 @@ public class CSW_MapGenerator : MonoBehaviour
     [Header("연결 및 중첩 허용 오차")]
     public float socketTolerance = 0.01f;
     public float overlapTolerance = 0.001f;
+
+    [Header("문지방 자동 생성")]
+    public GameObject thresholdPrefab;
+    public float thresholdHeightOffset = 0f;
 
     [Header("Photon Fusion (선택)")]
     public bool useNetwork;
@@ -812,10 +818,12 @@ public class CSW_MapGenerator : MonoBehaviour
         SceneManager.MoveGameObjectToScene(generatedMap, gameObject.scene);
         generatedMap.SetActive(false);
 
+        var instances = new List<CSW_MapModule>(data.Length);
         foreach (CSW_MapPartData part in data)
         {
             CSW_MapModule instance = Instantiate(prefabs[part.PrefabId],
                 part.Position, part.Rotation, generatedMap.transform);
+            instances.Add(instance);
             if (part.PrefabId == StartRoomId)
                 CurrentStartRoom = instance.GetComponent<CSW_StartRoom>();
             for (int i = 0; i < instance.sockets.Length; i++)
@@ -823,8 +831,73 @@ public class CSW_MapGenerator : MonoBehaviour
             if (instance.TryGetComponent<CSW_RoomTheme>(out var theme))
                 theme.ApplyTheme(part.ThemeId);
         }
+        BuildThresholds(instances, data);
         generatedMap.SetActive(true);
+        // NavMesh 자동 생성
+        NavMeshSurface surface = generatedMap.AddComponent<NavMeshSurface>();
+
+        surface.collectObjects = CollectObjects.Children;
+        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+
+        Physics.SyncTransforms();
+
+        surface.BuildNavMesh();
+
+        Debug.Log("지하실 NavMesh 생성 완료");
         return true;
+    }
+
+    // 확정된 열린 소켓을 서로 짝지어 연결부마다 문지방 하나를 생성합니다.
+    private void BuildThresholds(List<CSW_MapModule> instances, CSW_MapPartData[] data)
+    {
+        if (thresholdPrefab == null) return;
+
+        var root = new GameObject("Thresholds");
+        root.transform.SetParent(generatedMap.transform, false);
+        var used = new bool[instances.Count][];
+        for (int i = 0; i < instances.Count; i++)
+            used[i] = new bool[instances[i].sockets.Length];
+
+        int count = 0;
+        float toleranceSquared = socketTolerance * socketTolerance;
+        // 기존 탐색과 같은 순서: 새 파츠와 이전 파츠를 비교합니다.
+        for (int b = 1; b < instances.Count; b++)
+        {
+            for (int a = 0; a < b; a++)
+            {
+                for (int i = 0; i < used[a].Length; i++)
+                {
+                    if (used[a][i] || (data[a].OpenMask & (1u << i)) == 0) continue;
+                    var socketA = instances[a].sockets[i];
+                    for (int j = 0; j < used[b].Length; j++)
+                    {
+                        if (used[b][j] || (data[b].OpenMask & (1u << j)) == 0) continue;
+                        var socketB = instances[b].sockets[j];
+                        Vector3 pa = socketA.ConnectionPosition;
+                        Vector3 pb = socketB.ConnectionPosition;
+                        if ((pa - pb).sqrMagnitude > toleranceSquared) continue;
+                        if (Vector3.Dot(socketA.transform.forward, socketB.transform.forward) > -0.999f ||
+                            Vector3.Dot(socketA.transform.up, socketB.transform.up) < 0.999f) continue;
+
+                        Vector3 position = (pa + pb) * 0.5f + Vector3.up * thresholdHeightOffset;
+                        Instantiate(thresholdPrefab, position, socketA.transform.rotation, root.transform);
+                        used[a][i] = true;
+                        used[b][j] = true;
+                        count++;
+                        break;
+                    }
+                }
+            }
+        }
+
+        int unmatched = 0;
+        for (int i = 0; i < instances.Count; i++)
+            for (int j = 0; j < used[i].Length; j++)
+                if (!used[i][j] && (data[i].OpenMask & (1u << j)) != 0) unmatched++;
+
+        Debug.Log($"문지방 생성: {count}개, 짝 없는 열린 소켓: {unmatched}개");
+        if (unmatched > 0)
+            Debug.LogWarning("일부 열린 소켓에 문지방을 생성하지 못했습니다. 소켓 좌표와 방향을 확인하세요.");
     }
 
     public void ClearMap()
