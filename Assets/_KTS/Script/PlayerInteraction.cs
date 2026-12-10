@@ -1,4 +1,5 @@
 using Fusion;
+using HGD.Mansion;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -76,24 +77,27 @@ namespace KTS
 
             // E키 상호작용
             if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
-
+            bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit);
+            if (hitSomething && MansionDoorNetwork.TryInteract(hit.collider)) return;
             if (HeldItem != null)
                 TryDrop();
-            else
-                TryPickup(input.LookRotation);
+            else if (hitSomething)
+                TryPickup(hit.collider);
         }
 
-        // 물건 들기
-        private void TryPickup(Vector2 lookRotation)
+        private bool TryRaycastInteraction(Vector2 lookRotation, out RaycastHit hit)
         {
             Vector3 origin = cameraRoot.position;
             Vector3 direction = Quaternion.Euler(lookRotation.x, lookRotation.y, 0f) * Vector3.forward;
-
             Physics.SyncTransforms();
-            if (!gameObject.scene.GetPhysicsScene().Raycast(origin, direction, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore))
-                return;
+            return gameObject.scene.GetPhysicsScene().Raycast(origin, direction, out hit,
+                interactionDistance, interactionMask, QueryTriggerInteraction.Ignore);
+        }
 
-            CarryableItem item = hit.collider.GetComponentInParent<CarryableItem>();
+        // 물건 들기
+        private void TryPickup(Collider target)
+        {
+            CarryableItem item = target.GetComponentInParent<CarryableItem>();
 
             if (item == null || item.IsFalling) return;
 

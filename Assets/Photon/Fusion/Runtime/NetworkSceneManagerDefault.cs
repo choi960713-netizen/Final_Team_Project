@@ -36,7 +36,8 @@ namespace Fusion {
     /// <summary>
     /// All the scenes loaded by all the managers. Used when <see cref="IsSceneTakeOverEnabled"/> is enabled.
     /// </summary>
-    private static Dictionary<Scene, NetworkSceneManagerDefault> _allOwnedScenes;
+    private static readonly Dictionary<Scene, NetworkSceneManagerDefault> _allOwnedScenes =
+      new Dictionary<Scene, NetworkSceneManagerDefault>(new FusionUnitySceneManagerUtils.SceneEqualityComparer());
 
     /// <summary>
     /// In multiple peer mode, each runner maintains its own scene where all the newly loaded scenes
@@ -76,9 +77,15 @@ namespace Fusion {
     private bool IsMultiplePeer => Runner.Config.PeerMode == NetworkProjectConfig.PeerModes.Multiple;
     private bool _isLoading;
 
+    static NetworkSceneManagerDefault() {
+      // An editor script reload can recreate the type without running SubsystemRegistration.
+      SceneManager.sceneUnloaded += OnSceneUnloaded;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ClearStatics() {
-      _allOwnedScenes = new Dictionary<Scene, NetworkSceneManagerDefault>(new FusionUnitySceneManagerUtils.SceneEqualityComparer());
+      // Reset per-session data when Enter Play Mode is configured to keep the domain.
+      _allOwnedScenes.Clear();
       SceneManager.sceneUnloaded -= OnSceneUnloaded;
       SceneManager.sceneUnloaded += OnSceneUnloaded;
     }

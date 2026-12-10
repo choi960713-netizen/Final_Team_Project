@@ -5,89 +5,108 @@ namespace HGD.Mansion
     [DisallowMultipleComponent]
     public sealed class MansionDoorRig : MonoBehaviour
     {
-        [SerializeField] private Transform leftLeaf = null;
-        [SerializeField] private Transform rightLeaf = null;
+        [SerializeField] private Transform leftLeaf;
+        [SerializeField] private Transform rightLeaf;
+        [SerializeField] private Vector3 leftAnchor;
+        [SerializeField] private Vector3 rightAnchor;
+        [SerializeField] private bool useFixedAnchors;
         [SerializeField] private Quaternion leftClosed = Quaternion.identity;
         [SerializeField] private Quaternion rightClosed = Quaternion.identity;
-        [SerializeField] private Quaternion leftAuthored = Quaternion.identity;
-        [SerializeField] private Quaternion rightAuthored = Quaternion.identity;
-        [SerializeField] private Vector3 leftHingeAxis = Vector3.up;
-        [SerializeField] private Vector3 rightHingeAxis = Vector3.up;
-        [SerializeField] private float leftSwing = 85f;
-        [SerializeField] private float rightSwing = -85f;
-        [SerializeField, Range(0, 1)] private float initialOpening = 0f;
-        [SerializeField, Min(.05f)] private float secondsToOpen = .60f;
+        [SerializeField] private float leftSwing = -85f;
+        [SerializeField] private float rightSwing = 85f;
+        [SerializeField, Range(0, 1)] private float initialOpening;
+        [SerializeField, Min(.05f)] private float secondsToOpen = .83f;
+        [SerializeField, Min(.05f)] private float secondsToClose = .72f;
+        [SerializeField] private AnimationClip openingAnimation;
+        [SerializeField] private AnimationClip closingAnimation;
+        [SerializeField] private MansionDoorNetwork coordinator;
 
-        private float progress = 1f;
+        // 두 애니메이션 클립은 이 값만 샘플링합니다. 경첩의 위치에는 키프레임을 기록하지 않습니다.
+        [SerializeField, HideInInspector] private float clipProgress;
+        private float fraction;
+        private float startingFraction;
+        private float elapsed;
+        private float duration;
+        private bool moving;
         private bool requestedOpen;
-        private Quaternion startLeft;
-        private Quaternion startRight;
-        private Quaternion endLeft;
-        private Quaternion endRight;
-        private Rigidbody leftBody;
-        private Rigidbody rightBody;
 
         public bool IsOpen => requestedOpen;
+        public MansionDoorNetwork Coordinator => coordinator;
 
         private void Awake()
         {
-            if (leftLeaf == null || rightLeaf == null)
+            if (!leftLeaf || !rightLeaf)
             {
                 enabled = false;
                 return;
             }
-
-            leftBody = leftLeaf.GetComponent<Rigidbody>();
-            rightBody = rightLeaf.GetComponent<Rigidbody>();
-            requestedOpen = initialOpening > .24f;
+            if (!useFixedAnchors)
+            {
+                leftAnchor = leftLeaf.localPosition;
+                rightAnchor = rightLeaf.localPosition;
+                useFixedAnchors = true;
+            }
+            requestedOpen = initialOpening > .5f;
+            SetFixedPose(initialOpening);
         }
 
-        public void Open() => SetDoor(true);
-        public void Close() => SetDoor(false);
-        public void Toggle() => SetDoor(!IsOpen);
+        public void Open() => Request(true);
+        public void Close() => Request(false);
+        public void Toggle() => Request(!requestedOpen);
 
-        private void SetDoor(bool open)
+        // 늦게 접속한 플레이어는 동기화된 자세에서 시작하고, 그 뒤의 전환은 같은 클립으로 재생합니다.
+        public void ApplyDoorState(bool open, bool immediate)
         {
-            if (leftLeaf == null || rightLeaf == null)
+            if (!immediate)
+            {
+                Request(open);
                 return;
+            }
             requestedOpen = open;
-            startLeft = leftLeaf.localRotation;
-            startRight = rightLeaf.localRotation;
-            endLeft = LeftRotation(open ? 1f : 0f);
-            endRight = RightRotation(open ? 1f : 0f);
-            progress = 0;
+            moving = false;
+            SetFixedPose(open ? 1f : 0f);
         }
 
-        private Quaternion LeftRotation(float fraction) =>
-            Quaternion.AngleAxis(leftSwing * fraction, leftHingeAxis) * leftClosed;
-
-        private Quaternion RightRotation(float fraction) =>
-            Quaternion.AngleAxis(rightSwing * fraction, rightHingeAxis) * rightClosed;
-
-        private void ApplyImmediate(float fraction)
+        private void Request(bool open)
         {
-            if (leftLeaf != null)
-                leftLeaf.localRotation = LeftRotation(fraction);
-            if (rightLeaf != null)
-                rightLeaf.localRotation = RightRotation(fraction);
+            if (!leftLeaf || !rightLeaf || requestedOpen == open) return;
+            requestedOpen = open;
+            startingFraction = fraction;
+            elapsed = 0f;
+            float target = open ? 1f : 0f;
+            duration = Mathf.Max(.08f, (open ? secondsToOpen : secondsToClose) * Mathf.Abs(target - fraction));
+            moving = true;
         }
 
-        private static void RotateLeaf(Transform leaf, Rigidbody body, Quaternion local)
+        private void Update() => Advance(Time.deltaTime);
+
+        private void Advance(float delta)
         {
-            if (body == null)
-                leaf.localRotation = local;
+            if (!moving) return;
+            elapsed = Mathf.Min(elapsed + delta, duration);
+            float t = elapsed / duration;
+            var clip = requestedOpen ? openingAnimation : closingAnimation;
+            if (clip)
+                clip.SampleAnimation(gameObject, t * clip.length);
             else
-                body.MoveRotation(leaf.parent.rotation * local);
+                clipProgress = Mathf.SmoothStep(0f, 1f, t);
+
+            float target = requestedOpen ? 1f : 0f;
+            SetFixedPose(t >= 1f ? target : Mathf.Lerp(startingFraction, target, clipProgress));
+            moving = t < 1f;
+            Physics.SyncTransforms();
         }
 
-        private void FixedUpdate()
+        private void SetFixedPose(float position)
         {
-            if (progress >= 1f)
-                return;
-            progress = Mathf.MoveTowards(progress, 1f, Time.fixedDeltaTime / secondsToOpen);
-            float eased = Mathf.SmoothStep(0f, 1f, progress);
-            RotateLeaf(leftLeaf, leftBody, Quaternion.Slerp(startLeft, endLeft, eased));
-            RotateLeaf(rightLeaf, rightBody, Quaternion.Slerp(startRight, endRight, eased));
+            fraction = Mathf.Clamp01(position);
+            // 회전은 닫힌 문 기준 로컬 Y축에서만 일어납니다. 물리 힘으로 문을 이동시키지 않습니다.
+            if (leftLeaf)
+                leftLeaf.SetLocalPositionAndRotation(useFixedAnchors ? leftAnchor : leftLeaf.localPosition,
+                    leftClosed * Quaternion.AngleAxis(leftSwing * fraction, Vector3.up));
+            if (rightLeaf)
+                rightLeaf.SetLocalPositionAndRotation(useFixedAnchors ? rightAnchor : rightLeaf.localPosition,
+                    rightClosed * Quaternion.AngleAxis(rightSwing * fraction, Vector3.up));
         }
 
 #if UNITY_EDITOR
@@ -95,21 +114,14 @@ namespace HGD.Mansion
         private void PreviewOpen()
         {
             if (Application.isPlaying) Open();
-            else ApplyImmediate(1f);
+            else SetFixedPose(1f);
         }
 
         [ContextMenu("Preview/Close")]
         private void PreviewClose()
         {
             if (Application.isPlaying) Close();
-            else ApplyImmediate(0f);
-        }
-
-        [ContextMenu("Preview/Restore authored pose")]
-        private void RestorePreview()
-        {
-            if (leftLeaf != null) leftLeaf.localRotation = leftAuthored;
-            if (rightLeaf != null) rightLeaf.localRotation = rightAuthored;
+            else SetFixedPose(0f);
         }
 #endif
     }
