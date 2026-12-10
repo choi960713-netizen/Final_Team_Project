@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using Fusion;
 
@@ -16,6 +19,7 @@ namespace KTS
         [SerializeField] private GameObject characterPromptPanel;
         [SerializeField] private GameObject characterSelectPanel;
 
+        private readonly List<(Button button, UnityAction action)> boundButtons = new();
         private bool menuOpen;
         private CursorLockMode previousCursorLock;
         private bool previousCursorVisible;
@@ -25,6 +29,33 @@ namespace KTS
         {
             characterPromptPanel.SetActive(false);
             characterSelectPanel.SetActive(false);
+        }
+
+        public override void Spawned()
+        {
+            // 기존 씬에서 연결한 버튼은 유지한다. PlayerNNButton은 배열의 NN - 1을 선택한다.
+            foreach (Button button in characterSelectPanel.GetComponentsInChildren<Button>(true))
+            {
+                string key = button.name;
+                if (!key.StartsWith("Player", System.StringComparison.Ordinal) ||
+                    !key.EndsWith("Button", System.StringComparison.Ordinal) || key.Length <= 12) continue;
+                if (!int.TryParse(key.Substring(6, key.Length - 12), out int number) || number < 1) continue;
+
+                bool assigned = false;
+                for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+                {
+                    if (button.onClick.GetPersistentTarget(i) == null ||
+                        button.onClick.GetPersistentMethodName(i) != nameof(SelectCharacter)) continue;
+                    assigned = true;
+                    break;
+                }
+                if (assigned) continue;
+
+                int index = number - 1;
+                UnityAction action = () => SelectCharacter(index);
+                button.onClick.AddListener(action);
+                boundButtons.Add((button, action));
+            }
         }
 
         // 캐비닛 상호작용
@@ -136,6 +167,11 @@ namespace KTS
         // 네트워크 종료
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            foreach (var binding in boundButtons)
+            {
+                if (binding.button != null) binding.button.onClick.RemoveListener(binding.action);
+            }
+            boundButtons.Clear();
             CloseMenu();
             characterPromptPanel.SetActive(false);
         }
