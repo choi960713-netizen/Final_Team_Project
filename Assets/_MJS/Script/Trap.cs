@@ -20,6 +20,8 @@ namespace MJS
         [Networked] public TrapState State { get; private set; }
         [Networked] private TickTimer TrapTimer { get; set; }
 
+        // 자식이 "아직 발동하면 안 되는 상태"일 때 false를 반환 (예: 복귀 중)
+        protected virtual bool CanTrigger => true;
         private BoxCollider area;
         private readonly Collider[] hits = new Collider[16];
 
@@ -129,7 +131,7 @@ namespace MJS
             {
                 case TrapState.Idle:
 
-                    if (FindPlayersInside() > 0)
+                    if (CanTrigger && FindPlayersInside() > 0)
                     {
                         State = TrapState.Warning;
 
