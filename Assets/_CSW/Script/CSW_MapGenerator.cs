@@ -93,6 +93,16 @@ public class CSW_MapGenerator : MonoBehaviour
     public CSW_GhostSpawner ghostSpawner;
     private int localDifficulty = 1;
 
+    [Header("예비 맵 설정")]
+    public CSW_FallbackMapLibrary fallbackLibrary;
+    public bool forceFallback;
+    public bool randomizeFallbackThemes = false;
+    [Range(1, 5)] public int fallbackTestDifficulty = 1;
+    public int[] fallbackTargetCounts = { 3, 3, 5, 5, 5 };
+    [Min(1)] public int fallbackGenerationCallsPerLevel = 30;
+    private CSW_MapPartData[] lastLocalMap;
+    private int lastLocalMapDifficulty;
+
     private GameObject generatedMap;
 
     private int searchSteps;
@@ -183,12 +193,21 @@ public class CSW_MapGenerator : MonoBehaviour
         if (TryGenerateLayout(difficulty, out CSW_MapPartData[] data))
         {
             localDifficulty = difficulty;
-            BuildFromData(data);
+            if (BuildFromData(data))
+            {
+                lastLocalMap = (CSW_MapPartData[])data.Clone();
+                lastLocalMapDifficulty = difficulty;
+            }
         }
     }
 
     // 프리팹 생성 없이 맵 배치 데이터만 계산
     public bool TryGenerateLayout(int difficulty, out CSW_MapPartData[] data)
+    {
+        return TryGenerateLayoutInternal(difficulty, true, out data);
+    }
+
+    private bool TryGenerateLayoutInternal(int difficulty, bool allowFallback, out CSW_MapPartData[] data)
     {
         data = null;
         if (difficulties == null || difficulty < 1 || difficulty > 5 ||
@@ -292,6 +311,9 @@ public class CSW_MapGenerator : MonoBehaviour
             return false;
         }
 
+        if (allowFallback && forceFallback)
+            return TryUseFallback(difficulty, requestedCounts, out data);
+
         var timer = System.Diagnostics.Stopwatch.StartNew();
         for (int attempt = 0;
              attempt < maxGenerationAttempts;
@@ -364,8 +386,135 @@ public class CSW_MapGenerator : MonoBehaviour
             "조건에 맞는 맵 생성에 실패했습니다. " +
             "파츠 크기, 소켓 위치, 생성 개수를 확인하세요."
         );
+        if (allowFallback)
+            return TryUseFallback(difficulty, requestedCounts, out data);
         return false;
     }
+
+    private bool TryUseFallback(int difficulty, int[] requestedCounts, out CSW_MapPartData[] data)
+    {
+        data = null;
+        var candidates = new List<CSW_FallbackMapLibrary.Entry>();
+        if (fallbackLibrary != null && fallbackLibrary.maps != null)
+            foreach (var entry in fallbackLibrary.maps)
+                if (entry != null && entry.difficulty == difficulty) candidates.Add(entry);
+        Shuffle(candidates);
+        foreach (var entry in candidates)
+        {
+            var candidate = entry.ToWorldData(transform.position);
+            if (!ValidateFallback(candidate, requestedCounts)) continue;
+            if (randomizeFallbackThemes)
+                for (int i = 0; i < candidate.Length; i++)
+                    candidate[i].ThemeId = prefabs[candidate[i].PrefabId].TryGetComponent<CSW_RoomTheme>(out var theme)
+                        ? theme.SelectRandomTheme() : -1;
+            data = candidate;
+            Debug.Log($"[Fallback] 난이도 {difficulty} 예비 맵 사용: {entry.label}");
+            return true;
+        }
+        Debug.LogError($"[Fallback] 난이도 {difficulty}: 유효한 예비 맵 없음. 게임 시작을 중단하세요.");
+        return false;
+    }
+
+    // 현재 프리팹/난이도 기준으로 중첩, 소켓 연결, 연결 마스크를 재검사.
+    private bool ValidateFallback(CSW_MapPartData[] data, int[] requestedCounts)
+    {
+        if (data == null || data.Length < 3 || data.Length > CSW_MapNetworkSync.MaxParts ||
+            data[0].PrefabId != StartRoomId || Vector3.Distance(data[0].Position, transform.position) > socketTolerance ||
+            Quaternion.Angle(data[0].Rotation, Quaternion.identity) > 0.1f) return false;
+        var counts = new int[prefabs.Length];
+        placements.Clear();
+        try
+        {
+            foreach (var part in data)
+            {
+                int id = part.PrefabId;
+                if (id < 0 || id >= prefabs.Length || ++counts[id] > requestedCounts[id]) return false;
+                if (Quaternion.Angle(part.Rotation, Quaternion.Euler(0, Mathf.Round(part.Rotation.eulerAngles.y / 90f) * 90f, 0)) > 0.1f) return false;
+                var candidate = CreatePlacement(prefabs[id], part.Position, part.Rotation);
+                if (IsOverlapping(candidate)) return false;
+                var links = FindConnections(candidate);
+                if (placements.Count > 0 && links.Count == 0) return false;
+                ApplyConnections(candidate, links, true);
+                placements.Add(candidate);
+            }
+            for (int i = 0; i < counts.Length; i++) if (counts[i] != requestedCounts[i]) return false;
+            for (int i = 0; i < data.Length; i++)
+            {
+                uint mask = 0;
+                for (int j = 0; j < placements[i].connected.Length; j++)
+                    if (placements[i].connected[j]) mask |= 1u << j;
+                if (mask != data[i].OpenMask) return false;
+            }
+            return ValidateLayout();
+        }
+        finally { placements.Clear(); }
+    }
+
+#if UNITY_EDITOR
+    [ContextMenu("Fallback/Generate Fallback Maps")]
+    private void GenerateFallbackMaps()
+    {
+        if (Application.isPlaying || fallbackLibrary == null)
+        { Debug.LogWarning("편집 모드에서 예비 맵 에셋을 먼저 등록하세요."); return; }
+        UnityEditor.Undo.RecordObject(fallbackLibrary, "Generate Fallback Maps");
+        try
+        {
+            for (int level = 1; level <= 5; level++)
+            {
+                int target = fallbackTargetCounts != null && fallbackTargetCounts.Length >= level ? Mathf.Max(0, fallbackTargetCounts[level - 1]) : 0;
+                for (int call = 0; call < Mathf.Max(1, fallbackGenerationCallsPerLevel) && fallbackLibrary.Count(level) < target; call++)
+                {
+                    if (UnityEditor.EditorUtility.DisplayCancelableProgressBar("예비 맵 생성", $"Lv.{level}: {fallbackLibrary.Count(level)}/{target}", (level - 1 + (float)call / Mathf.Max(1, fallbackGenerationCallsPerLevel)) / 5f)) return;
+                    if (TryGenerateLayoutInternal(level, false, out var data))
+                        fallbackLibrary.Add(level, data, transform.position);
+                }
+                Debug.Log($"[Fallback] Lv.{level}: {fallbackLibrary.Count(level)}/{target} 저장");
+            }
+        }
+        finally
+        {
+            UnityEditor.EditorUtility.ClearProgressBar();
+            SaveFallbackAsset();
+        }
+    }
+
+    [ContextMenu("Fallback/Save Current Map")]
+    private void SaveCurrentFallback()
+    {
+        if (!Application.isPlaying || useNetwork || fallbackLibrary == null || generatedMap == null || lastLocalMap == null)
+        { Debug.LogWarning("예비 맵 에셋 등록 후 로컬 플레이 모드에서 맵을 생성하세요."); return; }
+        UnityEditor.Undo.RecordObject(fallbackLibrary, "Save Current Map");
+        bool added = fallbackLibrary.Add(lastLocalMapDifficulty, lastLocalMap, lastLocalMap[0].Position);
+        SaveFallbackAsset();
+        Debug.Log(added ? "현재 맵 예비 데이터 저장 완료" : "동일한 배치가 이미 저장되어 있습니다.");
+    }
+
+    [ContextMenu("Fallback/Test Fallback Map")]
+    private void TestFallbackMap()
+    {
+        if (!Application.isPlaying || useNetwork)
+        { Debug.LogWarning("로컬 플레이 모드에서 테스트하세요."); return; }
+        bool previous = forceFallback;
+        try { forceFallback = true; GenerateMap(fallbackTestDifficulty); }
+        finally { forceFallback = previous; }
+    }
+
+    [ContextMenu("Fallback/Clear Fallback Maps")]
+    private void ClearFallbackMaps()
+    {
+        if (Application.isPlaying || fallbackLibrary == null) return;
+        if (!UnityEditor.EditorUtility.DisplayDialog("예비 맵 삭제", "등록된 에셋의 모든 난이도 예비 맵을 삭제할까요?", "삭제", "취소")) return;
+        UnityEditor.Undo.RecordObject(fallbackLibrary, "Clear Fallback Maps");
+        fallbackLibrary.maps.Clear();
+        SaveFallbackAsset();
+    }
+
+    private void SaveFallbackAsset()
+    {
+        UnityEditor.EditorUtility.SetDirty(fallbackLibrary);
+        UnityEditor.AssetDatabase.SaveAssets();
+    }
+#endif
 
     // 배치 가능한 조합을 재귀적으로 탐색
     private bool SearchLayout(
@@ -913,6 +1062,7 @@ public class CSW_MapGenerator : MonoBehaviour
     public void ClearMap()
     {
         if (ghostSpawner != null) ghostSpawner.ClearGhosts();
+        lastLocalMap = null;
         CurrentStartRoom = null;
         if (generatedMap != null)
         {

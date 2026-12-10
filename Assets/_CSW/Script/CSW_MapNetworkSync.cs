@@ -62,7 +62,11 @@ public class CSW_MapNetworkSync : NetworkBehaviour
             Debug.LogError("MapGenerator를 등록하세요.");
             return;
         }
-        if (!mapGenerator.TryGenerateLayout(difficulty, out CSW_MapPartData[] data)) return;
+        if (!mapGenerator.TryGenerateLayout(difficulty, out CSW_MapPartData[] data))
+        {
+            Debug.LogError($"난이도 {difficulty}: 랜덤/예비 맵 생성 실패. 새 MapVersion을 발행하지 않습니다.");
+            return;
+        }
         if (data.Length > MaxParts) return;
 
         // 하나의 네트워크 상태로 확정 결과를 저장합니다.
