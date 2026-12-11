@@ -11,6 +11,11 @@ public class CSW_MapGenerator : MonoBehaviour
     [Header("시작 방 (큰 방 1개 대체)")]
     public CSW_MapModule startRoom;
     private const int StartRoomId = 7;
+    private const int TreasureRoomId = 8;
+    [Header("보물방 (난이도마다 1개)")]
+    public CSW_MapModule treasureRoom;
+    public CSW_MapModule CurrentTreasureRoom { get; private set; }
+    private int activeTreasureDistance = 2;
     public CSW_StartRoom CurrentStartRoom { get; private set; }
     [Header("나머지 맵 파츠")]
     public CSW_MapModule middleSizeRoom;
@@ -25,6 +30,7 @@ public class CSW_MapGenerator : MonoBehaviour
     [System.Serializable]
     public class DifficultySetting
     {
+        [Min(2)] public int minTreasureDistance = 2;
         [Min(0)] public int bigRoomCount;
         [Min(0)] public int middleRoomCount;
         [Min(0)] public int smallRoomCount;
@@ -54,11 +60,11 @@ public class CSW_MapGenerator : MonoBehaviour
     public DifficultySetting[] difficulties =
         new DifficultySetting[5]
         {
-            new DifficultySetting(),
-            new DifficultySetting(),
-            new DifficultySetting(),
-            new DifficultySetting(),
-            new DifficultySetting()
+            new DifficultySetting { minTreasureDistance = 3 },
+            new DifficultySetting { minTreasureDistance = 4 },
+            new DifficultySetting { minTreasureDistance = 5 },
+            new DifficultySetting { minTreasureDistance = 6 },
+            new DifficultySetting { minTreasureDistance = 7 }
         };
 
     [Header("생성 옵션")]
@@ -85,7 +91,7 @@ public class CSW_MapGenerator : MonoBehaviour
         {
             bigSizeRoom, middleSizeRoom, smallSizeRoom,
             normalHallway, narrowHallway,
-            crossHallway4Dir, crossHallway3Dir, startRoom
+            crossHallway4Dir, crossHallway3Dir, startRoom, treasureRoom
         };
     }
 
@@ -128,6 +134,7 @@ public class CSW_MapGenerator : MonoBehaviour
         public Bounds[] bounds;
 
         public bool[] connected;
+        public readonly HashSet<Placement> neighbors = new HashSet<Placement>();
 
         public int ConnectionCount
         {
@@ -235,6 +242,25 @@ public class CSW_MapGenerator : MonoBehaviour
         System.Array.Copy(counts, requestedCounts, counts.Length);
         requestedCounts[0]--;
         requestedCounts[StartRoomId] = 1;
+        // 시작 방을 제외한 큰 방을 우선 대체. 없으면 작은 방, 중간 방 순.
+        int replaceType = requestedCounts[0] > 0 ? 0 :
+            requestedCounts[2] > 0 ? 2 : requestedCounts[1] > 0 ? 1 : -1;
+        if (replaceType >= 0) requestedCounts[replaceType]--;
+        // 대체할 일반 방이 없으면 보물방 1개를 추가.
+        requestedCounts[TreasureRoomId] = 1;
+        activeTreasureDistance = Mathf.Max(2, setting.minTreasureDistance);
+        if (treasureRoom == null || treasureRoom.sockets == null ||
+            treasureRoom.sockets.Length != 1 || RequiredConnections(treasureRoom) != 1)
+        {
+            Debug.LogError("TreasureRoom: 프리팹, 소켓 1개, 필수 연결 1개를 확인하세요.");
+            return false;
+        }
+        for (int i = 0; i < TreasureRoomId; i++)
+            if (prefabs[i] == treasureRoom)
+            {
+                Debug.LogError("TreasureRoom은 다른 파츠와 별도의 프리팹이어야 합니다.");
+                return false;
+            }
         if (startRoom == null || !startRoom.TryGetComponent<CSW_StartRoom>(out var startInfo) || !startInfo.HasValidSpawnPoints())
         {
             Debug.LogError("StartRoom 프리팹과 스폰 포인트 4개를 확인하세요.");
@@ -258,7 +284,7 @@ public class CSW_MapGenerator : MonoBehaviour
 
             if (prefabs[i] == null ||
                 prefabs[i].sockets == null ||
-                prefabs[i].sockets.Length < 2)
+                prefabs[i].sockets.Length < (i == TreasureRoomId ? 1 : 2))
             {
                 Debug.LogError(
                     $"파츠 {i}의 프리팹 또는 소켓을 확인하세요."
@@ -308,6 +334,12 @@ public class CSW_MapGenerator : MonoBehaviour
                 "전체 파츠 수는 3~64개로 설정하세요."
             );
 
+            return false;
+        }
+
+        if (activeTreasureDistance >= totalCount)
+        {
+            Debug.LogError($"보물방 최소 연결 거리 {activeTreasureDistance}는 전체 파츠 수 {totalCount} 미만이어야 합니다.");
             return false;
         }
 
@@ -456,6 +488,18 @@ public class CSW_MapGenerator : MonoBehaviour
     {
         if (Application.isPlaying || fallbackLibrary == null)
         { Debug.LogWarning("편집 모드에서 예비 맵 에셋을 먼저 등록하세요."); return; }
+        foreach (var entry in fallbackLibrary.maps)
+        {
+            if (entry == null || entry.parts == null) continue;
+            int goalCount = 0;
+            foreach (var part in entry.parts)
+                if (part.prefabId == TreasureRoomId) goalCount++;
+            if (goalCount != 1)
+            {
+                Debug.LogWarning("기존 보물방 없는 예비 맵이 있습니다. 새 에셋을 등록하거나 Clear Fallback Maps 실행 후 다시 생성하세요.");
+                return;
+            }
+        }
         UnityEditor.Undo.RecordObject(fallbackLibrary, "Generate Fallback Maps");
         try
         {
@@ -580,6 +624,12 @@ public class CSW_MapGenerator : MonoBehaviour
 
             foreach (int type in orderedTypes)
             {
+                // 보물방은 시작 방에 직접 연결하지 않으며, 현재 최단 거리도 검사.
+                // 이후 새 연결로 지름길이 생길 수 있으므로 최종 검사도 수행.
+                if (type == TreasureRoomId &&
+                    DistanceFromStart(target.module) < activeTreasureDistance - 1)
+                    continue;
+
                 CSW_MapModule prefab = prefabs[type];
 
                 List<int> socketIndices = new List<int>();
@@ -694,6 +744,7 @@ public class CSW_MapGenerator : MonoBehaviour
 
     private int CandidatePriority(Placement target, int candidateType)
     {
+        if (candidateType == TreasureRoomId) return 3;
         int targetType = System.Array.IndexOf(prefabs, target.prefab);
         bool room = candidateType < 3;
         bool hallway = candidateType == 3 || candidateType == 4;
@@ -923,7 +974,41 @@ public class CSW_MapGenerator : MonoBehaviour
             candidate.connected[
                 link.newSocket
             ] = connected;
+
+            if (connected)
+            {
+                candidate.neighbors.Add(link.existingModule);
+                link.existingModule.neighbors.Add(candidate);
+            }
+            else
+            {
+                candidate.neighbors.Remove(link.existingModule);
+                link.existingModule.neighbors.Remove(candidate);
+            }
         }
+    }
+
+    // 실제 연결 그래프의 최단 거리 (간선 수). 시작 방 = 0.
+    private int DistanceFromStart(Placement target)
+    {
+        if (placements.Count == 0) return -1;
+        var queue = new Queue<Placement>();
+        var distances = new Dictionary<Placement, int>();
+        queue.Enqueue(placements[0]);
+        distances.Add(placements[0], 0);
+        while (queue.Count > 0)
+        {
+            Placement current = queue.Dequeue();
+            int distance = distances[current];
+            if (current == target) return distance;
+            foreach (Placement next in current.neighbors)
+            {
+                if (distances.ContainsKey(next)) continue;
+                distances.Add(next, distance + 1);
+                queue.Enqueue(next);
+            }
+        }
+        return -1;
     }
 
     // 각 파츠의 Inspector 필수 연결 조건 검사
@@ -935,6 +1020,22 @@ public class CSW_MapGenerator : MonoBehaviour
             int requiredConnections = RequiredConnections(module.prefab);
             if (module.ConnectionCount < requiredConnections)
                 unmet.Add($"{module.prefab.name}({module.ConnectionCount}/{requiredConnections})");
+        }
+        Placement goal = null;
+        int goalCount = 0;
+        foreach (Placement module in placements)
+            if (module.prefab == treasureRoom)
+            {
+                goal = module;
+                goalCount++;
+            }
+        if (goalCount != 1)
+            unmet.Add($"TreasureRoom 개수 {goalCount}/1");
+        else
+        {
+            int distance = DistanceFromStart(goal);
+            if (goal.ConnectionCount != 1 || distance < activeTreasureDistance)
+                unmet.Add($"TreasureRoom 연결 {goal.ConnectionCount}/1, 거리 {distance}/{activeTreasureDistance}");
         }
         if (unmet.Count == 0) return true;
         lastUnmetConnections = string.Join(", ", unmet);
@@ -961,8 +1062,25 @@ public class CSW_MapGenerator : MonoBehaviour
         }
 
         int startCount = 0;
+        int treasureCount = 0;
         foreach (CSW_MapPartData part in data)
+        {
             if (part.PrefabId == StartRoomId) startCount++;
+            if (part.PrefabId == TreasureRoomId)
+            {
+                treasureCount++;
+                if (treasureRoom.sockets.Length != 1 || part.OpenMask != 1u)
+                {
+                    Debug.LogError("TreasureRoom의 열린 출입구는 정확히 1개여야 합니다.");
+                    return false;
+                }
+            }
+        }
+        if (treasureCount != 1)
+        {
+            Debug.LogError("맵에는 TreasureRoom이 정확히 1개 필요합니다.");
+            return false;
+        }
         if (startCount != 1 || !startRoom.TryGetComponent<CSW_StartRoom>(out var startInfo) || !startInfo.HasValidSpawnPoints())
         {
             Debug.LogError("맵에는 유효한 StartRoom이 정확히 1개 필요합니다.");
@@ -982,6 +1100,8 @@ public class CSW_MapGenerator : MonoBehaviour
             instances.Add(instance);
             if (part.PrefabId == StartRoomId)
                 CurrentStartRoom = instance.GetComponent<CSW_StartRoom>();
+            if (part.PrefabId == TreasureRoomId)
+                CurrentTreasureRoom = instance;
             for (int i = 0; i < instance.sockets.Length; i++)
                 instance.sockets[i].SetConnected((part.OpenMask & (1u << i)) != 0);
             if (instance.TryGetComponent<CSW_RoomTheme>(out var theme))
@@ -1064,6 +1184,7 @@ public class CSW_MapGenerator : MonoBehaviour
         if (ghostSpawner != null) ghostSpawner.ClearGhosts();
         lastLocalMap = null;
         CurrentStartRoom = null;
+        CurrentTreasureRoom = null;
         if (generatedMap != null)
         {
             generatedMap.SetActive(false);

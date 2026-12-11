@@ -2759,6 +2759,10 @@ PrefabInstance:
       value: BasementMapSystem
       objectReference: {fileID: 0}
     - target: {fileID: 8183512253587928655, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
+      propertyPath: treasureRoom
+      value: 
+      objectReference: {fileID: 2452539637621551822, guid: 12eec654890f77c4aad96138bdcf8470, type: 3}
+    - target: {fileID: 8183512253587928655, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
       propertyPath: forceFallback
       value: 0
       objectReference: {fileID: 0}
@@ -2769,6 +2773,26 @@ PrefabInstance:
     - target: {fileID: 8183512253587928655, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
       propertyPath: fallbackTestDifficulty
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8183512253587928655, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
+      propertyPath: randomizeFallbackThemes
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8183512253587928655, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
+      propertyPath: difficulties.Array.data[1].minTreasureDistance
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8183512253587928655, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
+      propertyPath: difficulties.Array.data[2].minTreasureDistance
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8183512253587928655, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
+      propertyPath: difficulties.Array.data[3].minTreasureDistance
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 8183512253587928655, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
+      propertyPath: difficulties.Array.data[4].minTreasureDistance
+      value: 12
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
