@@ -27,7 +27,17 @@ namespace KTS
             Vector3 origin = spawnPoint != null ? spawnPoint.position : Vector3.zero;
             Vector3 offset = new Vector3((slot % 2) * 2f, 0.1f, (slot / 2) * 2f);
 
-            NetworkObject playerObject = runner.Spawn(playerPrefab, origin + offset, Quaternion.identity, player);
+            bool disableVoice = (runner.GameMode == GameMode.Single || Microphone.devices == null || Microphone.devices.Length == 0);
+            NetworkObject playerObject = runner.Spawn(playerPrefab, origin + offset, Quaternion.identity, player, (r, obj) =>
+            {
+                if (!disableVoice) return;
+                foreach (var rec in obj.GetComponentsInChildren<Photon.Voice.Unity.Recorder>(true))
+                {
+                    rec.RecordingEnabled = false;
+                    rec.TransmitEnabled = false;
+                    rec.enabled = false;
+                }
+            });
 
             spawnedPlayers.Add(player, playerObject);
             occupiedSlots.Add(player, slot);
@@ -91,3 +101,4 @@ namespace KTS
         public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) { }
     }
 }
+
