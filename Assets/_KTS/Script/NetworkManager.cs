@@ -149,7 +149,7 @@ namespace KTS
             }
 
             voiceClient.UseFusionAuthValues = true;
-            voiceClient.AutoConnectAndJoin = true;
+            voiceClient.AutoConnectAndJoin = (mode != GameMode.Single);
 
             runner.ProvideInput = true;
 
