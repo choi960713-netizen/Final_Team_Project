@@ -849,6 +849,7 @@ public class JMG_GhostPatrol : MonoBehaviour
         }
     }
 
+
     private void MoveToWaypoint()
     {
         if (waypoints == null || waypoints.Length == 0)
@@ -865,52 +866,56 @@ public class JMG_GhostPatrol : MonoBehaviour
         if (validCount == 0)
             return;
 
-        int randomIndex = -1;
-
         for (int attempt = 0; attempt < 30; attempt++)
         {
-            int candidate = Random.Range(0, waypoints.Length);
+            int randomIndex = Random.Range(0, waypoints.Length);
+            Transform target = waypoints[randomIndex];
 
-            if (waypoints[candidate] == null)
+            if (target == null)
                 continue;
 
-            if (validCount > 1 && candidate == previousIndex)
+            if (validCount > 1 && randomIndex == previousIndex)
                 continue;
 
-            randomIndex = candidate;
-            break;
-        }
-
-        if (randomIndex == -1)
-        {
-            for (int i = 0; i < waypoints.Length; i++)
+            // 웨이포인트 주변 NavMesh 탐색
+            if (!NavMesh.SamplePosition(
+                target.position,
+                out NavMeshHit hit,
+                1f,
+                agent.areaMask))
             {
-                if (waypoints[i] != null)
-                {
-                    randomIndex = i;
-                    break;
-                }
+                continue;
             }
+
+            // 다른 층의 NavMesh가 선택되는 것 방지
+            if (Mathf.Abs(hit.position.y - target.position.y) > 1f)
+            {
+                continue;
+            }
+
+            currentIndex = randomIndex;
+            previousIndex = randomIndex;
+
+            agent.speed = patrolSpeed;
+            agent.isStopped = false;
+
+            bool result = agent.SetDestination(hit.position);
+
+            SetGhostState(MOVE);
+
+            Debug.Log(
+                "랜덤 순찰 목적지: " + target.name +
+                " / 원본 Y: " + target.position.y +
+                " / NavMesh Y: " + hit.position.y +
+                " / 설정 성공: " + result
+            );
+
+            return;
         }
 
-        currentIndex = randomIndex;
-
-        Transform target = waypoints[currentIndex];
-
-        previousIndex = currentIndex;
-
-        agent.speed = patrolSpeed;
-        agent.isStopped = false;
-
-        bool result = agent.SetDestination(target.position);
-
-        SetGhostState(MOVE);
-
-        Debug.Log(
-            "랜덤 순찰 목적지: " + target.name +
-            " / 설정 성공: " + result
-        );
+        Debug.LogWarning("이동 가능한 웨이포인트를 찾지 못했습니다.");
     }
+
 
     // =================================
     // PLAYER SEARCH
