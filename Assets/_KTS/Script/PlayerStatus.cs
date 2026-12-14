@@ -17,16 +17,44 @@ namespace KTS
         public PlayerInteraction Interaction { get; private set; }
         public PlayerFlashlight Flashlight { get; private set; }
 
+        [Networked] public int TotalExperience { get; private set; }
+        [Networked] public int TeamExperience { get; private set; }
+        [Networked] public int PersonalExperience { get; private set; }
+        public int SessionExperience => TeamExperience + PersonalExperience;
+        public event System.Action<PlayerStatus> ExperienceChanged;
+        internal string ExperienceId { get; private set; }
+        private int observedTotal = -1, observedTeam, observedPersonal;
+
+        internal void SyncExperience(ExperienceStore.Account account)
+        {
+            if (!HasStateAuthority) return;
+            ExperienceId = account.id;
+            TotalExperience = account.total;
+            TeamExperience = account.team;
+            PersonalExperience = account.personal;
+        }
+
+        public override void Render()
+        {
+            if (observedTotal == TotalExperience && observedTeam == TeamExperience && observedPersonal == PersonalExperience) return;
+            observedTotal = TotalExperience;
+            observedTeam = TeamExperience;
+            observedPersonal = PersonalExperience;
+            ExperienceChanged?.Invoke(this);
+        }
+
         public bool IsDead => Health <= 0;
 
         // 플레이어 초기화
         public override void Spawned()
         {
+            observedTotal = -1;
             Interaction = GetComponent<PlayerInteraction>();
             Flashlight = GetComponent<PlayerFlashlight>();
 
             if (HasStateAuthority)
             {
+                SyncExperience(ExperienceStore.Join(this));
                 MaxHealth = Mathf.Clamp(startingMaxHealth, 1, healthLimit);
                 Health = MaxHealth;
             }

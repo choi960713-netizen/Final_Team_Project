@@ -164,6 +164,7 @@ namespace KTS
             StartGameResult result = await runner.StartGame(new StartGameArgs
             {
                 GameMode = mode,
+                ConnectionToken = mode == GameMode.Client ? ExperienceStore.LocalToken() : null,
                 SessionName = roomName,
                 PlayerCount = maxPlayers,
                 Scene = sceneInfo,
