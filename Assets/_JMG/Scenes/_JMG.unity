@@ -452,10 +452,12 @@ MonoBehaviour:
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.35
+  soloDragSpeed: 0.15
   maxDurability: 100
   wallDamage: 5
   safeImpactSpeed: 4.5
   impactDamageMultiplier: 10
+  soloDragDamagePerMeter: 1
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:
@@ -465,13 +467,49 @@ MonoBehaviour:
   liftHeight: 0.35
   maxGripDrift: 1.4
   maxHeightDifference: 0.7
+  coopMoveAngle: 45
+  coopTurnAlignment: 0.75
+  coopTurnSpeed: 90
+  coopInputDeadzone: 0.1
+  rhythmReadySeconds: 1.5
+  rhythmBeatSeconds: 0.6
+  rhythmHitWindow: 0.15
+  enableRepeatRhythm: 1
+  repeatRhythmMinSeconds: 10
+  repeatRhythmMaxSeconds: 20
+  largeCarryGrip: {fileID: 0}
+  soloMaxTilt: 35
+  soloGroundStep: 0.25
+  soloGroundDrop: 0.6
+  soloMaxHandDrift: 0.8
+  soloTurnSpeed: 360
+  soloTrailerSteering: 1
+  soloGripPullIn: 0.08
+  soloMinGripDistance: 0.22
+  _IsRhythmActive:
+    RawValue: 0
+  _IsRepeatRhythm:
+    RawValue: 0
+  _RhythmBeatIndex: 0
+  _RhythmTargetTick: 0
+  _RhythmFirstHit:
+    RawValue: 0
+  _RhythmSecondHit:
+    RawValue: 0
+  _RhythmResult: 0
   _SecondCarrier: {fileID: 0}
+  _FirstCarrierStraining:
+    RawValue: 0
+  _SecondCarrierStraining:
+    RawValue: 0
   _Carrier: {fileID: 0}
   _IsCarried:
     RawValue: 0
   _IsFalling:
     RawValue: 0
   _Durability: 0
+  _IsPickingUp:
+    RawValue: 0
 --- !u!114 &59148944
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1622,10 +1660,12 @@ MonoBehaviour:
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.35
+  soloDragSpeed: 0.15
   maxDurability: 100
   wallDamage: 5
   safeImpactSpeed: 4.5
   impactDamageMultiplier: 10
+  soloDragDamagePerMeter: 1
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:
@@ -1635,13 +1675,49 @@ MonoBehaviour:
   liftHeight: 0.35
   maxGripDrift: 1.4
   maxHeightDifference: 0.7
+  coopMoveAngle: 45
+  coopTurnAlignment: 0.75
+  coopTurnSpeed: 90
+  coopInputDeadzone: 0.1
+  rhythmReadySeconds: 1.5
+  rhythmBeatSeconds: 0.6
+  rhythmHitWindow: 0.15
+  enableRepeatRhythm: 1
+  repeatRhythmMinSeconds: 10
+  repeatRhythmMaxSeconds: 20
+  largeCarryGrip: {fileID: 0}
+  soloMaxTilt: 35
+  soloGroundStep: 0.25
+  soloGroundDrop: 0.6
+  soloMaxHandDrift: 0.8
+  soloTurnSpeed: 360
+  soloTrailerSteering: 1
+  soloGripPullIn: 0.08
+  soloMinGripDistance: 0.22
+  _IsRhythmActive:
+    RawValue: 0
+  _IsRepeatRhythm:
+    RawValue: 0
+  _RhythmBeatIndex: 0
+  _RhythmTargetTick: 0
+  _RhythmFirstHit:
+    RawValue: 0
+  _RhythmSecondHit:
+    RawValue: 0
+  _RhythmResult: 0
   _SecondCarrier: {fileID: 0}
+  _FirstCarrierStraining:
+    RawValue: 0
+  _SecondCarrierStraining:
+    RawValue: 0
   _Carrier: {fileID: 0}
   _IsCarried:
     RawValue: 0
   _IsFalling:
     RawValue: 0
   _Durability: 0
+  _IsPickingUp:
+    RawValue: 0
 --- !u!114 &260209512
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3502,6 +3578,23 @@ MonoBehaviour:
   truckVisual: {fileID: 1239396197}
   cargoZone: {fileID: 1232600763}
   dispatchPoint: {fileID: 1197496231}
+  truckModel: {fileID: 0}
+  leftCargoDoor: {fileID: 0}
+  rightCargoDoor: {fileID: 0}
+  rampHinge: {fileID: 0}
+  rampCollider: {fileID: 0}
+  wheelBones:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  doorOpenAngle: 106
+  rampFoldAngle: 75
+  doorSeconds: 1
+  rampSeconds: 1
+  travelSeconds: 3
+  travelDistance: 12
+  wheelRadius: 0.4
   dispatchDistance: 3
   returnSeconds: 5
   cargoLayer:
@@ -5910,6 +6003,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 426612383780118986, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 447452839021084234, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
@@ -5985,6 +6082,10 @@ PrefabInstance:
     - target: {fileID: 985051762144822405, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 994989122842007232, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 1006083569259530493, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
@@ -6106,6 +6207,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 1605854201431481155, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 1611115468895971144, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
@@ -6182,6 +6287,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 2008156464719080835, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 2014280913398607040, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
@@ -6234,6 +6343,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 2434124674765366130, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 2470838682218692687, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
@@ -6255,6 +6368,10 @@ PrefabInstance:
       value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 2676954374819195136, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 2742198841286217111, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
@@ -6806,6 +6923,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 5849448462524628288, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 5855771083771494337, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 6
@@ -6846,7 +6967,15 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 6070735391170691315, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 6092971210085470049, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6130313463453490663, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
@@ -6869,6 +6998,10 @@ PrefabInstance:
     - target: {fileID: 6222454327864296116, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6229619772907959536, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 6233896825075704373, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
@@ -6907,6 +7040,10 @@ PrefabInstance:
       value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 6384641332227241889, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6407028639490165062, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
@@ -7098,9 +7235,17 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 7386143646675565215, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 7405382290479793881, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 7430931744151763800, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 7436731157936114379, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
@@ -7119,6 +7264,10 @@ PrefabInstance:
       value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 7465712155602845019, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7477972600251254805, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
@@ -7262,6 +7411,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 7988566428575005677, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 7996867888081040372, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
@@ -7335,6 +7488,10 @@ PrefabInstance:
       value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 8432071785631607243, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8432561021187014067, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
@@ -7438,6 +7595,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 8785738139208328406, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 8816501250518021135, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 7
@@ -7497,6 +7658,10 @@ PrefabInstance:
     - target: {fileID: 9034856619953204815, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 9040718560495958456, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 9045906595370221997, guid: 70a1942e42d98a947a215610061ef44c, type: 3}
       propertyPath: m_Layer
@@ -13494,10 +13659,12 @@ MonoBehaviour:
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.35
+  soloDragSpeed: 0.15
   maxDurability: 100
   wallDamage: 5
   safeImpactSpeed: 4.5
   impactDamageMultiplier: 10
+  soloDragDamagePerMeter: 1
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:
@@ -13507,13 +13674,49 @@ MonoBehaviour:
   liftHeight: 0.35
   maxGripDrift: 1.4
   maxHeightDifference: 0.7
+  coopMoveAngle: 45
+  coopTurnAlignment: 0.75
+  coopTurnSpeed: 90
+  coopInputDeadzone: 0.1
+  rhythmReadySeconds: 1.5
+  rhythmBeatSeconds: 0.6
+  rhythmHitWindow: 0.15
+  enableRepeatRhythm: 1
+  repeatRhythmMinSeconds: 10
+  repeatRhythmMaxSeconds: 20
+  largeCarryGrip: {fileID: 0}
+  soloMaxTilt: 35
+  soloGroundStep: 0.25
+  soloGroundDrop: 0.6
+  soloMaxHandDrift: 0.8
+  soloTurnSpeed: 360
+  soloTrailerSteering: 1
+  soloGripPullIn: 0.08
+  soloMinGripDistance: 0.22
+  _IsRhythmActive:
+    RawValue: 0
+  _IsRepeatRhythm:
+    RawValue: 0
+  _RhythmBeatIndex: 0
+  _RhythmTargetTick: 0
+  _RhythmFirstHit:
+    RawValue: 0
+  _RhythmSecondHit:
+    RawValue: 0
+  _RhythmResult: 0
   _SecondCarrier: {fileID: 0}
+  _FirstCarrierStraining:
+    RawValue: 0
+  _SecondCarrierStraining:
+    RawValue: 0
   _Carrier: {fileID: 0}
   _IsCarried:
     RawValue: 0
   _IsFalling:
     RawValue: 0
   _Durability: 0
+  _IsPickingUp:
+    RawValue: 0
 --- !u!114 &1998503520
 MonoBehaviour:
   m_ObjectHideFlags: 0
