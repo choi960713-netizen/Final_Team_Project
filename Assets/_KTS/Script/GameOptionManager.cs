@@ -116,7 +116,7 @@ namespace KTS
                 return;
             }
 
-            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen) return;
+            if (DeliveryScoreboard.IsOpen || EmoteMenu.IsOpen || CharacterCabinet.IsOpen) return;
 
             PlayerStatus player = PlayerStatus.Local;
 
@@ -175,7 +175,7 @@ namespace KTS
         // 옵션창 열기
         public void OpenOption()
         {
-            if (IsOpen || EmoteMenu.IsOpen || CharacterCabinet.IsOpen) return;
+            if (IsOpen || DeliveryScoreboard.IsOpen || EmoteMenu.IsOpen || CharacterCabinet.IsOpen) return;
 
             previousCursorLock = Cursor.lockState;
             previousCursorVisible = Cursor.visible;
