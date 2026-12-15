@@ -955,7 +955,11 @@ public class JMG_GhostPatrol : MonoBehaviour
     {
         player = newPlayer;
     }
-
+    // 지하실 생성기로부터 순찰 지점 전달받기
+    public void SetWaypoints(Transform[] newWaypoints)
+    {
+        waypoints = newWaypoints;
+    }
     public void OnAttackAnimationHit() 
     {
         if (!isAttacking || hasAppliedAttackDamage)

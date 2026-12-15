@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3912581495831507767}
   - component: {fileID: 6510110276600253550}
-  - component: {fileID: 2430175295689845893}
+  - component: {fileID: 8471525078036489871}
   m_Layer: 0
   m_Name: CSW_GhostChef
   m_TagString: Untagged
@@ -56,7 +56,7 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
---- !u!114 &2430175295689845893
+--- !u!114 &8471525078036489871
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -65,33 +65,29 @@ MonoBehaviour:
   m_GameObject: {fileID: 7311408953297366582}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c11c8189235c59a42a99812fcb37b9c7, type: 3}
+  m_Script: {fileID: 11500000, guid: 951cac67f46940948a465235babc522d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostPatrol
-  waypoints:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::CSW_GhostPatrol
+  waypoints: []
   patrolSpeed: 3.5
   waitTime: 2
   useTeleport: 1
-  teleportChance: 0.15
-  teleportInterval: 20
+  teleportChance: 0.25
+  teleportInterval: 25
   teleportHideTime: 0.35
   teleportMinPlayerDistance: 8
-  useRandomCry: 0
+  useRandomCry: 1
   cryCheckInterval: 25
   cryChance: 0.3
   maxCryDuration: 10
-  detectionRange: 8
+  detectionRange: 15
   eyeHeight: 1.5
   playerHeight: 1
   maxVerticalDifference: 1
-  chaseSpeed: 5.5
-  angryChaseSpeed: 10
+  chaseSpeed: 6
+  angryChaseSpeed: 9
   loseRange: 20
-  loseWaitTime: 2.5
+  loseWaitTime: 3
   angerDuration: 1.5
   attackRange: 2.5
   attackAnimationDuration: 1
@@ -100,7 +96,9 @@ MonoBehaviour:
   noiseVerticalRange: 3
   investigationSpeed: 4
   investigationTime: 5
-  animator: {fileID: 5616804693620107622}
+  attackDamage: 1
+  attackHitTime: 0.45
+  animator: {fileID: 0}
 --- !u!1001 &2060524054711473399
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -173,10 +171,5 @@ PrefabInstance:
 --- !u!4 &1950844551405302556 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b1ad53b081cc1874880b79edc2225538, type: 3}
-  m_PrefabInstance: {fileID: 2060524054711473399}
-  m_PrefabAsset: {fileID: 0}
---- !u!95 &5616804693620107622 stripped
-Animator:
-  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: b1ad53b081cc1874880b79edc2225538, type: 3}
   m_PrefabInstance: {fileID: 2060524054711473399}
   m_PrefabAsset: {fileID: 0}
