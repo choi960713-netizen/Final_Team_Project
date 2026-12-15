@@ -50,6 +50,10 @@ public class JMG_GhostPatrol : MonoBehaviour
     [SerializeField] private float investigationSpeed = 4f;
     [SerializeField] private float investigationTime = 5f;
 
+    [Header("Attack Damage")]
+    [SerializeField] private int attackDamage = 1;
+    [SerializeField] private float attackHitTime = 0.45f;
+
     [Header("Animation")]
     [SerializeField] private Animator animator;
 
@@ -90,6 +94,7 @@ public class JMG_GhostPatrol : MonoBehaviour
     private bool isInvestigating;
     private bool isAttacking;
     private bool isRecovering;
+    private bool hasAppliedAttackDamage;
 
     private Vector3 noisePosition;
 
@@ -390,6 +395,8 @@ public class JMG_GhostPatrol : MonoBehaviour
             return;
 
         isAttacking = true;
+        hasAppliedAttackDamage = false;
+
         attackTimer = attackAnimationDuration;
 
         agent.isStopped = true;
@@ -402,6 +409,12 @@ public class JMG_GhostPatrol : MonoBehaviour
     private void UpdateAttack()
     {
         attackTimer -= Time.deltaTime;
+
+        float elapsedTime = attackAnimationDuration - attackTimer;
+        if (!hasAppliedAttackDamage && elapsedTime >= attackHitTime)
+        {
+            ApplyAttackDamage();
+        }
 
         if (attackTimer <= 0f)
         {
@@ -604,7 +617,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             agent.ResetPath();
 
             // 순간이동한 위치에서 대기
-            isWaiting = true;
+            isWaiting = true; 
             waitTimer = 1.5f;
 
             SetGhostState(IDLE);
@@ -942,8 +955,48 @@ public class JMG_GhostPatrol : MonoBehaviour
     {
         player = newPlayer;
     }
-    public void SetWaypoints(Transform[] newWaypoints)
+
+    public void OnAttackAnimationHit() 
     {
-        waypoints = newWaypoints;
+        if (!isAttacking || hasAppliedAttackDamage)
+            return;
+
+        if (player == null)
+            return;
+
+        KTS.PlayerStatus playerStatus =
+            player.GetComponentInParent<KTS.PlayerStatus>();
+
+        if (playerStatus == null)
+        {
+            Debug.LogWarning("플레이어 PlayerStatus를 찾지 못했습니다.");
+            return;
+        }
+
+        hasAppliedAttackDamage = true;
+
+        playerStatus.TakeDamage(1);
+
+        Debug.Log("귀신 공격 적중 ! 플레이어 체력 1 감소");
+    }
+
+    private void ApplyAttackDamage()
+    {
+        if (player == null)
+            return;
+
+        KTS.PlayerStatus playerStatus = 
+            player.GetComponent<KTS.PlayerStatus>();
+
+        if (playerStatus == null)
+        {
+            Debug.LogWarning("PlayerStatus를 찾을 수 없습니다.");
+            return;
+        }
+
+        hasAppliedAttackDamage = true;
+        playerStatus.RPC_TakeDamage(attackDamage);
+
+        Debug.Log("귀신 공격 적중 ! 데미지 : " + attackDamage);
     }
 }
