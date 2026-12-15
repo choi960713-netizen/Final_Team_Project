@@ -199,8 +199,17 @@ namespace KTS
 
             IsPickingUp = false;
             pickupHoldPoint = null;
+            Vector3 carrierCenter = pickupPair
+                ? (Carrier.transform.position + SecondCarrier.transform.position) * 0.5f
+                : Carrier.transform.position;
+            Progress.Resume(transform.position, carrierCenter);
             if (pickupPair) ScheduleRepeatRhythm();
         }
+
+        [Header("Delivery XP")]
+        [Tooltip("비워 두면 생성 위치로 구역 자동 선택. 직접 지정하면 해당 노드의 Next로 출발합니다.")]
+        [SerializeField] private ContributionZone contributionStart;
+        internal CarryProgress Progress { get; private set; }
 
         public string ItemName => itemName;
         public ItemSize Size => itemSize;
@@ -262,6 +271,9 @@ namespace KTS
 
             if (HasStateAuthority)
             {
+                Progress = new CarryProgress();
+                var route = contributionStart != null ? contributionStart : ContributionZone.Resolve(this, originalPosition);
+                Progress.Initialize(route, originalPosition, this);
                 Durability = MaxDurability;
                 SoloDragWearRemainder = 0f;
                 FallSpeed = 0f;
@@ -620,7 +632,12 @@ namespace KTS
             if (!CanPlaceAt(position, rotation)) return false;
 
             if (pickingUp) BeginPickup(position, rotation);
-            else transform.SetPositionAndRotation(position, rotation);
+            else
+            {
+                Vector3 before = transform.position;
+                transform.SetPositionAndRotation(position, rotation);
+                Progress.Move(before, position, Carrier, null, true);
+            }
             // 이동/회전에 성공한 경우에만 다음 틱 기준값 저장
             SoloBaseRotation = baseRotation;
             SoloAnchorOffset = anchorOffset;
@@ -872,6 +889,7 @@ namespace KTS
             moved = moved && (CoopFirstVelocity.sqrMagnitude > 0.0001f || CoopSecondVelocity.sqrMagnitude > 0.0001f);
 
             // 장애물 충돌 확인 (회전 후 자세도 검사)
+            Vector3 previousCargo = transform.position;
             if (!TryMoveTo(targetPosition, targetRotation))
             {
                 BeginDrop(true);
@@ -879,6 +897,8 @@ namespace KTS
                 return;
             }
 
+            Progress.Move(previousCargo, transform.position, Carrier, SecondCarrier,
+                moved && (CoopFirstVelocity + CoopSecondVelocity).sqrMagnitude > 0.0001f);
             UpdateRepeatRhythm(moved);
         }
 
@@ -888,7 +908,11 @@ namespace KTS
         {
             if (!HasStateAuthority || !IsCarried || holdPoint == null) return false;
 
-            return IsPickingUp || TryMoveTo(holdPoint.position, holdPoint.rotation);
+            if (IsPickingUp) return true;
+            Vector3 before = transform.position;
+            if (!TryMoveTo(holdPoint.position, holdPoint.rotation)) return false;
+            Progress.Move(before, transform.position, Carrier, null, true);
+            return true;
         }
 
         // 공통 이동 및 충돌 검사

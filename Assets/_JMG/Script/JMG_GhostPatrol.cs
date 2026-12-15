@@ -27,7 +27,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
     [Header("Player Detection")]
     private Transform player;
-    [SerializeField] private float detectionRange = 15f;
+    [SerializeField] private float detectionRange = 12f;
     [SerializeField] private float eyeHeight = 1.5f;
     [SerializeField] private float playerHeight = 1f;
     [SerializeField] private float maxVerticalDifference = 1f;
@@ -35,8 +35,8 @@ public class JMG_GhostPatrol : MonoBehaviour
     [Header("Chase Settings")]
     [SerializeField] private float chaseSpeed = 6f;
     [SerializeField] private float angryChaseSpeed = 9f;
-    [SerializeField] private float loseRange = 20f;
-    [SerializeField] private float loseWaitTime = 3f;
+    [SerializeField] private float loseRange = 14f;
+    [SerializeField] private float loseWaitTime = 1.5f;
     [SerializeField] private float angerDuration = 1.5f;
 
     [Header("Attack Settings")]
@@ -50,8 +50,19 @@ public class JMG_GhostPatrol : MonoBehaviour
     [SerializeField] private float investigationSpeed = 4f;
     [SerializeField] private float investigationTime = 5f;
 
+    [Header("Attack Damage")]
+    [SerializeField] private int attackDamage = 1;
+    [SerializeField] private float attackHitTime = 0.45f;
+
     [Header("Animation")]
     [SerializeField] private Animator animator;
+
+    [Header("Look Away Chase")]
+    [SerializeField] private bool useLookAwayChase = false;
+    [SerializeField] private float lookDetectionRange = 15f;
+    [SerializeField] private float facePlayerTurnSpeed = 540f;
+    [SerializeField] private float lookDetectionAngle = 60f;
+
 
     private static readonly int GhostStateHash =
         Animator.StringToHash("GhostState");
@@ -90,6 +101,7 @@ public class JMG_GhostPatrol : MonoBehaviour
     private bool isInvestigating;
     private bool isAttacking;
     private bool isRecovering;
+    private bool hasAppliedAttackDamage;
 
     private Vector3 noisePosition;
 
@@ -255,6 +267,75 @@ public class JMG_GhostPatrol : MonoBehaviour
         UpdateTeleportEvent();
     }
 
+    private bool IsPlayerLookingAtGhost()
+    {
+        if (player == null)
+            return false;
+
+        KTS.PlayerMovement playerMovement =
+            player.GetComponentInParent<KTS.PlayerMovement>();
+
+        if (playerMovement == null)
+            return false;
+
+        float distance = Vector3.Distance(
+            player.position,
+            transform.position
+        );
+
+        if (distance > lookDetectionRange)
+            return false;
+
+        Vector2 look = playerMovement.NetworkLookRotation;
+
+        Quaternion cameraRotation = Quaternion.Euler(
+            look.x,
+            look.y,
+            0f
+        );
+
+        Vector3 cameraForward = cameraRotation * Vector3.forward;
+
+        Vector3 directionToGhost =
+            (transform.position + Vector3.up * eyeHeight -
+            (player.position + Vector3.up * playerHeight)).normalized;
+
+        float angle = Vector3.Angle(
+            cameraForward,
+            directionToGhost
+        );
+
+        return angle <= lookDetectionAngle * 0.5f;
+    }
+
+    // 플레이어가 귀신을 바라보면 이동을 멈추고 플레이어 쪽으로 몸을 돌린다.
+    private void StopAndFacePlayer()
+    {
+        if (player == null)
+            return;
+
+        agent.isStopped = true;
+        agent.updateRotation = false;
+
+        if (agent.hasPath)
+            agent.ResetPath();
+
+        Vector3 direction = player.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude > 0.001f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(direction);
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation,
+                targetRotation,
+                facePlayerTurnSpeed * Time.deltaTime
+            );
+        }
+
+        SetGhostState(IDLE);
+    }
+
     // =================================
     // ANIMATION
     // =================================
@@ -281,6 +362,7 @@ public class JMG_GhostPatrol : MonoBehaviour
         loseTimer = 0f;
         destinationUpdateTimer = 0f;
 
+        agent.updateRotation = true;
         agent.isStopped = false;
         agent.speed = chaseSpeed;
 
@@ -326,6 +408,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             loseTimer = 0f;
             destinationUpdateTimer = 0f;
 
+            agent.updateRotation = true;
             agent.isStopped = false;
             agent.speed = angryChaseSpeed;
 
@@ -390,8 +473,11 @@ public class JMG_GhostPatrol : MonoBehaviour
             return;
 
         isAttacking = true;
+        hasAppliedAttackDamage = false;
+
         attackTimer = attackAnimationDuration;
 
+        agent.updateRotation = true;
         agent.isStopped = true;
 
         SetGhostState(ATTACK);
@@ -402,6 +488,12 @@ public class JMG_GhostPatrol : MonoBehaviour
     private void UpdateAttack()
     {
         attackTimer -= Time.deltaTime;
+
+        float elapsedTime = attackAnimationDuration - attackTimer;
+        if (!hasAppliedAttackDamage && elapsedTime >= attackHitTime)
+        {
+            ApplyAttackDamage();
+        }
 
         if (attackTimer <= 0f)
         {
@@ -446,12 +538,22 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         if (isChasing && canSeePlayer)
         {
+            destinationUpdateTimer = 0f;
+
+            // 공격 후에도 플레이어가 귀신을 보고 있으면 플레이어를 바라보며 정지.
+            // 추격/분노 상태는 유지하므로 시선을 돌리면 기존 속도로 재추격한다.
+            if (useLookAwayChase && IsPlayerLookingAtGhost())
+            {
+                StopAndFacePlayer();
+                Debug.Log("경직 종료! 플레이어를 바라보며 정지!");
+                return;
+            }
+
+            agent.updateRotation = true;
             agent.isStopped = false;
             agent.speed = isEnragedChase
                 ? angryChaseSpeed
                 : chaseSpeed;
-
-            destinationUpdateTimer = 0f;
 
             SetGhostState(CHASE);
 
@@ -462,6 +564,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             isChasing = false;
             isEnragedChase = false;
 
+            agent.updateRotation = true;
             agent.isStopped = false;
             agent.speed = patrolSpeed;
 
@@ -501,6 +604,17 @@ public class JMG_GhostPatrol : MonoBehaviour
         {
             loseTimer = 0f;
 
+            // 플레이어가 귀신을 바라보면 멈추고 플레이어 쪽으로 회전한다.
+            if (useLookAwayChase && IsPlayerLookingAtGhost())
+            {
+                destinationUpdateTimer = 0f;
+                StopAndFacePlayer();
+                return;
+            }
+
+            // 시선을 돌리면 NavMeshAgent 회전과 이동을 다시 활성화한다.
+            agent.updateRotation = true;
+
             if (distance <= attackRange)
             {
                 StartAttack();
@@ -516,6 +630,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
             if (destinationUpdateTimer <= 0f)
             {
+                // ResetPath로 경로가 지워진 경우에도 새 목적지를 즉시 지정한다.
                 agent.SetDestination(player.position);
                 destinationUpdateTimer = DESTINATION_UPDATE_INTERVAL;
             }
@@ -539,6 +654,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         loseTimer = 0f;
 
+        agent.updateRotation = true;
         agent.isStopped = false;
         agent.speed = patrolSpeed;
 
@@ -604,7 +720,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             agent.ResetPath();
 
             // 순간이동한 위치에서 대기
-            isWaiting = true; 
+            isWaiting = true;
             waitTimer = 1.5f;
 
             SetGhostState(IDLE);
@@ -849,6 +965,7 @@ public class JMG_GhostPatrol : MonoBehaviour
         }
     }
 
+
     private void MoveToWaypoint()
     {
         if (waypoints == null || waypoints.Length == 0)
@@ -865,52 +982,57 @@ public class JMG_GhostPatrol : MonoBehaviour
         if (validCount == 0)
             return;
 
-        int randomIndex = -1;
-
         for (int attempt = 0; attempt < 30; attempt++)
         {
-            int candidate = Random.Range(0, waypoints.Length);
+            int randomIndex = Random.Range(0, waypoints.Length);
+            Transform target = waypoints[randomIndex];
 
-            if (waypoints[candidate] == null)
+            if (target == null)
                 continue;
 
-            if (validCount > 1 && candidate == previousIndex)
+            if (validCount > 1 && randomIndex == previousIndex)
                 continue;
 
-            randomIndex = candidate;
-            break;
-        }
-
-        if (randomIndex == -1)
-        {
-            for (int i = 0; i < waypoints.Length; i++)
+            // 웨이포인트 주변 NavMesh 탐색
+            if (!NavMesh.SamplePosition(
+                target.position,
+                out NavMeshHit hit,
+                1f,
+                agent.areaMask))
             {
-                if (waypoints[i] != null)
-                {
-                    randomIndex = i;
-                    break;
-                }
+                continue;
             }
+
+            // 다른 층의 NavMesh가 선택되는 것 방지
+            if (Mathf.Abs(hit.position.y - target.position.y) > 1f)
+            {
+                continue;
+            }
+
+            currentIndex = randomIndex;
+            previousIndex = randomIndex;
+
+            agent.speed = patrolSpeed;
+            agent.updateRotation = true;
+            agent.isStopped = false;
+
+            bool result = agent.SetDestination(hit.position);
+
+            SetGhostState(MOVE);
+
+            Debug.Log(
+                "랜덤 순찰 목적지: " + target.name +
+                " / 원본 Y: " + target.position.y +
+                " / NavMesh Y: " + hit.position.y +
+                " / 설정 성공: " + result
+            );
+
+            return;
         }
 
-        currentIndex = randomIndex;
-
-        Transform target = waypoints[currentIndex];
-
-        previousIndex = currentIndex;
-
-        agent.speed = patrolSpeed;
-        agent.isStopped = false;
-
-        bool result = agent.SetDestination(target.position);
-
-        SetGhostState(MOVE);
-
-        Debug.Log(
-            "랜덤 순찰 목적지: " + target.name +
-            " / 설정 성공: " + result
-        );
+        Debug.LogWarning("이동 가능한 웨이포인트를 찾지 못했습니다.");
     }
+
 
     // =================================
     // PLAYER SEARCH
@@ -936,5 +1058,55 @@ public class JMG_GhostPatrol : MonoBehaviour
     public void SetPlayer(Transform newPlayer)
     {
         player = newPlayer;
+    }
+
+    // 지하실 생성기로부터 순찰 지점 전달받기
+    public void SetWaypoints(Transform[] newWaypoints)
+    {
+        waypoints = newWaypoints;
+    }
+
+    public void OnAttackAnimationHit()
+    {
+        if (!isAttacking || hasAppliedAttackDamage)
+            return;
+
+        if (player == null)
+            return;
+
+        KTS.PlayerStatus playerStatus =
+            player.GetComponentInParent<KTS.PlayerStatus>();
+
+        if (playerStatus == null)
+        {
+            Debug.LogWarning("플레이어 PlayerStatus를 찾지 못했습니다.");
+            return;
+        }
+
+        hasAppliedAttackDamage = true;
+
+        playerStatus.TakeDamage(1);
+
+        Debug.Log("귀신 공격 적중 ! 플레이어 체력 1 감소");
+    }
+
+    private void ApplyAttackDamage()
+    {
+        if (player == null)
+            return;
+
+        KTS.PlayerStatus playerStatus =
+            player.GetComponent<KTS.PlayerStatus>();
+
+        if (playerStatus == null)
+        {
+            Debug.LogWarning("PlayerStatus를 찾을 수 없습니다.");
+            return;
+        }
+
+        hasAppliedAttackDamage = true;
+        playerStatus.RPC_TakeDamage(attackDamage);
+
+        Debug.Log("귀신 공격 적중 ! 데미지 : " + attackDamage);
     }
 }

@@ -31,7 +31,7 @@ namespace KTS
             // T키로 메뉴 열기 및 닫기
             if (Keyboard.current.tKey.wasPressedThisFrame)
             {
-                if (CharacterCabinet.IsOpen || GameOptionManager.IsOpen) return;
+                if (CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen) return;
 
                 if (IsOpen)
                     SetOpen(false);

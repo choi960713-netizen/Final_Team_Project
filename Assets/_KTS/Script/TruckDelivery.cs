@@ -8,6 +8,8 @@ namespace KTS
 {
     public class TruckDelivery : NetworkBehaviour
     {
+        [SerializeField] private DeliveryExperience experience = new();
+
         [Header("Truck Components")]
         [SerializeField] private GameObject truckVisual;
         [SerializeField] private BoxCollider cargoZone;
@@ -77,6 +79,32 @@ namespace KTS
         private readonly HashSet<CarryableItem> heldItems = new();
 
         // 네트워크 초기화
+        private readonly DeliveryScoreboard scoreboard = new();
+
+        // 저장용 식별자는 Host에 남기고 이번 배송의 지급액만 전송한다.
+        private void SendReport(DeliveryExperience.Shipment shipment, int money, int count)
+        {
+            var rows = new List<int>();
+            foreach (var player in Runner.ActivePlayers)
+            {
+                if (!Runner.TryGetPlayerObject(player, out var obj) || obj == null ||
+                    !obj.TryGetComponent(out PlayerStatus status) || status.ExperienceId == null) continue;
+                shipment.awards.TryGetValue(status.ExperienceId, out var award);
+                rows.Add(player.PlayerId);
+                rows.Add(award.team);
+                rows.Add(award.personal);
+            }
+            RPC_DeliveryReport(DeliveryCount, money, count, rows.ToArray());
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All, Channel = RpcChannel.Reliable)]
+        private void RPC_DeliveryReport(int number, int money, int count, int[] rows)
+        {
+            scoreboard.Enqueue(number, money, count, rows, Runner.LocalPlayer.PlayerId);
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState) => scoreboard.Clear();
+
         public override void Spawned()
         {
             InitializeVisual();
@@ -182,6 +210,8 @@ namespace KTS
 
                 // 동일한 이삿짐 중복 계산 방지
                 if (!loadedItems.Add(item)) continue;
+                // 첫 실제 적재 이후 꺼내서 다시 운반해도 기여도를 추가하지 않는다.
+                item.Progress.loaded = true;
 
                 CargoCount++;
                 CargoValue += Mathf.Max(0, item.DeliveryPrice);
@@ -224,10 +254,12 @@ namespace KTS
 
             // 중복 배송 방지
             IsDelivering = true;
+            var shipment = experience.Capture(Runner, loadedItems);
 
             // 팀 공용 수익 누적
             TeamMoney = previousMoney + earnedMoney;
             DeliveryCount++;
+            experience.Commit(Runner, shipment);
 
             print($"기존 수익 : {previousMoney:N0}원");
             print($"배송 수익 : {earnedMoney:N0}원");
@@ -254,6 +286,7 @@ namespace KTS
             print($"배송 성공 : {deliveredCount}개 / 수익 : {earnedMoney:N0}원");
             print($"현재 팀 수익 : {TeamMoney:N0}원");
 
+            SendReport(shipment, earnedMoney, deliveredCount);
             return true;
         }
 
@@ -287,6 +320,7 @@ namespace KTS
         // 모든 플레이어에게 UI 및 트럭 상태 표시
         public override void Render()
         {
+            scoreboard.ShowNext(truckStatusText != null ? truckStatusText.font : TMP_Settings.defaultFontAsset);
             UpdateVisual();
 
             // 팀 공용 수익
