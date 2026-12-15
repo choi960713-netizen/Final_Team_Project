@@ -65,7 +65,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af7863e6c04301243867e31da00af825, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_MapNetworkSync
-  mapGenerator: {fileID: 0}
+  mapGenerator: {fileID: 8183512253587928655}
   _PartCount: 0
   _MapVersion: 0
 --- !u!1 &1680655293724851915
@@ -148,6 +148,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CSW_MapGenerator
   bigSizeRoom: {fileID: 7759005980418101429, guid: 285e1c758d6f2cf46825d28245801abc, type: 3}
   startRoom: {fileID: 7759005980418101429, guid: 09204cc61bfa78242a7257daa2aebd44, type: 3}
+  treasureRoom: {fileID: 2452539637621551822, guid: 12eec654890f77c4aad96138bdcf8470, type: 3}
   middleSizeRoom: {fileID: 7743811638069360198, guid: 3b3c9150825942c4099bd4b961f180cf, type: 3}
   smallSizeRoom: {fileID: 1470400628225201655, guid: 2f55d599aedd99c4f9350cb2955bc1f8, type: 3}
   normalHallway: {fileID: 5539090342128560034, guid: 9d54d82a60719f846b75e296f9f579f3, type: 3}
@@ -155,35 +156,40 @@ MonoBehaviour:
   crossHallway4Dir: {fileID: 3604665465071799694, guid: 54c91e2e5f2ab06408d536336d22ec98, type: 3}
   crossHallway3Dir: {fileID: 890699287807361992, guid: ff7496afd29a7f7448ff19957eef3c5c, type: 3}
   difficulties:
-  - bigRoomCount: 1
+  - minTreasureDistance: 3
+    bigRoomCount: 1
     middleRoomCount: 3
     smallRoomCount: 5
     normalHallwayCount: 5
     narrowHallwayCount: 0
     cross4DirCount: 0
     cross3DirCount: 1
-  - bigRoomCount: 1
+  - minTreasureDistance: 6
+    bigRoomCount: 1
     middleRoomCount: 5
     smallRoomCount: 7
     normalHallwayCount: 7
     narrowHallwayCount: 3
     cross4DirCount: 1
     cross3DirCount: 1
-  - bigRoomCount: 1
+  - minTreasureDistance: 8
+    bigRoomCount: 1
     middleRoomCount: 7
     smallRoomCount: 9
     normalHallwayCount: 9
     narrowHallwayCount: 5
     cross4DirCount: 2
     cross3DirCount: 3
-  - bigRoomCount: 2
+  - minTreasureDistance: 10
+    bigRoomCount: 2
     middleRoomCount: 9
     smallRoomCount: 11
     normalHallwayCount: 4
     narrowHallwayCount: 2
     cross4DirCount: 2
     cross3DirCount: 3
-  - bigRoomCount: 3
+  - minTreasureDistance: 12
+    bigRoomCount: 3
     middleRoomCount: 11
     smallRoomCount: 13
     normalHallwayCount: 9
@@ -199,6 +205,12 @@ MonoBehaviour:
   useNetwork: 0
   networkSync: {fileID: 3796923416489517861}
   ghostSpawner: {fileID: 4887578951995540367}
+  fallbackLibrary: {fileID: 11400000, guid: 8a4213682c06b1a4ba90ecd8b57f0855, type: 2}
+  forceFallback: 0
+  randomizeFallbackThemes: 0
+  fallbackTestDifficulty: 1
+  fallbackTargetCounts: 0300000003000000050000000500000005000000
+  fallbackGenerationCallsPerLevel: 30
   logIndividualOverlaps: 0
 --- !u!1 &5116778445990372536
 GameObject:

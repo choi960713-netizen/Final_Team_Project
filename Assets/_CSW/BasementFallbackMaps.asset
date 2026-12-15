@@ -1,0 +1,3603 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d52f11e3cd87a4846b84bc8147a9bc01, type: 3}
+  m_Name: BasementFallbackMaps
+  m_EditorClassIdentifier: Assembly-CSharp::CSW_FallbackMapLibrary
+  maps:
+  - label: Lv1_6f4b9955
+    difficulty: 1
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 28
+      themeId: -1
+    - prefabId: 6
+      offset: {x: 0.0000007599592, y: 0, z: 25.500002}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 7
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 0.0000047840485, y: 0, z: 51.000004}
+      rotation: {x: 0, y: -0.0000001280051, z: 0, w: -1.0000001}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 25.500004, y: 0, z: 25.5}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710695}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 44.80001, y: 0, z: 25.499996}
+      rotation: {x: 0, y: 0.70710665, z: 0, w: -0.707107}
+      openMask: 18
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 3.0000107, y: 0, z: 66.5}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.70710677}
+      openMask: 10
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 41.800007, y: 0, z: 16.199993}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000002965925}
+      openMask: 35
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 47.300007, y: 0, z: 16.399992}
+      rotation: {x: 0, y: 0.00000037932165, z: 0, w: 1.0000002}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 6.0000186, y: 0, z: 82.000015}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.0000002122988}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 2.8000271, y: 0, z: 102.50003}
+      rotation: {x: 0, y: -0.00000025601022, z: 0, w: -1.0000004}
+      openMask: 64
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 6.249999, y: 0, z: -25.5}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 9.449998, y: 0, z: -46}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 4
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -6.250001, y: 0, z: -25.5}
+      rotation: {x: 0, y: -0.00000004371139, z: 0, w: -1}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -9.250005, y: 0, z: -46}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: -0.70710677}
+      openMask: 130
+      themeId: 0
+    - prefabId: 8
+      offset: {x: -29.750008, y: 0, z: -42.99999}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 1
+      themeId: -1
+  - label: Lv1_e88724fd
+    difficulty: 1
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 259
+      themeId: -1
+    - prefabId: 6
+      offset: {x: -6.249999, y: 0, z: 25.500002}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 7
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 19.250004, y: 0, z: 25.5}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710695}
+      openMask: 3
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -6.2499948, y: 0, z: 51.000008}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000001280051}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -3.2499902, y: 0, z: 66.500015}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 2
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 34.750008, y: 0, z: 22.499996}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000002528811}
+      openMask: 8
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 9.25, y: 0, z: 15.5}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071069}
+      openMask: 34
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 25.500002, y: 0, z: -0.00000078976154}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 46.000008, y: 0, z: -3.0000029}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 164
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 42.80001, y: 0, z: 17.500011}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.0000002122988}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 39.600018, y: 0, z: 33.000027}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.7071068}
+      openMask: 5
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 23.550003, y: 0, z: 12.499998}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 32
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 36.40003, y: 0, z: 48.50005}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002965925}
+      openMask: 3
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 33.200043, y: 0, z: 69.00008}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.7071068}
+      openMask: 4
+      themeId: 0
+    - prefabId: 8
+      offset: {x: 66.500015, y: 0, z: -6.0000052}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071071}
+      openMask: 1
+      themeId: -1
+  - label: Lv1_0f91f690
+    difficulty: 1
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 2820
+      themeId: -1
+    - prefabId: 6
+      offset: {x: 0.0000011146404, y: 0, z: 25.5}
+      rotation: {x: 0, y: 0.00000004371139, z: 0, w: 1}
+      openMask: 7
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -25.5, y: 0, z: 25.500008}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: 0.7071067}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 25.500004, y: 0, z: 25.499992}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: 0.7071067}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 41.000008, y: 0, z: 28.699986}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000001}
+      openMask: 1
+      themeId: 6
+    - prefabId: 1
+      offset: {x: -46, y: 0, z: 22.300018}
+      rotation: {x: 0, y: -0.0000002528811, z: 0, w: -1.0000001}
+      openMask: 100
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 25.500002, y: 0, z: -0.00000078976154}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 46.000004, y: 0, z: -3.0000043}
+      rotation: {x: 0, y: -0.0000001685874, z: 0, w: -1.0000001}
+      openMask: 2
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -42.80001, y: 0, z: 1.800004}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000029659253}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -39.60002, y: 0, z: -18.70001}
+      rotation: {x: 0, y: 0.00000034030396, z: 0, w: 1.0000004}
+      openMask: 16
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -19.300001, y: 0, z: 0.0000023126604}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: 0.70710677}
+      openMask: 16
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -15.5, y: 0, z: 9.250002}
+      rotation: {x: 0, y: 0.0000000842937, z: 0, w: 1.0000001}
+      openMask: 10
+      themeId: 5
+    - prefabId: 2
+      offset: {x: -24.800003, y: 0, z: 12.250002}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 32
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -42.99999, y: 0, z: 42.80003}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000029659253}
+      openMask: 3
+      themeId: 1
+    - prefabId: 8
+      offset: {x: -42.999973, y: 0, z: 68.30006}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000034030393}
+      openMask: 1
+      themeId: -1
+  - label: Lv2_08fbbf6a
+    difficulty: 2
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 1092
+      themeId: -1
+    - prefabId: 5
+      offset: {x: 25.500004, y: 0, z: -6.2500033}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000000842937}
+      openMask: 15
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 25.5, y: 0, z: -31.750027}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000012800511}
+      openMask: 3
+      themeId: 5
+    - prefabId: 3
+      offset: {x: 25.50001, y: 0, z: 19.250002}
+      rotation: {x: 0, y: -0.0000001280051, z: 0, w: -1.0000001}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 51.00001, y: 0, z: -6.2500134}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 28.50002, y: 0, z: 39.750008}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000017171651}
+      openMask: 40
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 28.699991, y: 0, z: -52.250053}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: 0.70710695}
+      openMask: 169
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 71.50002, y: 0, z: -9.250028}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.0000002528811}
+      openMask: 8
+      themeId: 1
+    - prefabId: 6
+      offset: {x: 49.200024, y: 0, z: -55.250072}
+      rotation: {x: 0, y: 1.0000006, z: 0, w: -0.0000002528811}
+      openMask: 7
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 49.20004, y: 0, z: -29.750042}
+      rotation: {x: 0, y: -0.00000029659253, z: 0, w: -1.0000006}
+      openMask: 3
+      themeId: 0
+    - prefabId: 4
+      offset: {x: 74.70007, y: 0, z: -55.25007}
+      rotation: {x: 0, y: 0.70710707, z: 0, w: -0.70710754}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 95.2001, y: 0, z: -58.250084}
+      rotation: {x: 0, y: -0.7071077, z: 0, w: -0.7071071}
+      openMask: 132
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 52.20005, y: 0, z: -14.250036}
+      rotation: {x: 0, y: 0.707107, z: 0, w: -0.7071075}
+      openMask: 2
+      themeId: 6
+    - prefabId: 3
+      offset: {x: 8.199977, y: 0, z: -49.25005}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: -0.7071073}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -12.300053, y: 0, z: -46.250046}
+      rotation: {x: 0, y: 1.0000006, z: 0, w: -0.0000003371748}
+      openMask: 2
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 0.0000011146404, y: 0, z: 25.5}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 3.0000026, y: 0, z: 41}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 2
+      themeId: 1
+    - prefabId: 4
+      offset: {x: -25.500006, y: 0, z: -6.2499967}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: 0.7071068}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -41.000015, y: 0, z: -9.449991}
+      rotation: {x: 0, y: -0.0000001685874, z: 0, w: -1.0000004}
+      openMask: 6
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 25.699974, y: 0, z: -72.750084}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.00000021229881}
+      openMask: 3
+      themeId: 2
+    - prefabId: 2
+      offset: {x: 25.699965, y: 0, z: -92.05012}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.00000025601022}
+      openMask: 32
+      themeId: 5
+    - prefabId: 3
+      offset: {x: -56.500027, y: 0, z: -6.4499736}
+      rotation: {x: 0, y: 0.70710725, z: 0, w: 0.7071069}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -72.00004, y: 0, z: -3.449955}
+      rotation: {x: 0, y: -0.0000003371748, z: 0, w: -1.0000005}
+      openMask: 8
+      themeId: 5
+    - prefabId: 2
+      offset: {x: 18.000011, y: 0, z: 45.750015}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000002528811}
+      openMask: 2
+      themeId: 6
+    - prefabId: 8
+      offset: {x: 98.40007, y: 0, z: -78.75011}
+      rotation: {x: 0, y: 0.00000046517994, z: 0, w: 1.000001}
+      openMask: 1
+      themeId: -1
+  - label: Lv2_e20b12c5
+    difficulty: 2
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 601
+      themeId: -1
+    - prefabId: 6
+      offset: {x: 6.250005, y: 0, z: 25.500002}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: 0.70710677}
+      openMask: 7
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -19.250006, y: 0, z: 25.500004}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: 6.250011, y: 0, z: 51.00002}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000012800511}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -34.75001, y: 0, z: 28.500004}
+      rotation: {x: 0, y: -0.0000002528811, z: 0, w: -1.0000004}
+      openMask: 8
+      themeId: 2
+    - prefabId: 2
+      offset: {x: 3.0500083, y: 0, z: 66.50004}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: -0.7071072}
+      openMask: 9
+      themeId: 3
+    - prefabId: 5
+      offset: {x: 25.500004, y: 0, z: -6.2500033}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000000842937}
+      openMask: 15
+      themeId: 0
+    - prefabId: 4
+      offset: {x: 25.5, y: 0, z: -31.750027}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000012800511}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 51.00001, y: 0, z: -6.2500067}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 3
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 25.50001, y: 0, z: 19.250008}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000001280051}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 71.50002, y: 0, z: -3.0500128}
+      rotation: {x: 0, y: -0.7071071, z: 0, w: -0.70710677}
+      openMask: 64
+      themeId: 4
+    - prefabId: 1
+      offset: {x: 28.700005, y: 0, z: -52.250046}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: -0.7071072}
+      openMask: 14
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 22.300013, y: 0, z: 39.75002}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 1
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 25.7, y: 0, z: -72.75005}
+      rotation: {x: 0, y: 0.00000021229881, z: 0, w: 1.0000005}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 28.899992, y: 0, z: -93.25005}
+      rotation: {x: 0, y: -0.00000025601025, z: 0, w: -1.0000006}
+      openMask: 16
+      themeId: 4
+    - prefabId: 3
+      offset: {x: -25.500004, y: 0, z: 6.250002}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071069}
+      openMask: 3
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -41.000008, y: 0, z: 3.050004}
+      rotation: {x: 0, y: 0.0000001685874, z: 0, w: 1.0000001}
+      openMask: 4
+      themeId: 5
+    - prefabId: 2
+      offset: {x: 34.70001, y: 0, z: -41.75004}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.707107}
+      openMask: 8
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -6.250001, y: 0, z: -25.5}
+      rotation: {x: 0, y: -0.00000004371139, z: 0, w: -1}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -6.250003, y: 0, z: -44.8}
+      rotation: {x: 0, y: -1, z: 0, w: 0.00000008742278}
+      openMask: 32
+      themeId: 5
+    - prefabId: 3
+      offset: {x: 6.050015, y: 0, z: 82.00007}
+      rotation: {x: 0, y: -1.0000005, z: 0, w: 0.00000021229881}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 9.050036, y: 0, z: 102.5001}
+      rotation: {x: 0, y: 0.70710737, z: 0, w: 0.707107}
+      openMask: 136
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 6.249999, y: 0, z: -25.5}
+      rotation: {x: 0, y: -0.00000004371139, z: 0, w: -1}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 9.449998, y: 0, z: -41}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071069}
+      openMask: 4
+      themeId: 5
+    - prefabId: 8
+      offset: {x: -11.449985, y: 0, z: 105.50014}
+      rotation: {x: 0, y: -0.7071075, z: 0, w: -0.707107}
+      openMask: 1
+      themeId: -1
+  - label: Lv2_0a44e81b
+    difficulty: 2
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 641
+      themeId: -1
+    - prefabId: 5
+      offset: {x: 6.250005, y: 0, z: 25.500002}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: 0.70710677}
+      openMask: 15
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -19.250004, y: 0, z: 25.500011}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.70710677}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: 31.750015, y: 0, z: 25.499992}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: 6.250011, y: 0, z: 51.00002}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000012800511}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -34.750015, y: 0, z: 28.500023}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000002528811}
+      openMask: 10
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 51.050026, y: 0, z: 25.49998}
+      rotation: {x: 0, y: 0.7071071, z: 0, w: 0.70710677}
+      openMask: 48
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 9.250024, y: 0, z: 71.50004}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.70710695}
+      openMask: 8
+      themeId: 0
+    - prefabId: 6
+      offset: {x: -25.5, y: 0, z: 6.2500033}
+      rotation: {x: 0, y: 0.0000000842937, z: 0, w: 1.0000001}
+      openMask: 7
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -51.000004, y: 0, z: 6.2500067}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -25.500006, y: 0, z: -19.249996}
+      rotation: {x: 0, y: -0.0000001280051, z: 0, w: -1.0000001}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -66.50001, y: 0, z: 9.250011}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.0000002528811}
+      openMask: 34
+      themeId: 6
+    - prefabId: 1
+      offset: {x: -22.300013, y: 0, z: -39.75}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.70710677}
+      openMask: 9
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -50.25003, y: 0, z: 31.500048}
+      rotation: {x: 0, y: 0.7071073, z: 0, w: 0.7071068}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -65.75005, y: 0, z: 28.300062}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.0000004214685}
+      openMask: 1
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -25.300024, y: 0, z: -60.25}
+      rotation: {x: 0, y: 0.0000002122988, z: 0, w: 1.0000002}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -25.300034, y: 0, z: -79.55}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.0000002560102}
+      openMask: 32
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -69.700005, y: 0, z: 18.550024}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: 0.70710677}
+      openMask: 4
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 70.35004, y: 0, z: 25.499973}
+      rotation: {x: 0, y: 0.7071067, z: 0, w: -0.7071072}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 90.85006, y: 0, z: 28.69997}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000004214685}
+      openMask: 68
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 87.65008, y: 0, z: 49.199986}
+      rotation: {x: 0, y: 0.00000046517997, z: 0, w: 1.0000005}
+      openMask: 3
+      themeId: 4
+    - prefabId: 1
+      offset: {x: 90.65009, y: 0, z: 69.7}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.70710754}
+      openMask: 130
+      themeId: 1
+    - prefabId: 3
+      offset: {x: 25.500004, y: 0, z: 6.249996}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 46.000008, y: 0, z: 9.449989}
+      rotation: {x: 0, y: 0.0000001685874, z: 0, w: 1.0000001}
+      openMask: 1
+      themeId: 4
+    - prefabId: 8
+      offset: {x: 111.150116, y: 0, z: 66.7}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.70710766}
+      openMask: 1
+      themeId: -1
+  - label: Lv3_961f1810
+    difficulty: 3
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 1536
+      themeId: -1
+    - prefabId: 6
+      offset: {x: -25.500008, y: 0, z: 6.2500033}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000000842937}
+      openMask: 7
+      themeId: 1
+    - prefabId: 4
+      offset: {x: -51.000023, y: 0, z: 6.2500024}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.70710707}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -25.500002, y: 0, z: 31.75001}
+      rotation: {x: 0, y: -0.0000001280051, z: 0, w: -1.0000001}
+      openMask: 3
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -70.30003, y: 0, z: 6.2500067}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.7071068}
+      openMask: 60
+      themeId: 6
+    - prefabId: 2
+      offset: {x: -22.499996, y: 0, z: 47.250008}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.70710677}
+      openMask: 24
+      themeId: 2
+    - prefabId: 6
+      offset: {x: -25.5, y: 0, z: -6.2499986}
+      rotation: {x: 0, y: 0.0000000842937, z: 0, w: 1.0000001}
+      openMask: 7
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -51.000008, y: 0, z: -6.2499876}
+      rotation: {x: 0, y: 0.70710707, z: 0, w: 0.7071068}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -25.500006, y: 0, z: -31.750004}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000001280051}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -71.50003, y: 0, z: -9.44998}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002528811}
+      openMask: 1
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -28.500011, y: 0, z: -47.250008}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 40
+      themeId: 4
+    - prefabId: 5
+      offset: {x: -3.1999884, y: 0, z: 47.249992}
+      rotation: {x: 0, y: -0.70710707, z: 0, w: -0.7071067}
+      openMask: 15
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -6.2000036, y: 0, z: 26.74999}
+      rotation: {x: 0, y: 0.00000029659253, z: 0, w: 1.0000004}
+      openMask: 32
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -3.19997, y: 0, z: 72.75}
+      rotation: {x: 0, y: -0.0000002965925, z: 0, w: -1.0000002}
+      openMask: 3
+      themeId: 4
+    - prefabId: 4
+      offset: {x: 22.300026, y: 0, z: 47.24997}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.7071067}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -3.1999578, y: 0, z: 92.05}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.0000003403039}
+      openMask: 16
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 37.800037, y: 0, z: 50.449955}
+      rotation: {x: 0, y: -0.0000004214685, z: 0, w: -1.0000004}
+      openMask: 3
+      themeId: 6
+    - prefabId: 5
+      offset: {x: -89.60004, y: 0, z: 6.250023}
+      rotation: {x: 0, y: 0.0000003371748, z: 0, w: 1.0000004}
+      openMask: 15
+      themeId: 4
+    - prefabId: 4
+      offset: {x: -115.10005, y: 0, z: 6.2500525}
+      rotation: {x: 0, y: 0.7071074, z: 0, w: 0.7071068}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -89.60002, y: 0, z: 31.750023}
+      rotation: {x: 0, y: 0.0000003808862, z: 0, w: 1.0000004}
+      openMask: 3
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -89.60005, y: 0, z: -19.249977}
+      rotation: {x: 0, y: -0.0000003808862, z: 0, w: -1.0000004}
+      openMask: 3
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -135.60007, y: 0, z: 3.0500815}
+      rotation: {x: 0, y: -0.0000005057622, z: 0, w: -1.0000006}
+      openMask: 4
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -92.60007, y: 0, z: -34.749973}
+      rotation: {x: 0, y: -0.70710737, z: 0, w: -0.70710677}
+      openMask: 6
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -92.8, y: 0, z: 52.250034}
+      rotation: {x: 0, y: 0.70710737, z: 0, w: 0.70710677}
+      openMask: 4
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -9.200001, y: 0, z: -47.250008}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071071}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 11.300015, y: 0, z: -50.250008}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071073}
+      openMask: 34
+      themeId: 3
+    - prefabId: 6
+      offset: {x: 8.300018, y: 0, z: -70.75003}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.7071074}
+      openMask: 7
+      themeId: 1
+    - prefabId: 3
+      offset: {x: 8.300013, y: 0, z: -96.250046}
+      rotation: {x: 0, y: 0.00000042303307, z: 0, w: 1.0000006}
+      openMask: 3
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 33.800045, y: 0, z: -70.75002}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071075}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 54.30007, y: 0, z: -67.55003}
+      rotation: {x: 0, y: -0.7071076, z: 0, w: -0.7071068}
+      openMask: 64
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 5.299979, y: 0, z: -116.750046}
+      rotation: {x: 0, y: 0.7071076, z: 0, w: 0.70710695}
+      openMask: 2
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -70.10004, y: 0, z: 0.7500074}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.7071073}
+      openMask: 12
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 28.500036, y: 0, z: 53.44996}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.7071074}
+      openMask: 32
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -89.400085, y: 0, z: -50.24998}
+      rotation: {x: 0, y: 0.0000004651799, z: 0, w: 1.0000005}
+      openMask: 3
+      themeId: 4
+    - prefabId: 3
+      offset: {x: -89.400116, y: 0, z: -75.75001}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.00000050889133}
+      openMask: 3
+      themeId: 1
+    - prefabId: 8
+      offset: {x: -89.40015, y: 0, z: -101.25003}
+      rotation: {x: 0, y: -0.0000005526027, z: 0, w: -1.0000005}
+      openMask: 1
+      themeId: -1
+  - label: Lv3_677716c8
+    difficulty: 3
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 2072
+      themeId: -1
+    - prefabId: 6
+      offset: {x: -25.500006, y: 0, z: 0.0000021196872}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000000842937}
+      openMask: 7
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -51.000015, y: 0, z: 0.000011868769}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.70710677}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -25.5, y: 0, z: 25.500013}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000001280051}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -66.50002, y: 0, z: -3.1999788}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000002}
+      openMask: 37
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -28.699995, y: 0, z: 46.00002}
+      rotation: {x: 0, y: 0.00000017171651, z: 0, w: 1.0000002}
+      openMask: 72
+      themeId: 1
+    - prefabId: 5
+      offset: {x: -8.199997, y: 0, z: 43.000008}
+      rotation: {x: 0, y: -0.0000002528811, z: 0, w: -1.0000004}
+      openMask: 15
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -8.199985, y: 0, z: 68.500015}
+      rotation: {x: 0, y: -0.00000029659253, z: 0, w: -1.0000005}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 17.300014, y: 0, z: 43}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071073}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -11.200017, y: 0, z: 22.500006}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.7071069}
+      openMask: 2
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 37.800022, y: 0, z: 39.999992}
+      rotation: {x: 0, y: 0.0000004214685, z: 0, w: 1.0000005}
+      openMask: 2
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -5.199965, y: 0, z: 89.00004}
+      rotation: {x: 0, y: -1.0000007, z: 0, w: 0.000000340304}
+      openMask: 32
+      themeId: 4
+    - prefabId: 5
+      offset: {x: 6.249995, y: 0, z: -25.500002}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: -0.70710677}
+      openMask: 15
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -19.250008, y: 0, z: -25.499996}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710695}
+      openMask: 3
+      themeId: 1
+    - prefabId: 3
+      offset: {x: 31.749998, y: 0, z: -25.500008}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710695}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 6.249987, y: 0, z: -51.000004}
+      rotation: {x: 0, y: 0.0000001280051, z: 0, w: 1.0000001}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 9.449984, y: 0, z: -66.50001}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 9
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 52.250004, y: 0, z: -28.500015}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000002528811}
+      openMask: 8
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -34.750008, y: 0, z: -22.499992}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000001}
+      openMask: 8
+      themeId: 4
+    - prefabId: 6
+      offset: {x: -66.50004, y: 0, z: -22.499987}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.70710677}
+      openMask: 7
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -92.00006, y: 0, z: -22.499973}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071073}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -66.50006, y: 0, z: -47.999992}
+      rotation: {x: 0, y: 0.00000033873937, z: 0, w: 1.0000004}
+      openMask: 3
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -69.50008, y: 0, z: -68.49999}
+      rotation: {x: 0, y: -0.00000038245082, z: 0, w: -1.0000005}
+      openMask: 96
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -112.50008, y: 0, z: -19.499968}
+      rotation: {x: 0, y: 0.00000046361538, z: 0, w: 1.0000005}
+      openMask: 8
+      themeId: 1
+    - prefabId: 4
+      offset: {x: -82.00004, y: 0, z: -6.3999615}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.7071068}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -97.50006, y: 0, z: -3.3999357}
+      rotation: {x: 0, y: -1.0000006, z: 0, w: 0.0000004214685}
+      openMask: 2
+      themeId: 1
+    - prefabId: 6
+      offset: {x: 6.4499683, y: 0, z: -82.000015}
+      rotation: {x: 0, y: -0.7071071, z: 0, w: -0.7071068}
+      openMask: 7
+      themeId: 1
+    - prefabId: 4
+      offset: {x: -19.05005, y: 0, z: -81.999985}
+      rotation: {x: 0, y: 0.70710725, z: 0, w: 0.7071068}
+      openMask: 3
+      themeId: 5
+    - prefabId: 3
+      offset: {x: 6.4499493, y: 0, z: -107.50004}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.00000025444567}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -34.55006, y: 0, z: -78.99997}
+      rotation: {x: 0, y: -0.00000037932165, z: 0, w: -1.0000005}
+      openMask: 8
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 9.649946, y: 0, z: -123.00005}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.7071073}
+      openMask: 6
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -9.25, y: 0, z: -15.5}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 8
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -66.30009, y: 0, z: -88.99999}
+      rotation: {x: 0, y: 0.00000042616236, z: 0, w: 1.0000007}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -66.3001, y: 0, z: -108.3}
+      rotation: {x: 0, y: -0.00000046987384, z: 0, w: -1.0000008}
+      openMask: 16
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 6.649936, y: 0, z: -138.50008}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.00000033873937}
+      openMask: 3
+      themeId: 4
+    - prefabId: 8
+      offset: {x: 6.649918, y: 0, z: -164.0001}
+      rotation: {x: 0, y: -0.00000038245076, z: 0, w: -1.0000005}
+      openMask: 1
+      themeId: -1
+  - label: Lv3_4cbf007a
+    difficulty: 3
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 520
+      themeId: -1
+    - prefabId: 5
+      offset: {x: -6.250005, y: 0, z: -25.500002}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: -0.70710677}
+      openMask: 15
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -31.750015, y: 0, z: -25.5}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 3
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 19.250004, y: 0, z: -25.500004}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 3
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -6.250013, y: 0, z: -51.000008}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000001280051}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -3.0500157, y: 0, z: -71.500015}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 150
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -47.250023, y: 0, z: -22.5}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000004}
+      openMask: 8
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 34.75001, y: 0, z: -28.500004}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000004}
+      openMask: 22
+      themeId: 0
+    - prefabId: 6
+      offset: {x: -25.500004, y: 0, z: 6.250002}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071069}
+      openMask: 7
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -25.500002, y: 0, z: 31.75002}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000012800511}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -28.500006, y: 0, z: -14.249999}
+      rotation: {x: 0, y: 0.00000012800511, z: 0, w: 1.0000002}
+      openMask: 32
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -22.500002, y: 0, z: 52.250042}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: -0.7071072}
+      openMask: 34
+      themeId: 4
+    - prefabId: 5
+      offset: {x: -6.050016, y: 0, z: -92.00002}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071071}
+      openMask: 15
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -31.550032, y: 0, z: -92.00001}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.70710677}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 19.449999, y: 0, z: -92.00004}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.70710677}
+      openMask: 3
+      themeId: 1
+    - prefabId: 4
+      offset: {x: -6.0500193, y: 0, z: -117.50006}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.0000002544457}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 34.95001, y: 0, z: -88.80006}
+      rotation: {x: 0, y: -0.00000037932165, z: 0, w: -1.0000004}
+      openMask: 1
+      themeId: 6
+    - prefabId: 1
+      offset: {x: -9.050029, y: 0, z: -138.00009}
+      rotation: {x: 0, y: -0.00000029815718, z: 0, w: -1.0000007}
+      openMask: 40
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -52.05004, y: 0, z: -88.99998}
+      rotation: {x: 0, y: 0.7071073, z: 0, w: 0.70710677}
+      openMask: 32
+      themeId: 0
+    - prefabId: 6
+      offset: {x: 50.25004, y: 0, z: -25.300014}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.0000003371748}
+      openMask: 7
+      themeId: 2
+    - prefabId: 4
+      offset: {x: 75.75008, y: 0, z: -25.300016}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: -0.70710754}
+      openMask: 3
+      themeId: 5
+    - prefabId: 3
+      offset: {x: 50.250057, y: 0, z: 0.2000103}
+      rotation: {x: 0, y: -0.0000003808862, z: 0, w: -1.0000005}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 53.250072, y: 0, z: 15.700014}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071075}
+      openMask: 2
+      themeId: 5
+    - prefabId: 2
+      offset: {x: 95.05011, y: 0, z: -25.300026}
+      rotation: {x: 0, y: -0.70710766, z: 0, w: -0.70710695}
+      openMask: 32
+      themeId: 6
+    - prefabId: 2
+      offset: {x: 34.75002, y: 0, z: -15.400004}
+      rotation: {x: 0, y: 0.0000002965925, z: 0, w: 1.0000004}
+      openMask: 32
+      themeId: 4
+    - prefabId: 6
+      offset: {x: -23.550037, y: 0, z: -74.70001}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002528811}
+      openMask: 7
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -49.050068, y: 0, z: -74.69999}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.7071068}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -23.550024, y: 0, z: -49.199974}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000002965925}
+      openMask: 3
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -26.750015, y: 0, z: -33.699947}
+      rotation: {x: 0, y: 0.7071073, z: 0, w: 0.7071068}
+      openMask: 4
+      themeId: 6
+    - prefabId: 1
+      offset: {x: -69.55009, y: 0, z: -77.89998}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071074}
+      openMask: 64
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -43.000023, y: 0, z: 55.25006}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.70710695}
+      openMask: 3
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -63.50003, y: 0, z: 58.250084}
+      rotation: {x: 0, y: 0.0000003371748, z: 0, w: 1.0000006}
+      openMask: 8
+      themeId: 1
+    - prefabId: 3
+      offset: {x: 17.449993, y: 0, z: -74.50003}
+      rotation: {x: 0, y: 0.7071071, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 36.750004, y: 0, z: -74.500046}
+      rotation: {x: 0, y: 0.7071067, z: 0, w: -0.7071072}
+      openMask: 16
+      themeId: 1
+    - prefabId: 3
+      offset: {x: 11.449989, y: 0, z: -141.00008}
+      rotation: {x: 0, y: -0.70710707, z: 0, w: 0.7071076}
+      openMask: 3
+      themeId: 2
+    - prefabId: 8
+      offset: {x: 36.950027, y: 0, z: -141.00006}
+      rotation: {x: 0, y: 0.707107, z: 0, w: -0.70710766}
+      openMask: 1
+      themeId: -1
+  - label: Lv3_935dee1b
+    difficulty: 3
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 18
+      themeId: -1
+    - prefabId: 5
+      offset: {x: 6.249999, y: 0, z: -25.5}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      openMask: 15
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 31.750008, y: 0, z: -25.500008}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -19.250008, y: 0, z: -25.499992}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.70710677}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: 6.2499976, y: 0, z: -51.000008}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.000000087422784}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 47.25002, y: 0, z: -22.30001}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002528811}
+      openMask: 4
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -39.750015, y: 0, z: -28.699982}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000004}
+      openMask: 5
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 6.249995, y: 0, z: -70.30002}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000013113419}
+      openMask: 32
+      themeId: 6
+    - prefabId: 5
+      offset: {x: -6.249999, y: 0, z: 25.5}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      openMask: 15
+      themeId: 1
+    - prefabId: 4
+      offset: {x: -31.750008, y: 0, z: 25.5}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 3
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 19.250004, y: 0, z: 25.499992}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: 0.7071067}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -6.2499957, y: 0, z: 51}
+      rotation: {x: 0, y: -0.00000008742278, z: 0, w: -1}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 38.55001, y: 0, z: 25.499985}
+      rotation: {x: 0, y: 0.70710665, z: 0, w: -0.707107}
+      openMask: 28
+      themeId: 6
+    - prefabId: 2
+      offset: {x: -47.250015, y: 0, z: 22.3}
+      rotation: {x: 0, y: -0.0000002528811, z: 0, w: -1.0000004}
+      openMask: 4
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -9.449992, y: 0, z: 71.5}
+      rotation: {x: 0, y: 0.7071067, z: 0, w: -0.70710695}
+      openMask: 9
+      themeId: 2
+    - prefabId: 6
+      offset: {x: -6.44998, y: 0, z: 92.00001}
+      rotation: {x: 0, y: -0.70710707, z: 0, w: -0.70710677}
+      openMask: 7
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -31.94999, y: 0, z: 92.00003}
+      rotation: {x: 0, y: 0.7071071, z: 0, w: 0.7071067}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -6.4499626, y: 0, z: 117.50003}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000025444567}
+      openMask: 3
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -3.449945, y: 0, z: 138.00005}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: 0.70710677}
+      openMask: 73
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -47.449997, y: 0, z: 88.80004}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000037932165}
+      openMask: 1
+      themeId: 6
+    - prefabId: 4
+      offset: {x: 35.350014, y: 0, z: 41}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000029659253}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 32.15002, y: 0, z: 61.50002}
+      rotation: {x: 0, y: 0.00000034030398, z: 0, w: 1.0000005}
+      openMask: 64
+      themeId: 3
+    - prefabId: 6
+      offset: {x: -60.250015, y: 0, z: -31.89997}
+      rotation: {x: 0, y: -0.0000003371748, z: 0, w: -1.0000005}
+      openMask: 7
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -85.75003, y: 0, z: -31.899963}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071075}
+      openMask: 3
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -60.250034, y: 0, z: -57.399994}
+      rotation: {x: 0, y: -1.0000005, z: 0, w: 0.0000003808862}
+      openMask: 3
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -106.25006, y: 0, z: -28.899952}
+      rotation: {x: 0, y: 1.0000006, z: 0, w: -0.0000005057622}
+      openMask: 2
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -57.050056, y: 0, z: -77.90003}
+      rotation: {x: 0, y: -0.7071075, z: 0, w: -0.7071069}
+      openMask: 1
+      themeId: 1
+    - prefabId: 6
+      offset: {x: -6.649939, y: 0, z: 158.50008}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071073}
+      openMask: 7
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 18.850082, y: 0, z: 158.50006}
+      rotation: {x: 0, y: 0.70710737, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -6.649931, y: 0, z: 184.00012}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.0000003808862}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -9.849926, y: 0, z: 199.50015}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071075}
+      openMask: 17
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 34.350098, y: 0, z: 155.50003}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.0000005057622}
+      openMask: 8
+      themeId: 4
+    - prefabId: 3
+      offset: {x: -23.949963, y: 0, z: 134.80005}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071073}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -44.449978, y: 0, z: 131.60005}
+      rotation: {x: 0, y: -0.00000046361538, z: 0, w: -1.0000005}
+      openMask: 4
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 41.550014, y: 0, z: 34.799984}
+      rotation: {x: 0, y: -0.0000002965925, z: 0, w: -1.0000001}
+      openMask: 32
+      themeId: 1
+    - prefabId: 8
+      offset: {x: -29.149948, y: 0, z: 199.50018}
+      rotation: {x: 0, y: -0.70710754, z: 0, w: -0.7071068}
+      openMask: 1
+      themeId: -1
+  - label: Lv3_20c58241
+    difficulty: 3
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 2066
+      themeId: -1
+    - prefabId: 6
+      offset: {x: 6.249999, y: 0, z: -25.500002}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 7
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 31.750002, y: 0, z: -25.500004}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710695}
+      openMask: 3
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 6.2499967, y: 0, z: -51.000008}
+      rotation: {x: 0, y: -0.00000012800511, z: 0, w: -1.0000002}
+      openMask: 3
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 52.250004, y: 0, z: -28.50001}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000001}
+      openMask: 66
+      themeId: 2
+    - prefabId: 2
+      offset: {x: 3.2499895, y: 0, z: -66.50001}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.70710695}
+      openMask: 2
+      themeId: 4
+    - prefabId: 6
+      offset: {x: 55.449986, y: 0, z: -49.00002}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.70710677}
+      openMask: 7
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 55.449963, y: 0, z: -74.50003}
+      rotation: {x: 0, y: 0.00000033873937, z: 0, w: 1.0000004}
+      openMask: 3
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 29.94997, y: 0, z: -48.99999}
+      rotation: {x: 0, y: 0.70710725, z: 0, w: 0.7071067}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 52.449955, y: 0, z: -95.00004}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.70710737}
+      openMask: 136
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 14.4499655, y: 0, z: -45.99997}
+      rotation: {x: 0, y: -0.00000046361538, z: 0, w: -1.0000004}
+      openMask: 8
+      themeId: 0
+    - prefabId: 6
+      offset: {x: -6.249999, y: 0, z: 25.5}
+      rotation: {x: 0, y: 0.00000004371139, z: 0, w: 1}
+      openMask: 7
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -31.750008, y: 0, z: 25.5}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: 19.25001, y: 0, z: 25.499992}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 5
+    - prefabId: 1
+      offset: {x: 39.750015, y: 0, z: 28.699984}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000004}
+      openMask: 1
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -52.250015, y: 0, z: 28.50001}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: 0.7071068}
+      openMask: 105
+      themeId: 3
+    - prefabId: 5
+      offset: {x: -72.750046, y: 0, z: 25.300026}
+      rotation: {x: 0, y: -1.0000005, z: 0, w: 0.0000003371748}
+      openMask: 15
+      themeId: 3
+    - prefabId: 4
+      offset: {x: -72.75006, y: 0, z: -0.20000076}
+      rotation: {x: 0, y: 0.00000038088626, z: 0, w: 1.0000006}
+      openMask: 3
+      themeId: 4
+    - prefabId: 3
+      offset: {x: -72.75003, y: 0, z: 50.80005}
+      rotation: {x: 0, y: 0.0000003808862, z: 0, w: 1.0000005}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -98.250084, y: 0, z: 25.300032}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.7071075}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -117.55011, y: 0, z: 25.300028}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.70710754}
+      openMask: 32
+      themeId: 6
+    - prefabId: 1
+      offset: {x: -75.95001, y: 0, z: 71.300064}
+      rotation: {x: 0, y: 0.7071075, z: 0, w: 0.7071069}
+      openMask: 20
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -69.550064, y: 0, z: -15.7000065}
+      rotation: {x: 0, y: 0.707107, z: 0, w: -0.70710766}
+      openMask: 4
+      themeId: 5
+    - prefabId: 5
+      offset: {x: -55.44998, y: 0, z: 74.50002}
+      rotation: {x: 0, y: 0.7071076, z: 0, w: 0.7071069}
+      openMask: 15
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -29.94995, y: 0, z: 74.49999}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.70710766}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -55.450027, y: 0, z: 49.000008}
+      rotation: {x: 0, y: -0.0000005494736, z: 0, w: -1.0000007}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -55.44994, y: 0, z: 100.000084}
+      rotation: {x: 0, y: 1.0000008, z: 0, w: -0.00000054947367}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -9.449921, y: 0, z: 71.49999}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071078}
+      openMask: 160
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -52.449905, y: 0, z: 120.50016}
+      rotation: {x: 0, y: -1.0000011, z: 0, w: 0.00000059318523}
+      openMask: 96
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 72.949974, y: 0, z: -98.00006}
+      rotation: {x: 0, y: -0.7071075, z: 0, w: -0.7071068}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 92.25, y: 0, z: -98.0001}
+      rotation: {x: 0, y: -0.70710754, z: 0, w: -0.70710677}
+      openMask: 32
+      themeId: 5
+    - prefabId: 3
+      offset: {x: -55.649895, y: 0, z: 141.00026}
+      rotation: {x: 0, y: 1.0000012, z: 0, w: -0.00000063689674}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -52.64986, y: 0, z: 156.50032}
+      rotation: {x: 0, y: -0.70710814, z: 0, w: -0.7071072}
+      openMask: 8
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -55.25003, y: 0, z: 14.199998}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002965925}
+      openMask: 32
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -15.500001, y: 0, z: 3.000002}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000000842937}
+      openMask: 2
+      themeId: 1
+    - prefabId: 8
+      offset: {x: 11.050112, y: 0, z: 68.49999}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071079}
+      openMask: 1
+      themeId: -1
+  - label: Lv4_769d72d8
+    difficulty: 4
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 1097
+      themeId: -1
+    - prefabId: 6
+      offset: {x: 6.250001, y: 0, z: 25.500002}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 7
+      themeId: 2
+    - prefabId: 4
+      offset: {x: 6.2500033, y: 0, z: 51.000008}
+      rotation: {x: 0, y: -0.00000012800511, z: 0, w: -1.0000002}
+      openMask: 3
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 31.750006, y: 0, z: 25.499996}
+      rotation: {x: 0, y: -0.70710695, z: 0, w: -0.7071067}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 3.0500007, y: 0, z: 66.50001}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: -0.7071072}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 52.250015, y: 0, z: 28.699986}
+      rotation: {x: 0, y: -0.70710707, z: 0, w: -0.7071067}
+      openMask: 80
+      themeId: 2
+    - prefabId: 5
+      offset: {x: 72.750015, y: 0, z: 31.899971}
+      rotation: {x: 0, y: 0.0000003371748, z: 0, w: 1.0000004}
+      openMask: 15
+      themeId: 4
+    - prefabId: 4
+      offset: {x: 72.75003, y: 0, z: 57.399998}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.00000038088626}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 98.25002, y: 0, z: 31.899961}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.70710737}
+      openMask: 3
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 72.75, y: 0, z: 6.399971}
+      rotation: {x: 0, y: -0.0000003808862, z: 0, w: -1.0000004}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 113.75003, y: 0, z: 35.09996}
+      rotation: {x: 0, y: -0.0000005057622, z: 0, w: -1.0000005}
+      openMask: 13
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 72.750046, y: 0, z: 76.70004}
+      rotation: {x: 0, y: -1.0000006, z: 0, w: 0.00000042459774}
+      openMask: 16
+      themeId: 5
+    - prefabId: 1
+      offset: {x: 69.74999, y: 0, z: -14.100035}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.70710737}
+      openMask: 72
+      themeId: 3
+    - prefabId: 5
+      offset: {x: 90.250015, y: 0, z: -10.900033}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071075}
+      openMask: 15
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 90.25, y: 0, z: -36.400078}
+      rotation: {x: 0, y: 1.0000006, z: 0, w: -0.0000005494736}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 93.25003, y: 0, z: 9.599998}
+      rotation: {x: 0, y: -1.0000007, z: 0, w: 0.00000054947367}
+      openMask: 32
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 110.750046, y: 0, z: -7.700048}
+      rotation: {x: 0, y: -0.7071076, z: 0, w: -0.70710677}
+      openMask: 68
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 90.24998, y: 0, z: -55.700108}
+      rotation: {x: 0, y: -0.000000593185, z: 0, w: -1.0000006}
+      openMask: 16
+      themeId: 2
+    - prefabId: 6
+      offset: {x: 25.5, y: 0, z: -6.2500033}
+      rotation: {x: 0, y: -0.0000000842937, z: 0, w: -1.0000001}
+      openMask: 7
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 44.800003, y: 0, z: -6.250006}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 16
+      themeId: 5
+    - prefabId: 2
+      offset: {x: 25.499996, y: 0, z: -25.550007}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000001280051}
+      openMask: 37
+      themeId: 0
+    - prefabId: 6
+      offset: {x: -25.5, y: 0, z: -6.2499986}
+      rotation: {x: 0, y: 0.0000000842937, z: 0, w: 1.0000001}
+      openMask: 7
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -25.500004, y: 0, z: -25.55}
+      rotation: {x: 0, y: -0.0000001280051, z: 0, w: -1.0000001}
+      openMask: 16
+      themeId: 5
+    - prefabId: 1
+      offset: {x: -46.000004, y: 0, z: -9.449999}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.70710707}
+      openMask: 64
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 117.150024, y: 0, z: -18.200077}
+      rotation: {x: 0, y: -0.7071077, z: 0, w: -0.7071068}
+      openMask: 17
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 0.049996693, y: 0, z: 57.19999}
+      rotation: {x: 0, y: -1.0000005, z: 0, w: 0.00000021229881}
+      openMask: 32
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -9.25, y: 0, z: -15.5}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 11
+      themeId: 2
+    - prefabId: 2
+      offset: {x: 34.8, y: 0, z: -22.350006}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.70710707}
+      openMask: 16
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -9.050005, y: 0, z: -26}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.7071068}
+      openMask: 15
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 14.999992, y: 0, z: -31.950005}
+      rotation: {x: 0, y: 0.00000021073426, z: 0, w: 1.0000002}
+      openMask: 4
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -8.850013, y: 0, z: -41.5}
+      rotation: {x: 0, y: 0.00000017015196, z: 0, w: 1.0000004}
+      openMask: 48
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 124.25005, y: 0, z: 35.299953}
+      rotation: {x: 0, y: -1.0000006, z: 0, w: 0.00000059005595}
+      openMask: 12
+      themeId: 4
+    - prefabId: 8
+      offset: {x: 136.45006, y: 0, z: -18.200094}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071078}
+      openMask: 1
+      themeId: -1
+  - label: Lv4_a90bba9f
+    difficulty: 4
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 521
+      themeId: -1
+    - prefabId: 6
+      offset: {x: -25.500008, y: 0, z: 6.2500033}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000000842937}
+      openMask: 7
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -51.000023, y: 0, z: 6.2500024}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.70710707}
+      openMask: 3
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -25.500004, y: 0, z: 31.750013}
+      rotation: {x: 0, y: -0.00000012800511, z: 0, w: -1.0000002}
+      openMask: 3
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -66.50004, y: 0, z: 3.049996}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002528811}
+      openMask: 41
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -28.7, y: 0, z: 52.250015}
+      rotation: {x: 0, y: -0.00000017171655, z: 0, w: -1.0000005}
+      openMask: 64
+      themeId: 3
+    - prefabId: 6
+      offset: {x: -66.50002, y: 0, z: 22.350018}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.7071069}
+      openMask: 7
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -66.5, y: 0, z: 47.85005}
+      rotation: {x: 0, y: -1.0000005, z: 0, w: 0.00000033873937}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -92.00004, y: 0, z: 22.350058}
+      rotation: {x: 0, y: 0.70710737, z: 0, w: 0.7071068}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -112.50006, y: 0, z: 19.15008}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.00000046361538}
+      openMask: 65
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -66.499985, y: 0, z: 67.150085}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.00000038245076}
+      openMask: 52
+      themeId: 4
+    - prefabId: 5
+      offset: {x: 6.250005, y: 0, z: 25.500002}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: 0.70710677}
+      openMask: 15
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 31.75001, y: 0, z: 25.499996}
+      rotation: {x: 0, y: 0.7071067, z: 0, w: -0.70710695}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 6.250013, y: 0, z: 51.000004}
+      rotation: {x: 0, y: 0.0000001280051, z: 0, w: 1.0000001}
+      openMask: 3
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -14.249998, y: 0, z: 28.500011}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.70710677}
+      openMask: 32
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 9.250017, y: 0, z: 66.50001}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 10
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 47.250015, y: 0, z: 28.699995}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000002528811}
+      openMask: 6
+      themeId: 0
+    - prefabId: 6
+      offset: {x: -6.250001, y: 0, z: -25.500002}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 7
+      themeId: 2
+    - prefabId: 2
+      offset: {x: 9.250001, y: 0, z: -28.500004}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000001685874}
+      openMask: 8
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -3.050003, y: 0, z: -46.000004}
+      rotation: {x: 0, y: -0.00000012800511, z: 0, w: -1.0000002}
+      openMask: 16
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -75.8, y: 0, z: 63.95008}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071075}
+      openMask: 32
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -75.80004, y: 0, z: 6.050011}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.7071068}
+      openMask: 16
+      themeId: 0
+    - prefabId: 5
+      offset: {x: 12.250024, y: 0, z: 82.00001}
+      rotation: {x: 0, y: 0.0000002122988, z: 0, w: 1.0000002}
+      openMask: 15
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 32.75003, y: 0, z: 79}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.70710725}
+      openMask: 32
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -7.04998, y: 0, z: 82.00002}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: 0.70710677}
+      openMask: 16
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 9.050037, y: 0, z: 102.500015}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: 0.7071068}
+      openMask: 52
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -118.90006, y: 0, z: 29.650099}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071076}
+      openMask: 5
+      themeId: 5
+    - prefabId: 2
+      offset: {x: -122.10006, y: 0, z: 38.95012}
+      rotation: {x: 0, y: -1.0000007, z: 0, w: 0.0000005494736}
+      openMask: 48
+      themeId: 2
+    - prefabId: 2
+      offset: {x: 52.750015, y: 0, z: 22.69999}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.0000003371748}
+      openMask: 8
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 24.550043, y: 0, z: 102.70001}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.70710737}
+      openMask: 48
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -69.69997, y: 0, z: 81.45011}
+      rotation: {x: 0, y: -0.7071075, z: 0, w: -0.7071069}
+      openMask: 4
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -125.30004, y: 0, z: 53.25014}
+      rotation: {x: 0, y: 0.00000059318506, z: 0, w: 1.0000008}
+      openMask: 65
+      themeId: 0
+    - prefabId: 8
+      offset: {x: -145.80008, y: 0, z: 50.050194}
+      rotation: {x: 0, y: -0.7071079, z: 0, w: -0.70710695}
+      openMask: 1
+      themeId: -1
+  - label: Lv4_da5f4176
+    difficulty: 4
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 2114
+      themeId: -1
+    - prefabId: 5
+      offset: {x: 25.500004, y: 0, z: -6.2500033}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000000842937}
+      openMask: 15
+      themeId: 0
+    - prefabId: 4
+      offset: {x: 25.500008, y: 0, z: 19.250017}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000012800511}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: 51.000015, y: 0, z: -6.2500024}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.70710707}
+      openMask: 3
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 25.499998, y: 0, z: -31.750015}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000001280051}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 28.500015, y: 0, z: 34.750034}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: 0.70710695}
+      openMask: 43
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 66.50002, y: 0, z: -9.250005}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000002528811}
+      openMask: 8
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 22.499989, y: 0, z: -52.250023}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 34
+      themeId: 0
+    - prefabId: 6
+      offset: {x: 9.20001, y: 0, z: 34.75005}
+      rotation: {x: 0, y: -0.0000002528811, z: 0, w: -1.0000005}
+      openMask: 7
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 6.199996, y: 0, z: 19.250051}
+      rotation: {x: 0, y: -0.70710737, z: 0, w: -0.70710695}
+      openMask: 2
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -16.300005, y: 0, z: 34.75008}
+      rotation: {x: 0, y: -0.7071074, z: 0, w: -0.70710695}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -36.800026, y: 0, z: 37.750122}
+      rotation: {x: 0, y: 0.70710754, z: 0, w: 0.70710695}
+      openMask: 34
+      themeId: 2
+    - prefabId: 5
+      offset: {x: 42.999992, y: 0, z: -55.25003}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071071}
+      openMask: 15
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 42.999985, y: 0, z: -80.75005}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002965925}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 43, y: 0, z: -29.750004}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000002965925}
+      openMask: 3
+      themeId: 4
+    - prefabId: 1
+      offset: {x: 63.500008, y: 0, z: -52.050037}
+      rotation: {x: 0, y: -0.70710725, z: 0, w: -0.70710677}
+      openMask: 78
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 46.199974, y: 0, z: -96.25008}
+      rotation: {x: 0, y: 0.7071073, z: 0, w: 0.7071068}
+      openMask: 1
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 46.00001, y: 0, z: -14.249982}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071073}
+      openMask: 34
+      themeId: 4
+    - prefabId: 6
+      offset: {x: -25.500006, y: 0, z: 0.0000021196872}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000000842937}
+      openMask: 7
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -22.500002, y: 0, z: 20.500006}
+      rotation: {x: 0, y: -0.00000012800511, z: 0, w: -1.0000002}
+      openMask: 128
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -44.800014, y: 0, z: 0.0000046595874}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 34
+      themeId: 5
+    - prefabId: 6
+      offset: {x: -47.800026, y: 0, z: -15.500004}
+      rotation: {x: 0, y: 0.7071071, z: 0, w: 0.7071068}
+      openMask: 7
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -50.800045, y: 0, z: -31.00001}
+      rotation: {x: 0, y: 0.70710725, z: 0, w: 0.7071069}
+      openMask: 2
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -68.30004, y: 0, z: -12.499983}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.00000029502797}
+      openMask: 2
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -6.2499995, y: 0, z: 19.3}
+      rotation: {x: 0, y: 0.00000004371139, z: 0, w: 1}
+      openMask: 32
+      themeId: 5
+    - prefabId: 2
+      offset: {x: 55.300022, y: 0, z: -17.249989}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.0000004214685}
+      openMask: 10
+      themeId: 5
+    - prefabId: 2
+      offset: {x: 28.300024, y: 0, z: 40.250042}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.707107}
+      openMask: 12
+      themeId: 6
+    - prefabId: 2
+      offset: {x: 66.50003, y: 0, z: -37.75004}
+      rotation: {x: 0, y: 0.0000003808862, z: 0, w: 1.0000004}
+      openMask: 32
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -30.79999, y: 0, z: 53.25015}
+      rotation: {x: 0, y: -1.0000008, z: 0, w: 0.00000046518}
+      openMask: 32
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 63.69999, y: 0, z: -67.55004}
+      rotation: {x: 0, y: 0.00000038088626, z: 0, w: 1.0000005}
+      openMask: 48
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 65.80003, y: 0, z: -23.249998}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.7071076}
+      openMask: 224
+      themeId: 4
+    - prefabId: 1
+      offset: {x: 81.30006, y: 0, z: -23.049992}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: -0.7071078}
+      openMask: 49
+      themeId: 3
+    - prefabId: 8
+      offset: {x: 84.50005, y: 0, z: -43.550003}
+      rotation: {x: 0, y: 0.0000006337674, z: 0, w: 1.0000008}
+      openMask: 1
+      themeId: -1
+  - label: Lv4_4bed87f4
+    difficulty: 4
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 1537
+      themeId: -1
+    - prefabId: 5
+      offset: {x: -25.5, y: 0, z: -6.249996}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: 0.70710677}
+      openMask: 15
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -25.499992, y: 0, z: 19.250011}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000001280051}
+      openMask: 3
+      themeId: 4
+    - prefabId: 4
+      offset: {x: -51.000008, y: 0, z: -6.2499857}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.70710677}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -25.500008, y: 0, z: -31.749998}
+      rotation: {x: 0, y: -0.0000001280051, z: 0, w: -1.0000001}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -70.30002, y: 0, z: -6.2499795}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071071}
+      openMask: 33
+      themeId: 6
+    - prefabId: 1
+      offset: {x: -28.500013, y: 0, z: -52.25}
+      rotation: {x: 0, y: 0.00000017171651, z: 0, w: 1.0000002}
+      openMask: 160
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -28.699986, y: 0, z: 39.75002}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.70710677}
+      openMask: 228
+      themeId: 0
+    - prefabId: 5
+      offset: {x: -8.1999855, y: 0, z: 36.750008}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000004}
+      openMask: 15
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 17.300026, y: 0, z: 36.75}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071073}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -8.199973, y: 0, z: 62.25001}
+      rotation: {x: 0, y: 0.00000029659253, z: 0, w: 1.0000005}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -11.199999, y: 0, z: 21.25001}
+      rotation: {x: 0, y: 0.7071073, z: 0, w: 0.7071069}
+      openMask: 2
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 32.800034, y: 0, z: 33.749996}
+      rotation: {x: 0, y: -0.0000004214685, z: 0, w: -1.0000005}
+      openMask: 10
+      themeId: 6
+    - prefabId: 2
+      offset: {x: -11.399965, y: 0, z: 77.75002}
+      rotation: {x: 0, y: 0.7071075, z: 0, w: 0.707107}
+      openMask: 36
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -15.5, y: 0, z: 9.250002}
+      rotation: {x: 0, y: 0.0000000842937, z: 0, w: 1.0000001}
+      openMask: 8
+      themeId: 1
+    - prefabId: 6
+      offset: {x: 48.30003, y: 0, z: 30.74998}
+      rotation: {x: 0, y: 0.0000005057622, z: 0, w: 1.0000006}
+      openMask: 7
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 48.300003, y: 0, z: 5.249981}
+      rotation: {x: 0, y: -0.0000005494736, z: 0, w: -1.0000006}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 68.80006, y: 0, z: 33.949966}
+      rotation: {x: 0, y: 1.0000007, z: 0, w: -0.00000059005595}
+      openMask: 164
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 45.299984, y: 0, z: -10.250023}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.70710766}
+      openMask: 10
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 3.050001, y: 0, z: 15.500002}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: 0.70710677}
+      openMask: 4
+      themeId: 3
+    - prefabId: 6
+      offset: {x: -31.500032, y: 0, z: -72.75001}
+      rotation: {x: 0, y: -0.70710725, z: 0, w: -0.70710695}
+      openMask: 7
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -52.00005, y: 0, z: -75.95}
+      rotation: {x: 0, y: -0.70710695, z: 0, w: 0.70710737}
+      openMask: 97
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -28.300045, y: 0, z: -93.25004}
+      rotation: {x: 0, y: -1.0000006, z: 0, w: 0.0000002544457}
+      openMask: 68
+      themeId: 4
+    - prefabId: 6
+      offset: {x: -48.800034, y: 0, z: -96.45002}
+      rotation: {x: 0, y: 0.707107, z: 0, w: -0.7071075}
+      openMask: 7
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -45.600033, y: 0, z: -116.950035}
+      rotation: {x: 0, y: -0.0000003808863, z: 0, w: -1.0000008}
+      openMask: 16
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -67.50006, y: 0, z: -69.94999}
+      rotation: {x: 0, y: 0.00000037932165, z: 0, w: 1.0000007}
+      openMask: 11
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 74.80008, y: 0, z: 44.449993}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: -0.70710784}
+      openMask: 2
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -78.00007, y: 0, z: -70.14997}
+      rotation: {x: 0, y: 1.0000008, z: 0, w: -0.00000046361538}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 65.80003, y: 0, z: 19.649948}
+      rotation: {x: 0, y: -0.00000063376746, z: 0, w: -1.0000008}
+      openMask: 16
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -67.10002, y: 0, z: -15.549991}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002965925}
+      openMask: 32
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -25.699993, y: 0, z: 74.55005}
+      rotation: {x: 0, y: -0.7071076, z: 0, w: -0.707107}
+      openMask: 16
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -44.19999, y: 0, z: 39.550026}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000004}
+      openMask: 12
+      themeId: 1
+    - prefabId: 8
+      offset: {x: 42.299965, y: 0, z: -25.750027}
+      rotation: {x: 0, y: -0.00000063376734, z: 0, w: -1.0000007}
+      openMask: 1
+      themeId: -1
+  - label: Lv4_e8832b1b
+    difficulty: 4
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 162
+      themeId: -1
+    - prefabId: 6
+      offset: {x: 25.5, y: 0, z: 6.2499986}
+      rotation: {x: 0, y: -0.0000000842937, z: 0, w: -1.0000001}
+      openMask: 7
+      themeId: 1
+    - prefabId: 4
+      offset: {x: 25.499996, y: 0, z: -19.250017}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000012800511}
+      openMask: 3
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 51.000008, y: 0, z: 6.2499876}
+      rotation: {x: 0, y: -0.70710707, z: 0, w: -0.7071068}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 22.499989, y: 0, z: -34.75003}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.70710695}
+      openMask: 2
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 66.50002, y: 0, z: 9.449982}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000002528811}
+      openMask: 4
+      themeId: 5
+    - prefabId: 6
+      offset: {x: -6.249995, y: 0, z: 25.500002}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: 0.70710677}
+      openMask: 7
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -6.249987, y: 0, z: 51.000008}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000001280051}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -31.749998, y: 0, z: 25.500011}
+      rotation: {x: 0, y: -0.70710695, z: 0, w: -0.7071067}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -47.25, y: 0, z: 28.50002}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000001}
+      openMask: 8
+      themeId: 6
+    - prefabId: 2
+      offset: {x: -3.2499826, y: 0, z: 66.500015}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 14
+      themeId: 0
+    - prefabId: 5
+      offset: {x: -0.0000011146404, y: 0, z: -25.5}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      openMask: 15
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 15.5, y: 0, z: -22.300003}
+      rotation: {x: 0, y: 0.0000001685874, z: 0, w: 1.0000001}
+      openMask: 1
+      themeId: 6
+    - prefabId: 3
+      offset: {x: -0.0000044585618, y: 0, z: -51}
+      rotation: {x: 0, y: -0.00000008742278, z: 0, w: -1}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -25.500004, y: 0, z: -25.499992}
+      rotation: {x: 0, y: -0.70710695, z: 0, w: -0.7071067}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 3.1999931, y: 0, z: -66.5}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710695}
+      openMask: 4
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -46.000008, y: 0, z: -28.699982}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000001}
+      openMask: 6
+      themeId: 1
+    - prefabId: 5
+      offset: {x: -66.500015, y: 0, z: -25.699966}
+      rotation: {x: 0, y: -0.7071071, z: 0, w: -0.70710665}
+      openMask: 15
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -87.00003, y: 0, z: -28.899954}
+      rotation: {x: 0, y: -0.70710665, z: 0, w: 0.70710725}
+      openMask: 112
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -69.7, y: 0, z: -5.1999483}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.00000038088626}
+      openMask: 17
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -63.30003, y: 0, z: -46.199986}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.00000038088626}
+      openMask: 73
+      themeId: 3
+    - prefabId: 6
+      offset: {x: -42.80002, y: 0, z: -43}
+      rotation: {x: 0, y: -0.00000046361538, z: 0, w: -1.0000005}
+      openMask: 7
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -45.80005, y: 0, z: -63.500004}
+      rotation: {x: 0, y: -0.70710754, z: 0, w: -0.7071068}
+      openMask: 2
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -22.300009, y: 0, z: -39.800007}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071076}
+      openMask: 145
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -19.100012, y: 0, z: -54.100014}
+      rotation: {x: 0, y: -0.00000059162045, z: 0, w: -1.0000007}
+      openMask: 48
+      themeId: 5
+    - prefabId: 2
+      offset: {x: -77.600044, y: 0, z: -43.199974}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071074}
+      openMask: 48
+      themeId: 5
+    - prefabId: 1
+      offset: {x: -54.199963, y: 0, z: 1.2000489}
+      rotation: {x: 0, y: 1.0000005, z: 0, w: -0.00000046361538}
+      openMask: 4
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -102.500046, y: 0, z: -29.099941}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000005057622}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -3.4499757, y: 0, z: 77.00002}
+      rotation: {x: 0, y: -0.7071071, z: 0, w: -0.7071068}
+      openMask: 12
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -11.800003, y: 0, z: -45.800014}
+      rotation: {x: 0, y: 0.0000006322028, z: 0, w: 1.0000007}
+      openMask: 2
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -90.70005, y: 0, z: -43.199963}
+      rotation: {x: 0, y: 0.7071075, z: 0, w: 0.7071067}
+      openMask: 16
+      themeId: 6
+    - prefabId: 2
+      offset: {x: -19.100027, y: 0, z: -67.20001}
+      rotation: {x: 0, y: 0.00000063533184, z: 0, w: 1.0000007}
+      openMask: 48
+      themeId: 2
+    - prefabId: 8
+      offset: {x: -19.100052, y: 0, z: -86.500015}
+      rotation: {x: 0, y: -0.00000067904324, z: 0, w: -1.0000007}
+      openMask: 1
+      themeId: -1
+  - label: Lv5_72c52d7e
+    difficulty: 5
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 530
+      themeId: -1
+    - prefabId: 5
+      offset: {x: 6.249999, y: 0, z: -25.500002}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 15
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -19.250011, y: 0, z: -25.500004}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 3
+      themeId: 5
+    - prefabId: 3
+      offset: {x: 31.750002, y: 0, z: -25.500004}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710695}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 6.2499948, y: 0, z: -51.000004}
+      rotation: {x: 0, y: -0.0000001280051, z: 0, w: -1.0000001}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 51.050003, y: 0, z: -25.500008}
+      rotation: {x: 0, y: 0.70710665, z: 0, w: -0.707107}
+      openMask: 26
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -39.75002, y: 0, z: -22.499994}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.7071068}
+      openMask: 33
+      themeId: 0
+    - prefabId: 2
+      offset: {x: 3.2499902, y: 0, z: -66.50001}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.707107}
+      openMask: 8
+      themeId: 2
+    - prefabId: 5
+      offset: {x: -42.950005, y: 0, z: -1.9999857}
+      rotation: {x: 0, y: 0.0000002965925, z: 0, w: 1.0000004}
+      openMask: 15
+      themeId: 4
+    - prefabId: 3
+      offset: {x: -68.45001, y: 0, z: -1.9999797}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.70710737}
+      openMask: 3
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -23.65, y: 0, z: -2.000004}
+      rotation: {x: 0, y: 0.70710737, z: 0, w: 0.7071068}
+      openMask: 44
+      themeId: 6
+    - prefabId: 3
+      offset: {x: -42.94999, y: 0, z: 23.500015}
+      rotation: {x: 0, y: 0.0000003403039, z: 0, w: 1.0000004}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -87.75002, y: 0, z: -1.9999809}
+      rotation: {x: 0, y: -0.70710677, z: 0, w: 0.7071074}
+      openMask: 32
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -39.949966, y: 0, z: 44.000015}
+      rotation: {x: 0, y: 0.70710737, z: 0, w: 0.7071068}
+      openMask: 74
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 48.05, y: 0, z: -41.000008}
+      rotation: {x: 0, y: 0.00000029659253, z: 0, w: 1.0000002}
+      openMask: 3
+      themeId: 2
+    - prefabId: 0
+      offset: {x: 48.049988, y: 0, z: -66.50003}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.00000034030396}
+      openMask: 33
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -20.500002, y: 0, z: 9.250006}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: 0.7071068}
+      openMask: 32
+      themeId: 4
+    - prefabId: 5
+      offset: {x: -60.44999, y: 0, z: 40.800026}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071075}
+      openMask: 15
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -60.449978, y: 0, z: 66.30004}
+      rotation: {x: 0, y: -0.0000005073268, z: 0, w: -1.0000006}
+      openMask: 3
+      themeId: 3
+    - prefabId: 4
+      offset: {x: -85.95003, y: 0, z: 40.800022}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071076}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -63.45, y: 0, z: 25.300016}
+      rotation: {x: 0, y: 0.7071076, z: 0, w: 0.7071069}
+      openMask: 2
+      themeId: 6
+    - prefabId: 2
+      offset: {x: -63.64997, y: 0, z: 81.80004}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.70710766}
+      openMask: 1
+      themeId: 5
+    - prefabId: 1
+      offset: {x: -106.450066, y: 0, z: 37.600018}
+      rotation: {x: 0, y: 1.0000007, z: 0, w: -0.0000006322028}
+      openMask: 145
+      themeId: 1
+    - prefabId: 6
+      offset: {x: -36.949955, y: 0, z: 64.50003}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.7071075}
+      openMask: 7
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -11.449924, y: 0, z: 64.50001}
+      rotation: {x: 0, y: 0.70710754, z: 0, w: 0.7071068}
+      openMask: 3
+      themeId: 1
+    - prefabId: 4
+      offset: {x: -36.949947, y: 0, z: 90.000084}
+      rotation: {x: 0, y: 1.0000007, z: 0, w: -0.00000046518}
+      openMask: 3
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 9.050101, y: 0, z: 61.499973}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.70710766}
+      openMask: 32
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -40.149944, y: 0, z: 105.50012}
+      rotation: {x: 0, y: 0.70710707, z: 0, w: -0.7071078}
+      openMask: 3
+      themeId: 1
+    - prefabId: 6
+      offset: {x: -103.250084, y: 0, z: 17.099949}
+      rotation: {x: 0, y: 1.0000008, z: 0, w: -0.0000006759143}
+      openMask: 7
+      themeId: 4
+    - prefabId: 4
+      offset: {x: -77.75001, y: 0, z: 17.09989}
+      rotation: {x: 0, y: 0.707108, z: 0, w: 0.70710695}
+      openMask: 3
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -128.75015, y: 0, z: 17.099962}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.70710796}
+      openMask: 3
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -149.2502, y: 0, z: 13.899948}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071081}
+      openMask: 120
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -57.24998, y: 0, z: 14.099834}
+      rotation: {x: 0, y: 0.000000842937, z: 0, w: 1.0000012}
+      openMask: 2
+      themeId: 0
+    - prefabId: 6
+      offset: {x: -6.249999, y: 0, z: 25.500002}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 7
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 19.250004, y: 0, z: 25.5}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710695}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -6.249996, y: 0, z: 44.800007}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.0000001280051}
+      openMask: 16
+      themeId: 5
+    - prefabId: 2
+      offset: {x: 34.750008, y: 0, z: 28.699997}
+      rotation: {x: 0, y: 0.0000002528811, z: 0, w: 1.0000001}
+      openMask: 1
+      themeId: 6
+    - prefabId: 6
+      offset: {x: -146.2502, y: 0, z: 34.399994}
+      rotation: {x: 0, y: -0.70710695, z: 0, w: 0.7071082}
+      openMask: 7
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -130.75017, y: 0, z: 31.399982}
+      rotation: {x: 0, y: 1.0000012, z: 0, w: -0.0000009693775}
+      openMask: 8
+      themeId: 6
+    - prefabId: 3
+      offset: {x: -146.25017, y: 0, z: 59.900024}
+      rotation: {x: 0, y: 0.0000009287953, z: 0, w: 1.0000012}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -146.25012, y: 0, z: 79.20003}
+      rotation: {x: 0, y: 0.0000009725068, z: 0, w: 1.0000012}
+      openMask: 48
+      themeId: 4
+    - prefabId: 1
+      offset: {x: 38.799953, y: 0, z: -87.000046}
+      rotation: {x: 0, y: 0.70710737, z: 0, w: 0.7071068}
+      openMask: 2
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -46.149963, y: 0, z: 100.00012}
+      rotation: {x: 0, y: -0.7071079, z: 0, w: -0.7071071}
+      openMask: 2
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -23.450008, y: 0, z: -7.5000114}
+      rotation: {x: 0, y: 0.7071075, z: 0, w: 0.7071069}
+      openMask: 3
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -100.45002, y: 0, z: 53.10004}
+      rotation: {x: 0, y: -0.7071079, z: 0, w: -0.70710695}
+      openMask: 8
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -164.75021, y: 0, z: 13.699978}
+      rotation: {x: 0, y: -0.70710826, z: 0, w: -0.70710695}
+      openMask: 48
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 57.05001, y: 0, z: -15.000008}
+      rotation: {x: 0, y: -0.7071071, z: 0, w: -0.7071067}
+      openMask: 8
+      themeId: 4
+    - prefabId: 8
+      offset: {x: -146.25008, y: 0, z: 98.50009}
+      rotation: {x: 0, y: 1.0000012, z: 0, w: -0.0000010162182}
+      openMask: 1
+      themeId: -1
+  - label: Lv5_d5a23814
+    difficulty: 5
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 16
+      themeId: -1
+    - prefabId: 6
+      offset: {x: 6.249999, y: 0, z: -25.5}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      openMask: 7
+      themeId: 4
+    - prefabId: 4
+      offset: {x: 31.750008, y: 0, z: -25.5}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -19.25001, y: 0, z: -25.5}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.707107}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -39.750027, y: 0, z: -28.700003}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002528811}
+      openMask: 139
+      themeId: 2
+    - prefabId: 0
+      offset: {x: 57.25003, y: 0, z: -31.750015}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000002528811}
+      openMask: 2240
+      themeId: 4
+    - prefabId: 5
+      offset: {x: -60.25004, y: 0, z: -25.699986}
+      rotation: {x: 0, y: -0.0000003371748, z: 0, w: -1.0000005}
+      openMask: 15
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -85.75005, y: 0, z: -25.69998}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071075}
+      openMask: 3
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -60.250053, y: 0, z: -51.19999}
+      rotation: {x: 0, y: 0.00000038088626, z: 0, w: 1.0000006}
+      openMask: 3
+      themeId: 4
+    - prefabId: 4
+      offset: {x: -60.250023, y: 0, z: -0.19998169}
+      rotation: {x: 0, y: -0.00000038088626, z: 0, w: -1.0000006}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -106.25007, y: 0, z: -28.899975}
+      rotation: {x: 0, y: -0.0000005057622, z: 0, w: -1.0000006}
+      openMask: 70
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -57.250008, y: 0, z: 20.300018}
+      rotation: {x: 0, y: -0.0000004245978, z: 0, w: -1.0000008}
+      openMask: 128
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -57.050064, y: 0, z: -66.700005}
+      rotation: {x: 0, y: 0.70710766, z: 0, w: 0.707107}
+      openMask: 3
+      themeId: 2
+    - prefabId: 5
+      offset: {x: -126.75011, y: 0, z: -25.899952}
+      rotation: {x: 0, y: 1.0000007, z: 0, w: -0.00000059005595}
+      openMask: 15
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -126.75014, y: 0, z: -51.399986}
+      rotation: {x: 0, y: -0.00000063376734, z: 0, w: -1.0000007}
+      openMask: 3
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -126.75008, y: 0, z: -0.39987946}
+      rotation: {x: 0, y: -1.0000007, z: 0, w: 0.00000063376734}
+      openMask: 3
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -152.25017, y: 0, z: -25.899942}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.70710784}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -123.55016, y: 0, z: -71.899994}
+      rotation: {x: 0, y: 0.0000006774788, z: 0, w: 1.0000008}
+      openMask: 152
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -129.95006, y: 0, z: 15.10017}
+      rotation: {x: 0, y: 0.70710784, z: 0, w: 0.7071068}
+      openMask: 4
+      themeId: 6
+    - prefabId: 2
+      offset: {x: -171.5502, y: 0, z: -25.89995}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.70710796}
+      openMask: 32
+      themeId: 6
+    - prefabId: 2
+      offset: {x: -54.050045, y: 0, z: -57.399986}
+      rotation: {x: 0, y: -1.0000008, z: 0, w: 0.00000050732683}
+      openMask: 16
+      themeId: 5
+    - prefabId: 5
+      offset: {x: -103.05015, y: 0, z: -74.899994}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.70710796}
+      openMask: 15
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -103.05013, y: 0, z: -49.39992}
+      rotation: {x: 0, y: -1.000001, z: 0, w: 0.00000080235475}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -77.5501, y: 0, z: -74.90003}
+      rotation: {x: 0, y: -0.707108, z: 0, w: -0.7071068}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -103.05016, y: 0, z: -100.40006}
+      rotation: {x: 0, y: 1.000001, z: 0, w: -0.00000080235475}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -106.050186, y: 0, z: -120.90012}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071081}
+      openMask: 11
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -57.050087, y: 0, z: -77.90009}
+      rotation: {x: 0, y: -0.00000092723076, z: 0, w: -1.000001}
+      openMask: 2
+      themeId: 4
+    - prefabId: 6
+      offset: {x: 31.750008, y: 0, z: -38.00001}
+      rotation: {x: 0, y: 0.0000003371748, z: 0, w: 1.0000005}
+      openMask: 7
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 6.2499924, y: 0, z: -37.999977}
+      rotation: {x: 0, y: 0.7071075, z: 0, w: 0.7071069}
+      openMask: 3
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 31.749989, y: 0, z: -63.50001}
+      rotation: {x: 0, y: -0.0000003808862, z: 0, w: -1.0000005}
+      openMask: 3
+      themeId: 4
+    - prefabId: 1
+      offset: {x: 28.749979, y: 0, z: -84.00002}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.7071075}
+      openMask: 8
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -9.250027, y: 0, z: -34.99994}
+      rotation: {x: 0, y: 1.0000006, z: 0, w: -0.0000005057622}
+      openMask: 2
+      themeId: 2
+    - prefabId: 6
+      offset: {x: -36.75001, y: 0, z: -8.199993}
+      rotation: {x: 0, y: -0.00000029659253, z: 0, w: -1.0000005}
+      openMask: 7
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -21.250008, y: 0, z: -11.20001}
+      rotation: {x: 0, y: -1.0000006, z: 0, w: 0.00000037932165}
+      openMask: 8
+      themeId: 6
+    - prefabId: 2
+      offset: {x: -52.25002, y: 0, z: -11.399991}
+      rotation: {x: 0, y: 1.0000006, z: 0, w: -0.00000037932165}
+      openMask: 33
+      themeId: 4
+    - prefabId: 6
+      offset: {x: -126.55016, y: 0, z: -92.40001}
+      rotation: {x: 0, y: 0.707107, z: 0, w: -0.707108}
+      openMask: 7
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -111.050125, y: 0, z: -89.19999}
+      rotation: {x: 0, y: -1.0000011, z: 0, w: 0.0000008007902}
+      openMask: 4
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -126.55018, y: 0, z: -117.90003}
+      rotation: {x: 0, y: -0.0000007602079, z: 0, w: -1.0000011}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -123.35021, y: 0, z: -138.40002}
+      rotation: {x: 0, y: 0.0000008039195, z: 0, w: 1.0000012}
+      openMask: 144
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -105.85018, y: 0, z: -131.40015}
+      rotation: {x: 0, y: -0.70710695, z: 0, w: 0.7071082}
+      openMask: 44
+      themeId: 5
+    - prefabId: 2
+      offset: {x: -92.750145, y: 0, z: -131.40018}
+      rotation: {x: 0, y: 0.70710826, z: 0, w: 0.7071069}
+      openMask: 48
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -29.250011, y: 0, z: -34.70002}
+      rotation: {x: 0, y: -1.0000005, z: 0, w: 0.0000003371748}
+      openMask: 8
+      themeId: 5
+    - prefabId: 2
+      offset: {x: -129.35025, y: 0, z: -148.90002}
+      rotation: {x: 0, y: 0.7071084, z: 0, w: 0.7071072}
+      openMask: 10
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -52.25001, y: 0, z: 1.7000408}
+      rotation: {x: 0, y: -1.0000006, z: 0, w: 0.00000042303307}
+      openMask: 16
+      themeId: 4
+    - prefabId: 1
+      offset: {x: 77.750046, y: 0, z: -34.750027}
+      rotation: {x: 0, y: -0.0000003371748, z: 0, w: -1.0000005}
+      openMask: 2
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -78.450134, y: 0, z: -134.40022}
+      rotation: {x: 0, y: 0.0000010536713, z: 0, w: 1.0000012}
+      openMask: 2
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -135.35027, y: 0, z: -159.40005}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: -0.70710844}
+      openMask: 24
+      themeId: 2
+    - prefabId: 8
+      offset: {x: -155.85033, y: 0, z: -162.6}
+      rotation: {x: 0, y: -0.70710856, z: 0, w: -0.7071072}
+      openMask: 1
+      themeId: -1
+  - label: Lv5_02a6d126
+    difficulty: 5
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 2073
+      themeId: -1
+    - prefabId: 6
+      offset: {x: -25.5, y: 0, z: 0.0000021196872}
+      rotation: {x: 0, y: 0.0000000842937, z: 0, w: 1.0000001}
+      openMask: 7
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -51.000008, y: 0, z: 0.000013001258}
+      rotation: {x: 0, y: 0.70710707, z: 0, w: 0.7071068}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -25.500006, y: 0, z: -25.500004}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000001280051}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -70.30002, y: 0, z: 0.000029541548}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.7071068}
+      openMask: 30
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -28.500011, y: 0, z: -46.000008}
+      rotation: {x: 0, y: -0.00000017171651, z: 0, w: -1.0000002}
+      openMask: 36
+      themeId: 3
+    - prefabId: 5
+      offset: {x: -8.000004, y: 0, z: -42.800026}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: -0.7071068}
+      openMask: 15
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -11.199992, y: 0, z: -27.300016}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071073}
+      openMask: 33
+      themeId: 5
+    - prefabId: 4
+      offset: {x: -8.000025, y: 0, z: -68.300064}
+      rotation: {x: 0, y: -1.0000005, z: 0, w: 0.00000029659253}
+      openMask: 3
+      themeId: 0
+    - prefabId: 4
+      offset: {x: 17.50002, y: 0, z: -42.800056}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.7071068}
+      openMask: 3
+      themeId: 0
+    - prefabId: 0
+      offset: {x: 43.000034, y: 0, z: -36.550083}
+      rotation: {x: 0, y: 0.0000004214685, z: 0, w: 1.0000006}
+      openMask: 1088
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -4.800025, y: 0, z: -83.800095}
+      rotation: {x: 0, y: -0.707107, z: 0, w: 0.7071075}
+      openMask: 4
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 9.45, y: 0, z: -15.5}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 4
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -9.25, y: 0, z: -15.5}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071069}
+      openMask: 11
+      themeId: 4
+    - prefabId: 5
+      offset: {x: 6.250001, y: 0, z: 25.5}
+      rotation: {x: 0, y: 0.00000004371139, z: 0, w: 1}
+      openMask: 15
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -19.25, y: 0, z: 25.500004}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710695}
+      openMask: 3
+      themeId: 1
+    - prefabId: 3
+      offset: {x: 31.750002, y: 0, z: 25.499992}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: 0.7071067}
+      openMask: 3
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 6.2500043, y: 0, z: 51}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000008742278}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: 3.0500064, y: 0, z: 71.50001}
+      rotation: {x: 0, y: -1.0000001, z: 0, w: 0.00000013113417}
+      openMask: 16
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -39.750004, y: 0, z: 22.300005}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710707}
+      openMask: 64
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 47.250004, y: 0, z: 22.499985}
+      rotation: {x: 0, y: 1.0000001, z: 0, w: -0.0000002528811}
+      openMask: 24
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -9.05, y: 0, z: -21.000004}
+      rotation: {x: 0, y: -0.707107, z: 0, w: -0.7071068}
+      openMask: 3
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 8.100029, y: 0, z: -27.300009}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.7071074}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 23.600052, y: 0, z: -30.300014}
+      rotation: {x: 0, y: 1.0000007, z: 0, w: -0.00000046361538}
+      openMask: 8
+      themeId: 0
+    - prefabId: 5
+      offset: {x: 68.50006, y: 0, z: -42.800106}
+      rotation: {x: 0, y: 1.0000007, z: 0, w: -0.0000005057622}
+      openMask: 15
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 68.50003, y: 0, z: -68.30014}
+      rotation: {x: 0, y: -0.0000005494736, z: 0, w: -1.0000007}
+      openMask: 3
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 68.50009, y: 0, z: -17.300026}
+      rotation: {x: 0, y: -1.0000008, z: 0, w: 0.00000054947367}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: 94.000114, y: 0, z: -42.800114}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071077}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 65.49999, y: 0, z: -88.80016}
+      rotation: {x: 0, y: -1.0000008, z: 0, w: 0.00000059318506}
+      openMask: 177
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 114.500145, y: 0, z: -45.800114}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.70710784}
+      openMask: 32
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 65.300095, y: 0, z: -1.7999763}
+      rotation: {x: 0, y: -0.70710707, z: 0, w: 0.7071079}
+      openMask: 1
+      themeId: 6
+    - prefabId: 6
+      offset: {x: 47.24999, y: 0, z: 3.199977}
+      rotation: {x: 0, y: -0.7071071, z: 0, w: -0.7071067}
+      openMask: 7
+      themeId: 4
+    - prefabId: 2
+      offset: {x: 31.749987, y: 0, z: 6.199991}
+      rotation: {x: 0, y: 0.00000037932165, z: 0, w: 1.0000002}
+      openMask: 8
+      themeId: 3
+    - prefabId: 2
+      offset: {x: 47.249973, y: 0, z: -16.100029}
+      rotation: {x: 0, y: 0.00000033873937, z: 0, w: 1.0000002}
+      openMask: 16
+      themeId: 2
+    - prefabId: 6
+      offset: {x: -67.3, y: 0, z: 15.500028}
+      rotation: {x: 0, y: 0.0000002965925, z: 0, w: 1.0000004}
+      openMask: 7
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -92.80001, y: 0, z: 15.500033}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.70710737}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -51.8, y: 0, z: 18.700018}
+      rotation: {x: 0, y: 0.00000037932165, z: 0, w: 1.0000005}
+      openMask: 1
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -113.30002, y: 0, z: 18.50005}
+      rotation: {x: 0, y: 0.7071075, z: 0, w: 0.7071068}
+      openMask: 32
+      themeId: 0
+    - prefabId: 6
+      offset: {x: 86.00002, y: 0, z: -85.600174}
+      rotation: {x: 0, y: -0.0000006743496, z: 0, w: -1.000001}
+      openMask: 7
+      themeId: 4
+    - prefabId: 3
+      offset: {x: 111.500046, y: 0, z: -85.60018}
+      rotation: {x: 0, y: -0.70710695, z: 0, w: 0.707108}
+      openMask: 3
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 85.99999, y: 0, z: -111.10022}
+      rotation: {x: 0, y: -1.000001, z: 0, w: 0.0000007180611}
+      openMask: 3
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 89.19997, y: 0, z: -131.60027}
+      rotation: {x: 0, y: 0.00000076177264, z: 0, w: 1.0000011}
+      openMask: 144
+      themeId: 2
+    - prefabId: 2
+      offset: {x: 127.000084, y: 0, z: -82.40016}
+      rotation: {x: 0, y: 1.0000011, z: 0, w: -0.000000842937}
+      openMask: 4
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -70.10003, y: 0, z: -10.499974}
+      rotation: {x: 0, y: 0.00000029659253, z: 0, w: 1.0000005}
+      openMask: 48
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 83.19991, y: 0, z: -147.10028}
+      rotation: {x: 0, y: 0.70710826, z: 0, w: 0.7071071}
+      openMask: 6
+      themeId: 4
+    - prefabId: 1
+      offset: {x: 65.69999, y: 0, z: -104.3002}
+      rotation: {x: 0, y: -0.70710707, z: 0, w: 0.70710796}
+      openMask: 12
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 89.59989, y: 0, z: -162.60036}
+      rotation: {x: 0, y: 1.0000014, z: 0, w: -0.00000084450176}
+      openMask: 66
+      themeId: 1
+    - prefabId: 8
+      offset: {x: 110.09997, y: 0, z: -165.60037}
+      rotation: {x: 0, y: -0.7071072, z: 0, w: 0.7071085}
+      openMask: 1
+      themeId: -1
+  - label: Lv5_9cd63923
+    difficulty: 5
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 1025
+      themeId: -1
+    - prefabId: 5
+      offset: {x: 6.250001, y: 0, z: 25.5}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      openMask: 15
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -19.25, y: 0, z: 25.500008}
+      rotation: {x: 0, y: -0.70710695, z: 0, w: -0.7071067}
+      openMask: 3
+      themeId: 0
+    - prefabId: 4
+      offset: {x: 31.750008, y: 0, z: 25.499992}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 1
+    - prefabId: 3
+      offset: {x: 6.2500043, y: 0, z: 51}
+      rotation: {x: 0, y: -0.00000008742278, z: 0, w: -1}
+      openMask: 3
+      themeId: 3
+    - prefabId: 0
+      offset: {x: -44.75, y: 0, z: 31.750023}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710665}
+      openMask: 2339
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 47.25002, y: 0, z: 22.49998}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002528811}
+      openMask: 8
+      themeId: 4
+    - prefabId: 1
+      offset: {x: 3.0500076, y: 0, z: 71.5}
+      rotation: {x: 0, y: 0.7071067, z: 0, w: -0.70710695}
+      openMask: 1
+      themeId: 3
+    - prefabId: 5
+      offset: {x: -44.75002, y: 0, z: 6.250016}
+      rotation: {x: 0, y: -0.7071071, z: 0, w: -0.7071067}
+      openMask: 15
+      themeId: 4
+    - prefabId: 3
+      offset: {x: -44.75004, y: 0, z: -19.25}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000033873937}
+      openMask: 3
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -25.450012, y: 0, z: 6.2500014}
+      rotation: {x: 0, y: -0.70710665, z: 0, w: 0.7071072}
+      openMask: 16
+      themeId: 2
+    - prefabId: 4
+      offset: {x: -70.25003, y: 0, z: 6.2500434}
+      rotation: {x: 0, y: 0.70710725, z: 0, w: 0.7071067}
+      openMask: 3
+      themeId: 5
+    - prefabId: 1
+      offset: {x: -41.550045, y: 0, z: -39.750015}
+      rotation: {x: 0, y: -0.7071067, z: 0, w: 0.70710725}
+      openMask: 133
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -90.75005, y: 0, z: 3.0500553}
+      rotation: {x: 0, y: 0.70710677, z: 0, w: -0.7071074}
+      openMask: 67
+      themeId: 2
+    - prefabId: 5
+      offset: {x: -38.350056, y: 0, z: -60.25004}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.00000042303304}
+      openMask: 15
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -38.35008, y: 0, z: -85.75007}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.00000046674444}
+      openMask: 3
+      themeId: 1
+    - prefabId: 4
+      offset: {x: -63.85009, y: 0, z: -60.250004}
+      rotation: {x: 0, y: -0.7071075, z: 0, w: -0.70710677}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -12.850026, y: 0, z: -60.250053}
+      rotation: {x: 0, y: 0.7071067, z: 0, w: -0.7071074}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 7.649999, y: 0, z: -57.05007}
+      rotation: {x: 0, y: -0.70710754, z: 0, w: -0.7071067}
+      openMask: 64
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -38.350098, y: 0, z: -105.050095}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.00000051045583}
+      openMask: 32
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -79.35011, y: 0, z: -63.449978}
+      rotation: {x: 0, y: 0.00000059005595, z: 0, w: 1.0000006}
+      openMask: 5
+      themeId: 3
+    - prefabId: 6
+      offset: {x: -94.85015, y: 0, z: -66.649956}
+      rotation: {x: 0, y: -1.0000007, z: 0, w: 0.0000006743496}
+      openMask: 7
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -94.85012, y: 0, z: -41.149918}
+      rotation: {x: 0, y: 0.000000718061, z: 0, w: 1.0000007}
+      openMask: 3
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -120.35021, y: 0, z: -66.64994}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071079}
+      openMask: 3
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -139.65025, y: 0, z: -66.64994}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.707108}
+      openMask: 43
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -91.85009, y: 0, z: -25.649923}
+      rotation: {x: 0, y: 0.7071079, z: 0, w: 0.70710677}
+      openMask: 8
+      themeId: 2
+    - prefabId: 6
+      offset: {x: -70.25, y: 0, z: 31.75004}
+      rotation: {x: 0, y: -0.0000003371748, z: 0, w: -1.0000001}
+      openMask: 7
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -67.05001, y: 0, z: 16.250038}
+      rotation: {x: 0, y: -0.70710665, z: 0, w: 0.7071072}
+      openMask: 4
+      themeId: 6
+    - prefabId: 4
+      offset: {x: -95.75001, y: 0, z: 31.750051}
+      rotation: {x: 0, y: 0.70710665, z: 0, w: -0.70710725}
+      openMask: 3
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -116.25002, y: 0, z: 34.750057}
+      rotation: {x: 0, y: 0.7071067, z: 0, w: -0.7071074}
+      openMask: 128
+      themeId: 2
+    - prefabId: 6
+      offset: {x: -44.74998, y: 0, z: 57.250027}
+      rotation: {x: 0, y: 0.7071071, z: 0, w: 0.7071067}
+      openMask: 7
+      themeId: 4
+    - prefabId: 3
+      offset: {x: -44.74996, y: 0, z: 82.750046}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000033873937}
+      openMask: 3
+      themeId: 0
+    - prefabId: 3
+      offset: {x: -70.24999, y: 0, z: 57.250042}
+      rotation: {x: 0, y: 0.70710665, z: 0, w: -0.7071072}
+      openMask: 3
+      themeId: 2
+    - prefabId: 1
+      offset: {x: -90.75001, y: 0, z: 54.05005}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000046361538}
+      openMask: 13
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -44.74995, y: 0, z: 102.050064}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000038245076}
+      openMask: 16
+      themeId: 0
+    - prefabId: 6
+      offset: {x: -136.6502, y: 0, z: -51.14991}
+      rotation: {x: 0, y: 0.70710814, z: 0, w: 0.7071069}
+      openMask: 7
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -162.15027, y: 0, z: -51.149807}
+      rotation: {x: 0, y: -0.7071082, z: 0, w: -0.7071068}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -133.65015, y: 0, z: -30.649889}
+      rotation: {x: 0, y: 0.00000092879543, z: 0, w: 1.0000012}
+      openMask: 128
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -177.6503, y: 0, z: -48.149734}
+      rotation: {x: 0, y: -1.0000011, z: 0, w: 0.0000010536713}
+      openMask: 34
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -15.499998, y: 0, z: -3.2500005}
+      rotation: {x: 0, y: 0.0000000842937, z: 0, w: 1.0000001}
+      openMask: 8
+      themeId: 0
+    - prefabId: 2
+      offset: {x: -27.250036, y: 0, z: -42.75002}
+      rotation: {x: 0, y: 0.7071067, z: 0, w: -0.70710737}
+      openMask: 16
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -25.449993, y: 0, z: 38.00001}
+      rotation: {x: 0, y: 0.70710707, z: 0, w: 0.7071066}
+      openMask: 32
+      themeId: 5
+    - prefabId: 2
+      offset: {x: -139.45026, y: 0, z: -72.14996}
+      rotation: {x: 0, y: 0.70710814, z: 0, w: 0.7071069}
+      openMask: 15
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -139.25026, y: 0, z: -82.64997}
+      rotation: {x: 0, y: 0.70710695, z: 0, w: -0.70710826}
+      openMask: 28
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -90.55006, y: 0, z: -12.449974}
+      rotation: {x: 0, y: -1.0000006, z: 0, w: 0.00000050732683}
+      openMask: 192
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -180.85027, y: 0, z: -33.849697}
+      rotation: {x: 0, y: 0.0000010973829, z: 0, w: 1.0000012}
+      openMask: 64
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -106.25003, y: 0, z: 53.85007}
+      rotation: {x: 0, y: -0.7071074, z: 0, w: -0.70710665}
+      openMask: 48
+      themeId: 4
+    - prefabId: 8
+      offset: {x: -159.7503, y: 0, z: -85.84992}
+      rotation: {x: 0, y: -0.7071084, z: 0, w: -0.70710695}
+      openMask: 1
+      themeId: -1
+  - label: Lv5_fbc395c4
+    difficulty: 5
+    parts:
+    - prefabId: 7
+      offset: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      openMask: 132
+      themeId: -1
+    - prefabId: 5
+      offset: {x: 0.0000011146404, y: 0, z: 25.5}
+      rotation: {x: 0, y: 0.00000004371139, z: 0, w: 1}
+      openMask: 15
+      themeId: 4
+    - prefabId: 4
+      offset: {x: -25.500006, y: 0, z: 25.500008}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: 0.0000044585618, y: 0, z: 51}
+      rotation: {x: 0, y: 0.00000008742278, z: 0, w: 1}
+      openMask: 3
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 25.50001, y: 0, z: 25.499992}
+      rotation: {x: 0, y: 0.707107, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 0
+    - prefabId: 1
+      offset: {x: 46.000023, y: 0, z: 28.69998}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: 0.7071068}
+      openMask: 64
+      themeId: 3
+    - prefabId: 0
+      offset: {x: 6.2500105, y: 0, z: 76.5}
+      rotation: {x: 0, y: 0.7071067, z: 0, w: -0.70710695}
+      openMask: 640
+      themeId: 3
+    - prefabId: 1
+      offset: {x: -46.00002, y: 0, z: 28.500015}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071072}
+      openMask: 216
+      themeId: 2
+    - prefabId: 6
+      offset: {x: 25.5, y: 0, z: 6.2499986}
+      rotation: {x: 0, y: -0.0000000842937, z: 0, w: -1.0000001}
+      openMask: 7
+      themeId: 3
+    - prefabId: 3
+      offset: {x: 25.499994, y: 0, z: -19.250002}
+      rotation: {x: 0, y: 0.0000001280051, z: 0, w: 1.0000001}
+      openMask: 3
+      themeId: 3
+    - prefabId: 4
+      offset: {x: 51.000008, y: 0, z: 6.2499876}
+      rotation: {x: 0, y: -0.70710707, z: 0, w: -0.7071068}
+      openMask: 3
+      themeId: 1
+    - prefabId: 2
+      offset: {x: 66.50002, y: 0, z: 9.449982}
+      rotation: {x: 0, y: -1.0000004, z: 0, w: 0.0000002528811}
+      openMask: 4
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 22.499985, y: 0, z: -39.750008}
+      rotation: {x: 0, y: 1.0000002, z: 0, w: -0.00000017171651}
+      openMask: 130
+      themeId: 0
+    - prefabId: 6
+      offset: {x: 0.000021606684, y: 0, z: 102.00001}
+      rotation: {x: 0, y: -0.70710707, z: 0, w: -0.70710677}
+      openMask: 7
+      themeId: 0
+    - prefabId: 4
+      offset: {x: -25.499992, y: 0, z: 102.00003}
+      rotation: {x: 0, y: 0.7071072, z: 0, w: 0.70710677}
+      openMask: 3
+      themeId: 5
+    - prefabId: 3
+      offset: {x: 0.000038734477, y: 0, z: 127.50003}
+      rotation: {x: 0, y: -1.0000002, z: 0, w: 0.00000025444567}
+      openMask: 3
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -46.000015, y: 0, z: 98.80006}
+      rotation: {x: 0, y: -0.70710737, z: 0, w: -0.7071068}
+      openMask: 145
+      themeId: 3
+    - prefabId: 1
+      offset: {x: 3.0000541, y: 0, z: 148.00006}
+      rotation: {x: 0, y: 1.0000004, z: 0, w: -0.0000002981571}
+      openMask: 44
+      themeId: 3
+    - prefabId: 5
+      offset: {x: -49.20001, y: 0, z: 119.30009}
+      rotation: {x: 0, y: 0.7071069, z: 0, w: -0.7071075}
+      openMask: 15
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -74.70004, y: 0, z: 119.30008}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.70710754}
+      openMask: 3
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -49.2, y: 0, z: 144.80011}
+      rotation: {x: 0, y: -0.00000046517994, z: 0, w: -1.0000006}
+      openMask: 3
+      themeId: 3
+    - prefabId: 4
+      offset: {x: -23.699972, y: 0, z: 119.300064}
+      rotation: {x: 0, y: -0.7071076, z: 0, w: -0.7071069}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -49.19998, y: 0, z: 164.10011}
+      rotation: {x: 0, y: -0.00000050889133, z: 0, w: -1.0000006}
+      openMask: 48
+      themeId: 1
+    - prefabId: 1
+      offset: {x: -95.20007, y: 0, z: 122.300095}
+      rotation: {x: 0, y: 1.0000006, z: 0, w: -0.00000059005595}
+      openMask: 2
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -8.199949, y: 0, z: 122.50003}
+      rotation: {x: 0, y: -0.00000059005595, z: 0, w: -1.0000008}
+      openMask: 1
+      themeId: 0
+    - prefabId: 6
+      offset: {x: -66.500046, y: 0, z: 25.30002}
+      rotation: {x: 0, y: -1.0000005, z: 0, w: 0.0000003371748}
+      openMask: 7
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -66.50003, y: 0, z: 50.800045}
+      rotation: {x: 0, y: 0.0000003808862, z: 0, w: 1.0000005}
+      openMask: 3
+      themeId: 1
+    - prefabId: 3
+      offset: {x: -92.000084, y: 0, z: 25.300056}
+      rotation: {x: 0, y: 0.7071075, z: 0, w: 0.7071069}
+      openMask: 3
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -66.500015, y: 0, z: 70.100044}
+      rotation: {x: 0, y: 0.0000004245976, z: 0, w: 1.0000005}
+      openMask: 48
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -111.30011, y: 0, z: 25.300097}
+      rotation: {x: 0, y: -0.70710754, z: 0, w: -0.7071068}
+      openMask: 16
+      themeId: 3
+    - prefabId: 6
+      offset: {x: -66.500015, y: 0, z: 101.80009}
+      rotation: {x: 0, y: 0.00000046361538, z: 0, w: 1.0000006}
+      openMask: 7
+      themeId: 2
+    - prefabId: 3
+      offset: {x: -92.00003, y: 0, z: 101.800095}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.70710766}
+      openMask: 3
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -63.300034, y: 0, z: 86.30008}
+      rotation: {x: 0, y: 0.7071076, z: 0, w: 0.7071069}
+      openMask: 1
+      themeId: 5
+    - prefabId: 1
+      offset: {x: -112.50007, y: 0, z: 98.600105}
+      rotation: {x: 0, y: 0.7071078, z: 0, w: 0.7071069}
+      openMask: 16
+      themeId: 1
+    - prefabId: 5
+      offset: {x: -49.199978, y: 0, z: 183.40013}
+      rotation: {x: 0, y: -0.7071069, z: 0, w: 0.70710766}
+      openMask: 15
+      themeId: 3
+    - prefabId: 3
+      offset: {x: -23.69994, y: 0, z: 183.40013}
+      rotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071077}
+      openMask: 3
+      themeId: 2
+    - prefabId: 2
+      offset: {x: -64.70001, y: 0, z: 180.20012}
+      rotation: {x: 0, y: -1.0000007, z: 0, w: 0.0000006322028}
+      openMask: 13
+      themeId: 0
+    - prefabId: 1
+      offset: {x: -52.399975, y: 0, z: 203.90015}
+      rotation: {x: 0, y: 0.0000005916205, z: 0, w: 1.0000008}
+      openMask: 64
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -8.199926, y: 0, z: 180.40013}
+      rotation: {x: 0, y: -0.00000071649646, z: 0, w: -1.0000007}
+      openMask: 2
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -69.70001, y: 0, z: 79.40005}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071075}
+      openMask: 1
+      themeId: 1
+    - prefabId: 2
+      offset: {x: -70.200035, y: 0, z: 180.00012}
+      rotation: {x: 0, y: -1.0000008, z: 0, w: 0.00000071649646}
+      openMask: 11
+      themeId: 4
+    - prefabId: 1
+      offset: {x: -12.499956, y: 0, z: 147.80006}
+      rotation: {x: 0, y: -0.00000037932165, z: 0, w: -1.0000005}
+      openMask: 13
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -40.00001, y: 0, z: 39.000015}
+      rotation: {x: 0, y: -0.7071073, z: 0, w: -0.7071069}
+      openMask: 24
+      themeId: 4
+    - prefabId: 2
+      offset: {x: -31.70001, y: 0, z: 31.70002}
+      rotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071073}
+      openMask: 24
+      themeId: 1
+    - prefabId: 1
+      offset: {x: 37.999992, y: 0, z: -45.750023}
+      rotation: {x: 0, y: -0.70710725, z: 0, w: -0.7071069}
+      openMask: 128
+      themeId: 3
+    - prefabId: 2
+      offset: {x: -26.799965, y: 0, z: 144.60008}
+      rotation: {x: 0, y: 0.7071075, z: 0, w: 0.7071068}
+      openMask: 16
+      themeId: 5
+    - prefabId: 1
+      offset: {x: -25.700003, y: 0, z: 42.2}
+      rotation: {x: 0, y: -0.00000037932165, z: 0, w: -1.0000005}
+      openMask: 129
+      themeId: 4
+    - prefabId: 8
+      offset: {x: -85.700066, y: 0, z: 183.00018}
+      rotation: {x: 0, y: 0.70710796, z: 0, w: 0.7071068}
+      openMask: 1
+      themeId: -1
