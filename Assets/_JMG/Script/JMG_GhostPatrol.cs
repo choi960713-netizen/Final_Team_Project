@@ -57,6 +57,12 @@ public class JMG_GhostPatrol : MonoBehaviour
     [Header("Animation")]
     [SerializeField] private Animator animator;
 
+    [Header("Look Away Chase")]
+    [SerializeField] private bool useLookAwayChase = false;
+    [SerializeField] private float lookDetectionRange = 20f;
+    [SerializeField] private float lookDetectionAngle = 60f;
+
+
     private static readonly int GhostStateHash =
         Animator.StringToHash("GhostState");
 
@@ -193,6 +199,20 @@ public class JMG_GhostPatrol : MonoBehaviour
             return;
         }
 
+        // 소년 귀신 시선 판정
+        // 울음, 분노, 공격 상태는 위에서 먼저 처리됨
+        if (useLookAwayChase && isChasing && player != null)
+        {
+            if (IsPlayerLookingAtGhost())
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+
+                SetGhostState(IDLE);
+                return;
+            }
+        }
+
         // 플레이어 시야 확인
         if (player != null)
         {
@@ -258,6 +278,47 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         UpdateCryEvent();
         UpdateTeleportEvent();
+    }
+
+    private bool IsPlayerLookingAtGhost()
+    {
+        if (player == null)
+            return false;
+
+        KTS.PlayerMovement playerMovement =
+            player.GetComponentInParent<KTS.PlayerMovement>();
+
+        if (playerMovement == null)
+            return false;
+
+        float distance = Vector3.Distance(
+            player.position,
+            transform.position
+        );
+
+        if (distance > lookDetectionRange)
+            return false;
+
+        Vector2 look = playerMovement.NetworkLookRotation;
+
+        Quaternion cameraRotation = Quaternion.Euler(
+            look.x,
+            look.y,
+            0f
+        );
+
+        Vector3 cameraForward = cameraRotation * Vector3.forward;
+
+        Vector3 directionToGhost =
+            (transform.position + Vector3.up * eyeHeight -
+            (player.position + Vector3.up * playerHeight)).normalized;
+
+        float angle = Vector3.Angle(
+            cameraForward,
+            directionToGhost
+        );
+
+        return angle <= lookDetectionAngle * 0.5f;
     }
 
     // =================================
@@ -514,6 +575,16 @@ public class JMG_GhostPatrol : MonoBehaviour
         {
             loseTimer = 0f;
 
+            // 플레이어가 바라보면 소년 귀신 정지
+            if (useLookAwayChase && IsPlayerLookingAtGhost())
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+
+                SetGhostState(IDLE);
+                return;
+            }
+
             if (distance <= attackRange)
             {
                 StartAttack();
@@ -617,7 +688,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             agent.ResetPath();
 
             // 순간이동한 위치에서 대기
-            isWaiting = true; 
+            isWaiting = true;
             waitTimer = 1.5f;
 
             SetGhostState(IDLE);
@@ -956,7 +1027,7 @@ public class JMG_GhostPatrol : MonoBehaviour
         player = newPlayer;
     }
 
-    public void OnAttackAnimationHit() 
+    public void OnAttackAnimationHit()
     {
         if (!isAttacking || hasAppliedAttackDamage)
             return;
@@ -985,7 +1056,7 @@ public class JMG_GhostPatrol : MonoBehaviour
         if (player == null)
             return;
 
-        KTS.PlayerStatus playerStatus = 
+        KTS.PlayerStatus playerStatus =
             player.GetComponent<KTS.PlayerStatus>();
 
         if (playerStatus == null)

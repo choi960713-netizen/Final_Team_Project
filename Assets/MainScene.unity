@@ -24996,15 +24996,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostPatrol
   waypoints:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 574682031}
+  - {fileID: 1013220630}
+  - {fileID: 319764835}
+  - {fileID: 1439071123}
+  - {fileID: 789345732}
+  - {fileID: 669937266}
   patrolSpeed: 3.5
   waitTime: 2
   useTeleport: 1
@@ -25032,9 +25029,12 @@ MonoBehaviour:
   noiseVerticalRange: 3
   investigationSpeed: 4
   investigationTime: 5
-  attackDamage: 1
+  attackDamage: 0
   attackHitTime: 0.45
-  animator: {fileID: 0}
+  animator: {fileID: 856159238}
+  useLookAwayChase: 1
+  lookDetectionRange: 20
+  lookDetectionAngle: 60
 --- !u!195 &717595983
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -25064,7 +25064,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 717595981}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 17c81c0d057a997458b805d71b69f466, type: 3}
   m_Name: 
@@ -28822,6 +28822,11 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 4941625598743076173, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
+--- !u!95 &856159238 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 6652899888886338221, guid: 81422b84f99da56479ace6f2905f0e93, type: 3}
+  m_PrefabInstance: {fileID: 717595980}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &856410350
 GameObject:
   m_ObjectHideFlags: 0
@@ -40735,6 +40740,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fc78f875f6aa5014f92a5a4bb19a368b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.VoiceTest
+--- !u!95 &1322809527 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 6336809706933368455, guid: 576a752fe96370a4fab6a75cddcd05fd, type: 3}
+  m_PrefabInstance: {fileID: 1463698958}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1324213048 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3614730447759455787, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
@@ -42254,9 +42264,12 @@ MonoBehaviour:
   noiseVerticalRange: 3
   investigationSpeed: 4
   investigationTime: 5
-  attackDamage: 1
+  attackDamage: 0
   attackHitTime: 0.45
   animator: {fileID: 1371059063}
+  useLookAwayChase: 0
+  lookDetectionRange: 20
+  lookDetectionAngle: 60
 --- !u!195 &1371059062
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -45202,15 +45215,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostPatrol
   waypoints:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 574682031}
+  - {fileID: 1013220630}
+  - {fileID: 319764835}
+  - {fileID: 1439071123}
+  - {fileID: 789345732}
+  - {fileID: 669937266}
   patrolSpeed: 3.5
   waitTime: 2
   useTeleport: 1
@@ -45218,7 +45228,7 @@ MonoBehaviour:
   teleportInterval: 20
   teleportHideTime: 0.35
   teleportMinPlayerDistance: 8
-  useRandomCry: 0
+  useRandomCry: 1
   cryCheckInterval: 25
   cryChance: 0.3
   maxCryDuration: 10
@@ -45238,9 +45248,12 @@ MonoBehaviour:
   noiseVerticalRange: 3
   investigationSpeed: 4
   investigationTime: 5
-  attackDamage: 1
+  attackDamage: 0
   attackHitTime: 0.45
-  animator: {fileID: 0}
+  animator: {fileID: 1322809527}
+  useLookAwayChase: 0
+  lookDetectionRange: 20
+  lookDetectionAngle: 60
 --- !u!195 &1463698961
 NavMeshAgent:
   m_ObjectHideFlags: 0

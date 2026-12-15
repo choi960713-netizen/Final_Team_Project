@@ -1,4 +1,4 @@
-using Fusion;
+﻿using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -34,6 +34,10 @@ namespace KTS
 
         [Networked] private NetworkButtons PreviousButtons { get; set; }
         [Networked] public NetworkBool IsCrouching { get; set; }
+
+        //소년 귀신 이벤트 전용 [JMG]
+        // 플레이어의 시선 방향을 모든 클라이언트에 공유
+        [Networked] public Vector2 NetworkLookRotation { get; private set; }
 
         // ★ 네트워크 점프 준비 타이머
         [Networked] private TickTimer JumpTimer { get; set; }
@@ -107,6 +111,10 @@ namespace KTS
         {
             if (GetInput(out GameplayInput input))
             {
+                //타깃 플레이어의 시선 방향 네트워크 동기화
+                if (HasStateAuthority)
+                    NetworkLookRotation = input.LookRotation;
+
                 // 시점 및 캐릭터 회전
                 kcc.SetLookRotation(input.LookRotation);
 
