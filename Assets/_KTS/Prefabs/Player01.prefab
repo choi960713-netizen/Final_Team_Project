@@ -2018,6 +2018,9 @@ MonoBehaviour:
   healthLimit: 10
   _Health: 0
   _MaxHealth: 0
+  _TotalExperience: 0
+  _TeamExperience: 0
+  _PersonalExperience: 0
 --- !u!114 &3210091675786525029
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3168,6 +3171,10 @@ PrefabInstance:
     - target: {fileID: 343520902168436204, guid: c0ea9a69b4468e846adb65b839e96cdd, type: 3}
       propertyPath: m_Name
       value: Player04
+      objectReference: {fileID: 0}
+    - target: {fileID: 343520902168436204, guid: c0ea9a69b4468e846adb65b839e96cdd, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1121324685818824534, guid: c0ea9a69b4468e846adb65b839e96cdd, type: 3}
       propertyPath: m_LocalScale.x

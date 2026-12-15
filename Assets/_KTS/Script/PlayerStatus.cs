@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using Fusion;
 
 namespace KTS
@@ -81,6 +81,12 @@ namespace KTS
 
             if (IsDead)
                 print("플레이어 사망");
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_TakeDamage(int amount)
+        {
+            TakeDamage(amount);
         }
 
         // 체력 회복
