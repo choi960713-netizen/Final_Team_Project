@@ -50,8 +50,18 @@ public class JMG_GhostPatrol : MonoBehaviour
     [SerializeField] private float investigationSpeed = 4f;
     [SerializeField] private float investigationTime = 5f;
 
+    [Header("Attack Damage")]
+    [SerializeField] private int attackDamage = 1;
+    [SerializeField] private float attackHitTime = 0.45f;
+
     [Header("Animation")]
     [SerializeField] private Animator animator;
+
+    [Header("Look Away Chase")]
+    [SerializeField] private bool useLookAwayChase = false;
+    [SerializeField] private float lookDetectionRange = 20f;
+    [SerializeField] private float lookDetectionAngle = 60f;
+
 
     private static readonly int GhostStateHash =
         Animator.StringToHash("GhostState");
@@ -90,6 +100,7 @@ public class JMG_GhostPatrol : MonoBehaviour
     private bool isInvestigating;
     private bool isAttacking;
     private bool isRecovering;
+    private bool hasAppliedAttackDamage;
 
     private Vector3 noisePosition;
 
@@ -188,6 +199,20 @@ public class JMG_GhostPatrol : MonoBehaviour
             return;
         }
 
+        // 소년 귀신 시선 판정
+        // 울음, 분노, 공격 상태는 위에서 먼저 처리됨
+        if (useLookAwayChase && isChasing && player != null)
+        {
+            if (IsPlayerLookingAtGhost())
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+
+                SetGhostState(IDLE);
+                return;
+            }
+        }
+
         // 플레이어 시야 확인
         if (player != null)
         {
@@ -253,6 +278,47 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         UpdateCryEvent();
         UpdateTeleportEvent();
+    }
+
+    private bool IsPlayerLookingAtGhost()
+    {
+        if (player == null)
+            return false;
+
+        KTS.PlayerMovement playerMovement =
+            player.GetComponentInParent<KTS.PlayerMovement>();
+
+        if (playerMovement == null)
+            return false;
+
+        float distance = Vector3.Distance(
+            player.position,
+            transform.position
+        );
+
+        if (distance > lookDetectionRange)
+            return false;
+
+        Vector2 look = playerMovement.NetworkLookRotation;
+
+        Quaternion cameraRotation = Quaternion.Euler(
+            look.x,
+            look.y,
+            0f
+        );
+
+        Vector3 cameraForward = cameraRotation * Vector3.forward;
+
+        Vector3 directionToGhost =
+            (transform.position + Vector3.up * eyeHeight -
+            (player.position + Vector3.up * playerHeight)).normalized;
+
+        float angle = Vector3.Angle(
+            cameraForward,
+            directionToGhost
+        );
+
+        return angle <= lookDetectionAngle * 0.5f;
     }
 
     // =================================
@@ -390,6 +456,8 @@ public class JMG_GhostPatrol : MonoBehaviour
             return;
 
         isAttacking = true;
+        hasAppliedAttackDamage = false;
+
         attackTimer = attackAnimationDuration;
 
         agent.isStopped = true;
@@ -402,6 +470,12 @@ public class JMG_GhostPatrol : MonoBehaviour
     private void UpdateAttack()
     {
         attackTimer -= Time.deltaTime;
+
+        float elapsedTime = attackAnimationDuration - attackTimer;
+        if (!hasAppliedAttackDamage && elapsedTime >= attackHitTime)
+        {
+            ApplyAttackDamage();
+        }
 
         if (attackTimer <= 0f)
         {
@@ -500,6 +574,16 @@ public class JMG_GhostPatrol : MonoBehaviour
         if (canDetect)
         {
             loseTimer = 0f;
+
+            // 플레이어가 바라보면 소년 귀신 정지
+            if (useLookAwayChase && IsPlayerLookingAtGhost())
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+
+                SetGhostState(IDLE);
+                return;
+            }
 
             if (distance <= attackRange)
             {
@@ -942,8 +1026,54 @@ public class JMG_GhostPatrol : MonoBehaviour
     {
         player = newPlayer;
     }
+
+    // 지하실 생성기로부터 순찰 지점 전달받기
     public void SetWaypoints(Transform[] newWaypoints)
     {
         waypoints = newWaypoints;
+    }
+
+    public void OnAttackAnimationHit()
+    {
+        if (!isAttacking || hasAppliedAttackDamage)
+            return;
+
+        if (player == null)
+            return;
+
+        KTS.PlayerStatus playerStatus =
+            player.GetComponentInParent<KTS.PlayerStatus>();
+
+        if (playerStatus == null)
+        {
+            Debug.LogWarning("플레이어 PlayerStatus를 찾지 못했습니다.");
+            return;
+        }
+
+        hasAppliedAttackDamage = true;
+
+        playerStatus.TakeDamage(1);
+
+        Debug.Log("귀신 공격 적중 ! 플레이어 체력 1 감소");
+    }
+
+    private void ApplyAttackDamage()
+    {
+        if (player == null)
+            return;
+
+        KTS.PlayerStatus playerStatus =
+            player.GetComponent<KTS.PlayerStatus>();
+
+        if (playerStatus == null)
+        {
+            Debug.LogWarning("PlayerStatus를 찾을 수 없습니다.");
+            return;
+        }
+
+        hasAppliedAttackDamage = true;
+        playerStatus.RPC_TakeDamage(attackDamage);
+
+        Debug.Log("귀신 공격 적중 ! 데미지 : " + attackDamage);
     }
 }
