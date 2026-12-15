@@ -588,7 +588,7 @@ namespace KTS
             // 트럭 단말기와 거리 확인
             float distance = Vector3.Distance(playerObject.transform.position, dispatchPoint.position);
             bool isNearby = distance <= dispatchDistance;
-            bool showUI = isNearby && !EmoteMenu.IsOpen;
+            bool showUI = isNearby && !EmoteMenu.IsOpen && !DeathView.LocalDead;
 
             // 트럭 정보 및 상호작용 UI 표시
             dispatchPromptPanel.SetActive(showUI);

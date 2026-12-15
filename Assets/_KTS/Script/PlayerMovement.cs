@@ -47,6 +47,7 @@ namespace KTS
 
         private Vector3 standingCameraPosition;
         private readonly Collider[] standHits = new Collider[32];
+        private PlayerStatus status;
         private SimpleKCC kcc;
         private PlayerInputHandler inputHandler;
         private PlayerInteraction interaction;
@@ -55,6 +56,7 @@ namespace KTS
 
         private void Awake()
         {
+            status = GetComponent<PlayerStatus>();
             kcc = GetComponent<SimpleKCC>();
             interaction = GetComponent<PlayerInteraction>();
             playerAnimation = GetComponent<PlayerAnimation>();
@@ -95,7 +97,7 @@ namespace KTS
         // 현재 틱의 실제 월드 이동 의도 (협동 판정용, 속도 배율 적용 전)
         public Vector3 GetCarryMoveIntent()
         {
-            if (!GetInput(out GameplayInput input)) return Vector3.zero;
+            if (status.IsEliminated || !GetInput(out GameplayInput input)) return Vector3.zero;
             return GetWorldMoveIntent(input);
         }
 
@@ -109,6 +111,15 @@ namespace KTS
 
         public override void FixedUpdateNetwork()
         {
+            if (status.IsEliminated)
+            {
+                if (HasStateAuthority || HasInputAuthority)
+                {
+                    IsJumpPreparing = false;
+                    kcc.Move(Vector3.zero, 0f);
+                }
+                return;
+            }
             if (GetInput(out GameplayInput input))
             {
                 //타깃 플레이어의 시선 방향 네트워크 동기화
@@ -244,7 +255,7 @@ namespace KTS
         private void LateUpdate()
         {
             if (Object == null || !HasInputAuthority) return;
-            if (mainCamera == null || cameraRoot == null || inputHandler == null) return;
+            if (status.IsEliminated || mainCamera == null || cameraRoot == null || inputHandler == null) return;
 
             Vector2 look = inputHandler.LookRotation;
 

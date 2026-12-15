@@ -52,7 +52,7 @@ namespace KTS
         {
             PlayerStatus player = PlayerStatus.Local;
 
-            if (player == null || player.Object == null || !player.Object.IsValid)
+            if (player == null || player.Object == null || !player.Object.IsValid || player.IsEliminated)
             {
                 HideAllPanels();
                 previousItem = null;
