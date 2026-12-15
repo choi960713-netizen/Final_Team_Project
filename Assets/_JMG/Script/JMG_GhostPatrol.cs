@@ -27,7 +27,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
     [Header("Player Detection")]
     private Transform player;
-    [SerializeField] private float detectionRange = 15f;
+    [SerializeField] private float detectionRange = 12f;
     [SerializeField] private float eyeHeight = 1.5f;
     [SerializeField] private float playerHeight = 1f;
     [SerializeField] private float maxVerticalDifference = 1f;
@@ -35,8 +35,8 @@ public class JMG_GhostPatrol : MonoBehaviour
     [Header("Chase Settings")]
     [SerializeField] private float chaseSpeed = 6f;
     [SerializeField] private float angryChaseSpeed = 9f;
-    [SerializeField] private float loseRange = 20f;
-    [SerializeField] private float loseWaitTime = 3f;
+    [SerializeField] private float loseRange = 14f;
+    [SerializeField] private float loseWaitTime = 1.5f;
     [SerializeField] private float angerDuration = 1.5f;
 
     [Header("Attack Settings")]
@@ -59,7 +59,8 @@ public class JMG_GhostPatrol : MonoBehaviour
 
     [Header("Look Away Chase")]
     [SerializeField] private bool useLookAwayChase = false;
-    [SerializeField] private float lookDetectionRange = 20f;
+    [SerializeField] private float lookDetectionRange = 15f;
+    [SerializeField] private float facePlayerTurnSpeed = 540f;
     [SerializeField] private float lookDetectionAngle = 60f;
 
 
@@ -199,20 +200,6 @@ public class JMG_GhostPatrol : MonoBehaviour
             return;
         }
 
-        // 소년 귀신 시선 판정
-        // 울음, 분노, 공격 상태는 위에서 먼저 처리됨
-        if (useLookAwayChase && isChasing && player != null)
-        {
-            if (IsPlayerLookingAtGhost())
-            {
-                agent.isStopped = true;
-                agent.ResetPath();
-
-                SetGhostState(IDLE);
-                return;
-            }
-        }
-
         // 플레이어 시야 확인
         if (player != null)
         {
@@ -321,6 +308,34 @@ public class JMG_GhostPatrol : MonoBehaviour
         return angle <= lookDetectionAngle * 0.5f;
     }
 
+    // 플레이어가 귀신을 바라보면 이동을 멈추고 플레이어 쪽으로 몸을 돌린다.
+    private void StopAndFacePlayer()
+    {
+        if (player == null)
+            return;
+
+        agent.isStopped = true;
+        agent.updateRotation = false;
+
+        if (agent.hasPath)
+            agent.ResetPath();
+
+        Vector3 direction = player.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude > 0.001f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(direction);
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation,
+                targetRotation,
+                facePlayerTurnSpeed * Time.deltaTime
+            );
+        }
+
+        SetGhostState(IDLE);
+    }
+
     // =================================
     // ANIMATION
     // =================================
@@ -347,6 +362,7 @@ public class JMG_GhostPatrol : MonoBehaviour
         loseTimer = 0f;
         destinationUpdateTimer = 0f;
 
+        agent.updateRotation = true;
         agent.isStopped = false;
         agent.speed = chaseSpeed;
 
@@ -392,6 +408,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             loseTimer = 0f;
             destinationUpdateTimer = 0f;
 
+            agent.updateRotation = true;
             agent.isStopped = false;
             agent.speed = angryChaseSpeed;
 
@@ -460,6 +477,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         attackTimer = attackAnimationDuration;
 
+        agent.updateRotation = true;
         agent.isStopped = true;
 
         SetGhostState(ATTACK);
@@ -520,12 +538,22 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         if (isChasing && canSeePlayer)
         {
+            destinationUpdateTimer = 0f;
+
+            // 공격 후에도 플레이어가 귀신을 보고 있으면 플레이어를 바라보며 정지.
+            // 추격/분노 상태는 유지하므로 시선을 돌리면 기존 속도로 재추격한다.
+            if (useLookAwayChase && IsPlayerLookingAtGhost())
+            {
+                StopAndFacePlayer();
+                Debug.Log("경직 종료! 플레이어를 바라보며 정지!");
+                return;
+            }
+
+            agent.updateRotation = true;
             agent.isStopped = false;
             agent.speed = isEnragedChase
                 ? angryChaseSpeed
                 : chaseSpeed;
-
-            destinationUpdateTimer = 0f;
 
             SetGhostState(CHASE);
 
@@ -536,6 +564,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             isChasing = false;
             isEnragedChase = false;
 
+            agent.updateRotation = true;
             agent.isStopped = false;
             agent.speed = patrolSpeed;
 
@@ -575,15 +604,16 @@ public class JMG_GhostPatrol : MonoBehaviour
         {
             loseTimer = 0f;
 
-            // 플레이어가 바라보면 소년 귀신 정지
+            // 플레이어가 귀신을 바라보면 멈추고 플레이어 쪽으로 회전한다.
             if (useLookAwayChase && IsPlayerLookingAtGhost())
             {
-                agent.isStopped = true;
-                agent.ResetPath();
-
-                SetGhostState(IDLE);
+                destinationUpdateTimer = 0f;
+                StopAndFacePlayer();
                 return;
             }
+
+            // 시선을 돌리면 NavMeshAgent 회전과 이동을 다시 활성화한다.
+            agent.updateRotation = true;
 
             if (distance <= attackRange)
             {
@@ -600,6 +630,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
             if (destinationUpdateTimer <= 0f)
             {
+                // ResetPath로 경로가 지워진 경우에도 새 목적지를 즉시 지정한다.
                 agent.SetDestination(player.position);
                 destinationUpdateTimer = DESTINATION_UPDATE_INTERVAL;
             }
@@ -623,6 +654,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         loseTimer = 0f;
 
+        agent.updateRotation = true;
         agent.isStopped = false;
         agent.speed = patrolSpeed;
 
@@ -981,6 +1013,7 @@ public class JMG_GhostPatrol : MonoBehaviour
             previousIndex = randomIndex;
 
             agent.speed = patrolSpeed;
+            agent.updateRotation = true;
             agent.isStopped = false;
 
             bool result = agent.SetDestination(hit.position);
