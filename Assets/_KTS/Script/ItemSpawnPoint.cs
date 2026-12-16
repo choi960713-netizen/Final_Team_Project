@@ -12,11 +12,20 @@ namespace KTS
         [SerializeField] private NetworkObject[] prefabs;
         private NetworkRunner rolledFor;
 
+        private NetworkObject[] GetCandidates()
+        {
+            var room = GetComponentInParent<RoomItemPool>();
+            return room && room.isActiveAndEnabled ? room.Resolve(size, prefabs) : prefabs;
+        }
+
         internal void Roll(NetworkRunner runner)
         {
             if (!runner.IsServer || !isActiveAndEnabled || rolledFor == runner) return;
             rolledFor = runner;
             if (Random.Range(0, 100) >= spawnChance) return;
+
+            var candidates = GetCandidates();
+            if (candidates != null && candidates.Length == 0) return;
 
             // 먼저 생성된 이삿짐의 위치까지 반영하고, 배치 가능한 후보만 추첨한다.
             Physics.SyncTransforms();
@@ -24,9 +33,9 @@ namespace KTS
             var hits = new Collider[1];
             var available = new System.Collections.Generic.List<NetworkObject>();
             bool hasCandidate = false;
-            if (prefabs != null)
+            if (candidates != null)
             {
-                foreach (var prefab in prefabs)
+                foreach (var prefab in candidates)
                 {
                     if (!Matches(prefab)) continue;
                     hasCandidate = true;
@@ -76,9 +85,10 @@ namespace KTS
         {
             Gizmos.color = size == ItemSize.Small ? Color.green : size == ItemSize.Medium ? Color.cyan : Color.magenta;
             Gizmos.DrawSphere(transform.position, 0.08f);
-            if (prefabs == null) return;
+            var candidates = GetCandidates();
+            if (candidates == null) return;
             var matrix = Gizmos.matrix;
-            foreach (var prefab in prefabs)
+            foreach (var prefab in candidates)
             {
                 if (!Matches(prefab)) continue;
                 GetPose(prefab, out _, out var rotation, out var center, out var half);
