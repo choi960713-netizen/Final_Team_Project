@@ -7,24 +7,20 @@ using KTS;
 
 namespace MJS
 {
-    public enum ShopItemType { Heal, Battery }
-
     // 기획이 인스펙터에서 항목을 추가/수정하는 단위
     [System.Serializable]
     public class ShopItem
     {
         public string itemName = "고기";
-        public ShopItemType type;
+        public ItemId itemId = ItemId.Meat;   // 핫바에 들어갈 아이템 종류
         [Min(0)] public int price = 100;
-        [Tooltip("Heal: 회복할 체력 칸 수 / Battery: 회복할 배터리 퍼센트(0~100)")]
-        public float amount = 2f;
-        public Collider buttonCollider;   // 조준 판정용 (캔버스 버튼 위의 얇은 콜라이더)
-        public Image buttonImage;         // 조준했을 때 색을 바꿔 보여줄 버튼 이미지 (없어도 동작)
+        public Collider buttonCollider;       // 조준 판정용 (캔버스 버튼 위의 얇은 콜라이더)
+        public Image buttonImage;             // 하이라이트용 (없어도 동작)
     }
 
     // 상점은 "클릭을 감지하는 로컬 부분"과 "구매를 처리하는 호스트 부분"으로 나뉜다.
     //   로컬(내 화면) : 어디를 보고 있는지, 클릭했는지 확인하고 호스트에 "n번 주세요"라고 요청
-    //   호스트        : 요청이 정당한지 검사하고, 실제로 체력/배터리/돈을 바꿈
+    //   호스트        : 요청이 정당한지 검사하고, 구매자의 핫바에 아이템을 넣고 돈을 깎음
     // 호스트가 최종 결정을 하는 이유: 클라이언트가 값을 마음대로 바꾸면 치트가 되기 때문.
     public class OperatorShop : NetworkBehaviour
     {
@@ -85,7 +81,7 @@ namespace MJS
                 return;
             }
 
-            // 6) 호스트에 구매 요청. 항목 번호만 보낸다. (가격이나 수치는 호스트가 items에서 직접 읽는다)
+            // 6) 호스트에 구매 요청. 항목 번호만 보낸다. (가격이나 아이템 종류는 호스트가 items에서 직접 읽는다)
             RPC_RequestPurchase(aimedIndex);
         }
 
@@ -165,7 +161,6 @@ namespace MJS
         //   RpcSources.All           : 누구나(어느 플레이어든) 이 요청을 보낼 수 있다
         //   RpcTargets.StateAuthority: 실제 실행은 호스트(상태 권한자)에서만 일어난다
         // RpcInfo info = default : Fusion이 "누가 보냈는지" 같은 정보를 자동으로 채워준다.
-        // 이 문법은 Fusion 2 기준으로 작성했다. 컴파일 오류가 나면 문서에서 RpcInfo 사용법을 확인.
         // =====================================================================
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_RequestPurchase(int index, RpcInfo info = default)
@@ -179,7 +174,7 @@ namespace MJS
 
         // =====================================================================
         // [호스트] 구매 검증과 적용
-        // 순서: 요청 검증 → 효과 적용 → 성공했을 때만 돈 차감.
+        // 순서: 요청 검증 → 핫바에 넣기 → 성공했을 때만 돈 차감.
         // 검증 중 하나라도 실패하면 return해서 돈이 빠지지 않는다.
         // =====================================================================
         private void TryPurchase(PlayerRef buyer, int index)
@@ -202,42 +197,19 @@ namespace MJS
             if (truck == null || !truck.HasStateAuthority) return;
             if (truck.TeamMoney < item.price) return;
 
-            // 5) 효과를 줄 대상 컴포넌트
-            PlayerStatus status = playerObject.GetComponent<PlayerStatus>();
-            if (status == null || status.IsDead) return;
+            // 5) 아이템을 받을 플레이어의 핫바
+            PlayerHotbar hotbar = playerObject.GetComponent<PlayerHotbar>();
+            if (hotbar == null) return;
 
-            // 6) 종류별로 "줄 수 있는 상태인지" 확인하고 적용한다.
-            bool applied = false;
-
-            switch (item.type)
+            // 6) 핫바에 넣기. 가득 차서 실패하면 돈을 빼지 않고 거부한다.
+            //    (TryAdd가 성공했을 때만 돈이 빠지도록 순서를 지켜야 한다)
+            if (!hotbar.TryAdd(item.itemId))
             {
-                case ShopItemType.Heal:
-                    // 체력이 이미 가득이면 거부 (돈 낭비 방지)
-                    if (status.Health >= status.MaxHealth) return;
-
-                    // amount는 float이라 정수 칸 수로 변환
-                    status.Heal(Mathf.RoundToInt(item.amount));
-                    applied = true;
-                    break;
-
-                case ShopItemType.Battery:
-                    PlayerFlashlight flashlight = playerObject.GetComponent<PlayerFlashlight>();
-                    if (flashlight == null) return;
-
-                    // 배터리가 이미 가득이면 거부
-                    if (flashlight.Battery >= flashlight.MaxBattery) return;
-
-                    // amount는 퍼센트(0~100). 최대 배터리의 몇 %를 채울지 계산한다.
-                    // 예) MaxBattery 100, amount 50 → 50 충전
-                    float percent = Mathf.Clamp(item.amount, 0f, 100f) / 100f;
-                    flashlight.RechargeBattery(flashlight.MaxBattery * percent);
-                    applied = true;
-                    break;
+                Debug.Log("[Shop] 거부: 핫바가 가득 참");
+                return;
             }
 
-            // 7) 효과가 실제로 적용된 경우에만 돈을 뺀다.
-            if (!applied) return;
-
+            // 7) 성공했을 때만 돈 차감
             truck.TeamMoney -= item.price;
 
             print($"구매 성공 : {item.itemName} / 남은 돈 : {truck.TeamMoney:N0}원");

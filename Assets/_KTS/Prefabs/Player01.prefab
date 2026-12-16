@@ -1768,6 +1768,7 @@ GameObject:
   - component: {fileID: 1390750733568813949}
   - component: {fileID: 3210091675786525029}
   - component: {fileID: 9005777051501048908}
+  - component: {fileID: 3890429761856295375}
   m_Layer: 0
   m_Name: Player01
   m_TagString: Player
@@ -1821,6 +1822,7 @@ MonoBehaviour:
   - {fileID: 1390750733568813949}
   - {fileID: 3210091675786525029}
   - {fileID: 9005777051501048908}
+  - {fileID: 3890429761856295375}
   ForceRemoteRenderTimeframe: 0
 --- !u!54 &1201916261172438227
 Rigidbody:
@@ -1915,8 +1917,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   jumpDelay: 0
+  knockbackDamping: 18
   _IsCrouching:
     RawValue: 0
+  _NetworkLookRotation: {x: 0, y: 0}
   _IsJumpPreparing:
     RawValue: 0
 --- !u!114 &849665418907003293
@@ -2053,6 +2057,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6376dd7fc23b3764483a7349b58502e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PhotonVoice.Fusion::Photon.Voice.Fusion.VoiceNetworkObject
+--- !u!114 &3890429761856295375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7933919208946416300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98cebcf0efaba7e478e2fda5015a9baa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MJS.PlayerHotbar
+  maxStack: 5
+  healAmount: 2
+  batteryPercent: 50
 --- !u!1 &8092662771761049616
 GameObject:
   m_ObjectHideFlags: 0
@@ -3071,6 +3090,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2f6f9120dd197bb459262accaa7033ef, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8250134552300000218}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2f6f9120dd197bb459262accaa7033ef, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4156369044462191387}
   m_SourcePrefab: {fileID: 100100000, guid: 2f6f9120dd197bb459262accaa7033ef, type: 3}
 --- !u!4 &143155780972842945 stripped
 Transform:
@@ -3130,6 +3152,28 @@ MonoBehaviour:
   leftRotationOffset: {x: 0, y: 0, z: 0}
   rightRotationOffset: {x: 0, y: 0, z: 0}
   drawContactDebug: 0
+--- !u!95 &4156369044462191387
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1479523148864474456}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!4 &2288816915289249762 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2f6f9120dd197bb459262accaa7033ef, type: 3}
@@ -3323,6 +3367,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d9db7ffcb1080c94699b1b46d9ab6dcd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8250134552300000318}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d9db7ffcb1080c94699b1b46d9ab6dcd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3093700603625201920}
   m_SourcePrefab: {fileID: 100100000, guid: d9db7ffcb1080c94699b1b46d9ab6dcd, type: 3}
 --- !u!4 &645571921341111432 stripped
 Transform:
@@ -3402,6 +3449,28 @@ MonoBehaviour:
   leftRotationOffset: {x: 0, y: 0, z: 0}
   rightRotationOffset: {x: 0, y: 0, z: 0}
   drawContactDebug: 0
+--- !u!95 &3093700603625201920
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125716635229347616}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!4 &7613459596184618394 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: d9db7ffcb1080c94699b1b46d9ab6dcd, type: 3}
