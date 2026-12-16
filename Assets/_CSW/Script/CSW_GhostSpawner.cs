@@ -27,7 +27,7 @@ public class CSW_GhostSpawner : MonoBehaviour
         if (count == 0) return;
         if (map == null || startRoom == null || ghostPrefab == null ||
             !ghostPrefab.TryGetComponent<NavMeshAgent>(out var prefabAgent) ||
-            !ghostPrefab.TryGetComponent<JMG_GhostPatrol>(out var prefabPatrol))
+            !ghostPrefab.TryGetComponent<CSW_GhostPatrol>(out var prefabPatrol))
         {
             Debug.LogWarning("유령 프리팹의 루트에 NavMeshAgent와 JMG_GhostPatrol을 등록하세요.");
             return;
@@ -95,7 +95,7 @@ public class CSW_GhostSpawner : MonoBehaviour
             int index = spawnCandidates[random];
             spawnCandidates.RemoveAt(random);
             GameObject ghost = Instantiate(ghostPrefab, reachable[index], Quaternion.identity, ghostRoot.transform);
-            ghost.GetComponent<JMG_GhostPatrol>().SetWaypoints(points);
+            ghost.GetComponent<CSW_GhostPatrol>().SetWaypoints(points);
             ghost.SetActive(true);
         }
         ghostRoot.SetActive(true);
