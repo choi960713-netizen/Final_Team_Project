@@ -82,25 +82,10 @@ namespace KTS
             if (playerEmote != null)
                 playerEmote.SetCharacterAnimator(newAnimator);
 
-            // 자신의 캐릭터는 1인칭 카메라에서 숨기기
-            if (HasInputAuthority)
-                HideLocalBody(selectedModel);
+            if (HasInputAuthority && TryGetComponent(out PlayerMovement movement))
+                movement.SetFirstPersonModel(newAnimator);
 
             appliedIndex = index;
-        }
-
-        // 자신의 캐릭터 외형 숨기기
-        private void HideLocalBody(GameObject model)
-        {
-            int layer = LayerMask.NameToLayer("LocalPlayerBody");
-
-            if (layer == -1) return;
-
-            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
-                renderer.gameObject.layer = layer;
-
-            if (Camera.main != null)
-                Camera.main.cullingMask &= ~(1 << layer);
         }
     }
 }

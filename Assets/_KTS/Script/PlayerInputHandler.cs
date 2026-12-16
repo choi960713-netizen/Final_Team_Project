@@ -69,7 +69,7 @@ namespace KTS
             gameplayInput.LookRotation.x -= mouseDelta.y;
             gameplayInput.LookRotation.y += mouseDelta.x;
 
-            gameplayInput.LookRotation.x = Mathf.Clamp(gameplayInput.LookRotation.x, -85f, 85f);
+            gameplayInput.LookRotation.x = Mathf.Clamp(gameplayInput.LookRotation.x, -85f, 45f);
             gameplayInput.LookRotation.y = Mathf.DeltaAngle(0f, gameplayInput.LookRotation.y);
 
             // 점프 및 달리기

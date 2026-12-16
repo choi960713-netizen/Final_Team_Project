@@ -50,6 +50,7 @@ namespace KTS
         [SerializeField] private GameObject truckPanel;
         // 네트워크 배송 정보
         [Networked] public int TeamMoney { get; set; }
+        [Networked] public int TotalEarned { get; set; }   // [MJS 추가] 누적 배송 수익 (상점에서 써도 줄지 않음)
         [Networked] public int CargoCount { get; set; }
         [Networked] public int CargoValue { get; set; }
         [Networked] public int DeliveryCount { get; set; }
@@ -261,6 +262,7 @@ namespace KTS
 
             // 팀 공용 수익 누적
             TeamMoney = previousMoney + earnedMoney;
+            TotalEarned += earnedMoney;   // [MJS 추가] 진행도용 누적값. TeamMoney와 달리 차감하지 않는다.
             DeliveryCount++;
             experience.Commit(Runner, shipment);
 
