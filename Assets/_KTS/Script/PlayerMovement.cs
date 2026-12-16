@@ -32,6 +32,16 @@ namespace KTS
         [Header("Jump Settings")]
         [SerializeField, Min(0f)] private float jumpDelay = 0.2f;
 
+        // [MJS 추가] 벽 함정 넉백 설정
+        // 넉백 속도가 1초에 얼마나 줄어드는지 (클수록 빨리 멈춤)
+        [Header("Knockback Settings")]
+        [SerializeField] private float knockbackDamping = 18f;
+
+        // [MJS 추가] 현재 남아있는 넉백 속도.
+        // [Networked]로 둔 이유: 호스트가 값을 정하고 모든 피어가 같은 값으로 이동을 계산해야
+        // 클라이언트 예측과 호스트 결과가 어긋나는 현상(러버밴딩)이 생기지 않는다.
+        [Networked] private Vector3 KnockbackVelocity { get; set; }
+
         [Networked] private NetworkButtons PreviousButtons { get; set; }
         [Networked] public NetworkBool IsCrouching { get; set; }
 
@@ -109,10 +119,27 @@ namespace KTS
             return Quaternion.Euler(0f, input.LookRotation.y, 0f) * new Vector3(move.x, 0f, move.y);
         }
 
+        // [MJS 추가] 벽 함정(WallPushTrap) 등 외부에서 넉백 속도를 전달받는 함수
+        // 호출한 쪽이 호스트에서만 부르더라도, 여기서도 한 번 더 호스트인지 확인한다.
+        public void ApplyWallKnockback(Vector3 velocity)
+        {
+            // 넉백 등록은 State Authority(호스트)에서만
+            if (!HasStateAuthority)
+                return;
+
+            // 이미 넉백 중이면 합산 (여러 번 맞아도 값이 사라지지 않게)
+            KnockbackVelocity += velocity;
+        }
+
         public override void FixedUpdateNetwork()
         {
             if (status.IsEliminated)
             {
+                // [MJS 추가] 탈락 중에는 이 함수가 일찍 끝나서 넉백 감쇠가 돌지 않는다.
+                // 남은 넉백이 부활 후에 튀어나오지 않도록 호스트가 초기화한다.
+                if (HasStateAuthority)
+                    KnockbackVelocity = Vector3.zero;
+
                 if (HasStateAuthority || HasInputAuthority)
                 {
                     IsJumpPreparing = false;
@@ -182,6 +209,27 @@ namespace KTS
                     velocity = Vector3.zero;
                 else if (cooperativeItem != null && cooperativeItem.IsCooperativeCarrying)
                     velocity = cooperativeItem.GetCooperativeVelocity(Object, moveIntent);
+
+                // =====================================
+                // [MJS 추가] 벽 함정 넉백 적용
+                // 위에서 속도가 0이 되었더라도(운반 고정 등) 넉백은 더해져서 밀려난다.
+                // =====================================
+                if (KnockbackVelocity.sqrMagnitude > 0.01f)
+                {
+                    // 기존 이동속도에 넉백 속도 추가
+                    // (모든 피어가 같은 값으로 계산하므로 예측과 결과가 일치한다)
+                    velocity += KnockbackVelocity;
+
+                    // 감쇠(점점 줄이기)는 State Authority에서만 처리
+                    // → 복제된 값이 모든 피어에 같게 줄어든다
+                    if (HasStateAuthority)
+                    {
+                        KnockbackVelocity = Vector3.MoveTowards(
+                            KnockbackVelocity,
+                            Vector3.zero,
+                            knockbackDamping * Runner.DeltaTime);
+                    }
+                }
 
                 float jumpImpulse = 0f;
 
