@@ -65,6 +65,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _PatinaMap:
+        m_Texture: {fileID: 2800000, guid: 218a924bb706a434fab596b40a9a2a13, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _SpecGlossMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -98,16 +102,19 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EnvironmentReflections: 1
+    - _Ferrous: 0
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _Metallic: 0.04
     - _OcclusionStrength: 1
     - _Parallax: 0.005
+    - _PolyFacetBlend: 0.42
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _RimPower: 4
     - _RimStrength: 0.24
+    - _Saturation: 1.24
     - _Smoothness: 0.42
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
@@ -115,6 +122,7 @@ Material:
     - _SrcBlendAlpha: 1
     - _Surface: 0
     - _ToonSoftness: 0.22
+    - _Wear: 0.78
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
