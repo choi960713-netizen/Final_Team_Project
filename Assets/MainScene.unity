@@ -25030,14 +25030,14 @@ MonoBehaviour:
   cryCheckInterval: 25
   cryChance: 0.3
   maxCryDuration: 10
-  detectionRange: 8
+  detectionRange: 12
   eyeHeight: 1.5
   playerHeight: 1
   maxVerticalDifference: 1
-  chaseSpeed: 5.5
-  angryChaseSpeed: 10
-  loseRange: 20
-  loseWaitTime: 2.5
+  chaseSpeed: 6
+  angryChaseSpeed: 9
+  loseRange: 14
+  loseWaitTime: 1.5
   angerDuration: 1.5
   attackRange: 2.5
   attackAnimationDuration: 1
@@ -25050,8 +25050,9 @@ MonoBehaviour:
   attackHitTime: 0.45
   animator: {fileID: 856159238}
   useLookAwayChase: 1
-  lookDetectionRange: 20
-  lookDetectionAngle: 60
+  lookDetectionRange: 14
+  facePlayerTurnSpeed: 540
+  lookDetectionAngle: 40
 --- !u!195 &717595983
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -42286,6 +42287,7 @@ MonoBehaviour:
   animator: {fileID: 1371059063}
   useLookAwayChase: 0
   lookDetectionRange: 20
+  facePlayerTurnSpeed: 540
   lookDetectionAngle: 60
 --- !u!195 &1371059062
 NavMeshAgent:
@@ -45270,6 +45272,7 @@ MonoBehaviour:
   animator: {fileID: 1322809527}
   useLookAwayChase: 0
   lookDetectionRange: 20
+  facePlayerTurnSpeed: 540
   lookDetectionAngle: 60
 --- !u!195 &1463698961
 NavMeshAgent:
