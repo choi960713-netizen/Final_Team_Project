@@ -285,6 +285,7 @@ GameObject:
   - component: {fileID: 330585545}
   - component: {fileID: 330585544}
   - component: {fileID: 330585547}
+  - component: {fileID: 8180671000000001001}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -3447,6 +3448,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54873998fa584974a270206184cdac9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.ContributionZone
+--- !u!114 &8180671000000001001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1b2c0940b8342f0905babc24159a7ee, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.DeathView
+  deathClip: {fileID: -203655887218126122, guid: 88ac844a8d77d414c96b687b748ce989, type: 3}
+  font: {fileID: 11400000, guid: c5d13ff38e1efd54d8dd4b79f02cefe6, type: 2}
+  distance: 3.2
+  height: 1.2
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

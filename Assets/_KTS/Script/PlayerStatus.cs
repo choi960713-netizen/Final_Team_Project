@@ -34,6 +34,20 @@ namespace KTS
             PersonalExperience = account.personal;
         }
 
+        private void LateUpdate()
+        {
+            if (IsEliminated)
+            {
+                pose ??= new DeathPose();
+                pose.UpdatePose(this, DeathView.Clip);
+            }
+            else if (pose != null)
+            {
+                pose.Clear();
+                pose = null;
+            }
+        }
+
         public override void Render()
         {
             if (observedTotal == TotalExperience && observedTeam == TeamExperience && observedPersonal == PersonalExperience) return;
@@ -44,6 +58,41 @@ namespace KTS
         }
 
         public bool IsDead => Health <= 0;
+        public bool IsEliminated => DeathView.Enabled && Object != null && Object.IsValid && MaxHealth > 0 && IsDead;
+        [Networked] private int DeathTick { get; set; }
+        internal float DeathTime => Mathf.Max(0, (int)Runner.Tick - DeathTick) * Runner.DeltaTime;
+        private DeathPose pose;
+
+        private void Eliminate()
+        {
+            if (!HasStateAuthority || !IsEliminated || DeathTick != 0) return;
+            DeathTick = (int)Runner.Tick;
+            Interaction?.ReleaseOnDisconnect();
+            if (Flashlight != null) Flashlight.IsFlashlightOn = false;
+        }
+
+#if UNITY_EDITOR
+        private bool testDeath;
+
+        [ContextMenu("KTS/Test Death (Host)")]
+        private void RequestTestDeath()
+        {
+            if (Application.isPlaying && DeathView.Enabled && Object != null && Object.IsValid && HasStateAuthority)
+                testDeath = true;
+        }
+#endif
+
+        public override void FixedUpdateNetwork()
+        {
+#if UNITY_EDITOR
+            if (testDeath)
+            {
+                testDeath = false;
+                if (DeathView.Enabled && HasStateAuthority) TakeDamage(Health);
+            }
+#endif
+            if (IsEliminated) Eliminate();
+        }
 
         // 플레이어 초기화
         public override void Spawned()
@@ -57,6 +106,7 @@ namespace KTS
                 SyncExperience(ExperienceStore.Join(this));
                 MaxHealth = Mathf.Clamp(startingMaxHealth, 1, healthLimit);
                 Health = MaxHealth;
+                DeathTick = 0;
             }
 
             if (HasInputAuthority)
@@ -66,6 +116,8 @@ namespace KTS
         // 플레이어 제거
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            pose?.Clear();
+            pose = null;
             if (Local == this)
                 Local = null;
         }
@@ -80,7 +132,10 @@ namespace KTS
             print($"플레이어 피해 : {amount} / 남은 체력 : {Health}");
 
             if (IsDead)
+            {
+                Eliminate();
                 print("플레이어 사망");
+            }
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]

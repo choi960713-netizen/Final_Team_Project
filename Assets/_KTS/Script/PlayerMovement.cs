@@ -1,9 +1,7 @@
-
-using Fusion;
+﻿using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-
 namespace KTS
 {
     [RequireComponent(typeof(SimpleKCC))]
@@ -30,25 +28,26 @@ namespace KTS
         [SerializeField] private float characterRadius = 0.17f;
         [SerializeField] private LayerMask standBlockMask = ~0;
 
+        // ★ 점프 준비 시간
         [Header("Jump Settings")]
         [SerializeField, Min(0f)] private float jumpDelay = 0.2f;
-
-        // 벽 함정 넉백 설정
-        [Header("Knockback Settings")]
-        [SerializeField] private float knockbackDamping = 18f;
-
-        [Networked] private Vector3 KnockbackVelocity { get; set; }
 
         [Networked] private NetworkButtons PreviousButtons { get; set; }
         [Networked] public NetworkBool IsCrouching { get; set; }
 
+        //소년 귀신 이벤트 전용 [JMG]
+        // 플레이어의 시선 방향을 모든 클라이언트에 공유
+        [Networked] public Vector2 NetworkLookRotation { get; private set; }
+
+        // ★ 네트워크 점프 준비 타이머
         [Networked] private TickTimer JumpTimer { get; set; }
 
+        // ★ 점프 준비 상태
         [Networked] public NetworkBool IsJumpPreparing { get; private set; }
 
         private Vector3 standingCameraPosition;
         private readonly Collider[] standHits = new Collider[32];
-
+        private PlayerStatus status;
         private SimpleKCC kcc;
         private PlayerInputHandler inputHandler;
         private PlayerInteraction interaction;
@@ -57,6 +56,7 @@ namespace KTS
 
         private void Awake()
         {
+            status = GetComponent<PlayerStatus>();
             kcc = GetComponent<SimpleKCC>();
             interaction = GetComponent<PlayerInteraction>();
             playerAnimation = GetComponent<PlayerAnimation>();
@@ -67,8 +67,7 @@ namespace KTS
             kcc.SetGravity(gravity);
 
             // 기본 카메라 위치 저장
-            if (cameraRoot != null)
-                standingCameraPosition = cameraRoot.localPosition;
+            standingCameraPosition = cameraRoot.localPosition;
 
             if (HasInputAuthority)
             {
@@ -91,58 +90,51 @@ namespace KTS
 
                 HideLocalBody();
 
-                if (inputHandler != null)
-                    inputHandler.LockCursor();
+                if (inputHandler != null) inputHandler.LockCursor();
             }
         }
 
-        // 현재 틱의 실제 월드 이동 의도 (협동 판정용)
+        // 현재 틱의 실제 월드 이동 의도 (협동 판정용, 속도 배율 적용 전)
         public Vector3 GetCarryMoveIntent()
         {
-            if (!GetInput(out GameplayInput input))
-                return Vector3.zero;
-
+            if (status.IsEliminated || !GetInput(out GameplayInput input)) return Vector3.zero;
             return GetWorldMoveIntent(input);
         }
 
-        public float CarryWalkSpeed =>
-            IsCrouching ? walkSpeed * crouchSpeedMultiplier : walkSpeed;
+        public float CarryWalkSpeed => IsCrouching ? walkSpeed * crouchSpeedMultiplier : walkSpeed;
 
         private static Vector3 GetWorldMoveIntent(GameplayInput input)
         {
             Vector2 move = Vector2.ClampMagnitude(input.MoveDirection, 1f);
-
-            return Quaternion.Euler(0f, input.LookRotation.y, 0f)
-                   * new Vector3(move.x, 0f, move.y);
-        }
-
-        // 벽 함정 등 외부에서 넉백 속도를 전달받는 함수
-        public void ApplyWallKnockback(Vector3 velocity)
-        {
-            // 넉백 등록은 State Authority에서만
-            if (!HasStateAuthority)
-                return;
-
-            KnockbackVelocity += velocity;
+            return Quaternion.Euler(0f, input.LookRotation.y, 0f) * new Vector3(move.x, 0f, move.y);
         }
 
         public override void FixedUpdateNetwork()
         {
+            if (status.IsEliminated)
+            {
+                if (HasStateAuthority || HasInputAuthority)
+                {
+                    IsJumpPreparing = false;
+                    kcc.Move(Vector3.zero, 0f);
+                }
+                return;
+            }
             if (GetInput(out GameplayInput input))
             {
+                //타깃 플레이어의 시선 방향 네트워크 동기화
+                if (HasStateAuthority)
+                    NetworkLookRotation = input.LookRotation;
+
                 // 시점 및 캐릭터 회전
                 kcc.SetLookRotation(input.LookRotation);
 
                 // 이삿짐 운반 상태 확인
-                bool isLargeCarrying =
-                    interaction != null && interaction.IsLargeCarryActive;
-
-                bool isCarryingItem =
-                    interaction != null && interaction.IsCarrying;
+                bool isLargeCarrying = interaction != null && interaction.IsLargeCarryActive;
+                bool isCarryingItem = interaction != null && interaction.IsCarrying;
 
                 // 앉기 토글 입력
-                bool crouchPressed =
-                    input.Buttons.WasPressed(PreviousButtons, PlayerButton.Crouch);
+                bool crouchPressed = input.Buttons.WasPressed(PreviousButtons, PlayerButton.Crouch);
 
                 if (crouchPressed)
                 {
@@ -166,10 +158,7 @@ namespace KTS
                 kcc.SetHeight(IsCrouching ? crouchingHeight : standingHeight);
 
                 // 달리기 상태 확인
-                bool isSprinting =
-                    input.Buttons.IsSet(PlayerButton.Sprint)
-                    && !isLargeCarrying
-                    && !IsCrouching;
+                bool isSprinting = input.Buttons.IsSet(PlayerButton.Sprint) && !isLargeCarrying && !IsCrouching;
 
                 // 기본 이동속도
                 float speed = isSprinting ? sprintSpeed : walkSpeed;
@@ -187,52 +176,20 @@ namespace KTS
                 Vector3 velocity = moveIntent * speed;
 
                 // 2인 운반은 Host가 결정한 공통 이동/회전 속도 사용
-                CarryableItem cooperativeItem =
-                    interaction != null ? interaction.HeldCarryable : null;
-
-                bool rhythmLocked =
-                    cooperativeItem != null && cooperativeItem.IsRhythmActive;
-
-                if (rhythmLocked)
-                {
+                CarryableItem cooperativeItem = interaction != null ? interaction.HeldCarryable : null;
+                bool carryLocked = cooperativeItem != null && (cooperativeItem.IsRhythmActive || cooperativeItem.IsPickingUp);
+                if (carryLocked)
                     velocity = Vector3.zero;
-                }
                 else if (cooperativeItem != null && cooperativeItem.IsCooperativeCarrying)
-                {
                     velocity = cooperativeItem.GetCooperativeVelocity(Object, moveIntent);
-                }
-
-                // =====================================
-                // 벽 함정 넉백 적용
-                // =====================================
-
-                if (KnockbackVelocity.sqrMagnitude > 0.01f)
-                {
-                    // 기존 이동속도에 넉백 속도 추가
-                    velocity += KnockbackVelocity;
-
-                    // State Authority에서만 넉백 감쇠 처리
-                    if (HasStateAuthority)
-                    {
-                        KnockbackVelocity = Vector3.MoveTowards(
-                            KnockbackVelocity,
-                            Vector3.zero,
-                            knockbackDamping * Runner.DeltaTime
-                        );
-                    }
-                }
 
                 float jumpImpulse = 0f;
 
                 // 점프 입력 확인 및 준비 시작
                 if (input.Buttons.WasPressed(PreviousButtons, PlayerButton.Jump)
-                    && kcc.IsGrounded
-                    && !IsCrouching
-                    && !IsJumpPreparing
-                    && !rhythmLocked)
+                    && kcc.IsGrounded && !IsCrouching && !IsJumpPreparing && !carryLocked)
                 {
                     IsJumpPreparing = true;
-
                     JumpTimer = TickTimer.CreateFromSeconds(Runner, jumpDelay);
                 }
 
@@ -240,7 +197,7 @@ namespace KTS
                 if (IsJumpPreparing)
                 {
                     // 공중, 이삿짐 운반, 앉기 상태일 경우 점프 취소
-                    if (!kcc.IsGrounded || IsCrouching || rhythmLocked)
+                    if (!kcc.IsGrounded || IsCrouching || carryLocked)
                     {
                         IsJumpPreparing = false;
                         JumpTimer = TickTimer.None;
@@ -263,23 +220,19 @@ namespace KTS
                     interaction.ProcessInput(input, PreviousButtons);
 
                 // R키 리듬 입력 (Host에서만 현재 입력 틱 판정)
-                if (HasStateAuthority &&
-                    input.Buttons.WasPressed(PreviousButtons, PlayerButton.Rhythm))
-                {
+                if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.Rhythm))
                     interaction?.HeldCarryable?.TryRhythmPress(Object);
-                }
 
                 // 손전등 시선 방향 갱신
                 if (playerFlashlight != null)
                     playerFlashlight.UpdateLookRotation(input.LookRotation);
 
                 // F키 상호작용
-                if (HasStateAuthority &&
+                if (HasStateAuthority && interaction?.HeldCarryable?.IsPickingUp != true &&
                     input.Buttons.WasPressed(PreviousButtons, PlayerButton.DispatchTruck))
                 {
                     // 트럭 단말기 근처라면 트럭 출발
-                    bool truckInteraction =
-                        TruckDelivery.DispatchNearby(Runner, transform.position);
+                    bool truckInteraction = TruckDelivery.DispatchNearby(Runner, transform.position);
 
                     // 단말기 근처가 아니라면 손전등 켜기 / 끄기
                     if (!truckInteraction && playerFlashlight != null)
@@ -287,21 +240,12 @@ namespace KTS
                 }
 
                 // 실제 이삿짐 운반 상태 확인
-                CarryableItem heldItem =
-                    interaction != null ? interaction.HeldCarryable : null;
-
+                CarryableItem heldItem = interaction != null ? interaction.HeldCarryable : null;
                 bool isCarrying = heldItem != null && heldItem.IsCarried;
 
                 // 애니메이션 상태 갱신
                 if (playerAnimation != null)
-                {
-                    playerAnimation.UpdateAnimationState(
-                        kcc,
-                        isSprinting,
-                        speed,
-                        isCarrying
-                    );
-                }
+                    playerAnimation.UpdateAnimationState(kcc, isSprinting, speed, isCarrying);
 
                 // 이전 버튼 입력 저장
                 PreviousButtons = input.Buttons;
@@ -310,11 +254,8 @@ namespace KTS
 
         private void LateUpdate()
         {
-            if (Object == null || !HasInputAuthority)
-                return;
-
-            if (mainCamera == null || cameraRoot == null || inputHandler == null)
-                return;
+            if (Object == null || !HasInputAuthority) return;
+            if (status.IsEliminated || mainCamera == null || cameraRoot == null || inputHandler == null) return;
 
             Vector2 look = inputHandler.LookRotation;
 
@@ -324,18 +265,10 @@ namespace KTS
             if (IsCrouching)
                 targetCameraPosition.y -= crouchCameraOffset;
 
-            cameraRoot.localPosition = Vector3.Lerp(
-                cameraRoot.localPosition,
-                targetCameraPosition,
-                1f - Mathf.Exp(-crouchCameraSpeed * Time.deltaTime)
-            );
+            cameraRoot.localPosition = Vector3.Lerp(cameraRoot.localPosition, targetCameraPosition, 1f - Mathf.Exp(-crouchCameraSpeed * Time.deltaTime));
 
-            mainCamera.transform.SetPositionAndRotation(
-                cameraRoot.position,
-                Quaternion.Euler(look.x, look.y, 0f)
-            );
+            mainCamera.transform.SetPositionAndRotation(cameraRoot.position, Quaternion.Euler(look.x, look.y, 0f));
         }
-
         // 자신의 캐릭터만 카메라에서 숨기기
         private void HideLocalBody()
         {
@@ -347,8 +280,7 @@ namespace KTS
                 return;
             }
 
-            if (body == null || Camera.main == null)
-                return;
+            if (body == null || Camera.main == null) return;
 
             // 캐릭터 모델의 Renderer만 Layer 변경
             foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>(true))
@@ -359,37 +291,24 @@ namespace KTS
             // 자신의 카메라에서만 해당 Layer 제외
             Camera.main.cullingMask &= ~(1 << layer);
         }
-
         // 일어설 공간이 있는지 확인
         private bool CanStandUp()
         {
             float radius = characterRadius * 0.98f;
 
-            Vector3 bottom =
-                transform.position + Vector3.up * (crouchingHeight - characterRadius);
+            Vector3 bottom = transform.position + Vector3.up * (crouchingHeight - characterRadius);
+            Vector3 top = transform.position + Vector3.up * (standingHeight - characterRadius);
 
-            Vector3 top =
-                transform.position + Vector3.up * (standingHeight - characterRadius);
+            int count = gameObject.scene.GetPhysicsScene().OverlapCapsule(bottom, top, radius, standHits, standBlockMask, QueryTriggerInteraction.Ignore);
 
-            int count = gameObject.scene.GetPhysicsScene().OverlapCapsule(
-                bottom,
-                top,
-                radius,
-                standHits,
-                standBlockMask,
-                QueryTriggerInteraction.Ignore
-            );
-
-            if (count >= standHits.Length)
-                return false;
+            if (count >= standHits.Length) return false;
 
             for (int i = 0; i < count; i++)
             {
                 Collider hit = standHits[i];
 
                 // 자신의 콜라이더 제외
-                if (hit == null || hit.transform.IsChildOf(transform))
-                    continue;
+                if (hit == null || hit.transform.IsChildOf(transform)) continue;
 
                 return false;
             }

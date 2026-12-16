@@ -28,7 +28,7 @@ namespace KTS
 
         private void LateUpdate()
         {
-            if (!FindLocalPlayer())
+            if (DeathView.LocalDead || !FindLocalPlayer())
             {
                 ClearUI();
                 return;
