@@ -1,0 +1,155 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7600584031165958413
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6898611663421575986}
+  - component: {fileID: 6146587878119392670}
+  - component: {fileID: 5283975382039067654}
+  m_Layer: 0
+  m_Name: RE_Estate_FallenChair
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6898611663421575986
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7600584031165958413}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4779043482657608794}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &6146587878119392670
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7600584031165958413}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.86827534, y: 1.0140003, z: 1.8724868}
+  m_Center: {x: 0, y: 0.50700015, z: 0}
+--- !u!208 &5283975382039067654
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7600584031165958413}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.43413767, y: 0.50700015, z: 0.9362434}
+  m_MoveThreshold: 0.1
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0, y: 0.50700015, z: 0}
+  m_TimeToStationary: 0.5
+--- !u!1001 &5032820718951117745
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6898611663421575986}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.4599999
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.0152603
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071067
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 7f7c20a2a6a2a304e93a672edc5125ed, type: 2}
+    - target: {fileID: -7511558181221131132, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8accce3f380e95a41be5f68ae1c0fee1, type: 2}
+    - target: {fileID: -7511558181221131132, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 89f062a7c4873cf4db337c93c24d8537, type: 2}
+    - target: {fileID: -7511558181221131132, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 71cb3faba1e714a44bbc3aca3f95682b, type: 2}
+    - target: {fileID: -7511558181221131132, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: 'm_Materials.Array.data[4]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ad9cf7a8dc2f2bc4e8f3c9f69a49f412, type: 2}
+    - target: {fileID: 919132149155446097, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+      propertyPath: m_Name
+      value: Visual
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+--- !u!4 &4779043482657608794 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: cc45a19697ecca14fb1d412d757c40f6, type: 3}
+  m_PrefabInstance: {fileID: 5032820718951117745}
+  m_PrefabAsset: {fileID: 0}
