@@ -38907,12 +38907,28 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 311025575}
     - target: {fileID: 6380616464461225136, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 6380616464461225136, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
       propertyPath: m_margin.w
-      value: 48.85128
+      value: 34.64018
       objectReference: {fileID: 0}
     - target: {fileID: 6380616464461225136, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
       propertyPath: m_margin.y
       value: -69.32417
+      objectReference: {fileID: 0}
+    - target: {fileID: 6380616464461225136, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
+      propertyPath: m_fontColor.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6380616464461225136, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
+      propertyPath: m_fontColor.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6380616464461225136, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
+      propertyPath: m_fontColor.r
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6992456123815312497, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
       propertyPath: m_LocalPosition.x
@@ -38978,6 +38994,14 @@ PrefabInstance:
       propertyPath: SortKey
       value: 861350949
       objectReference: {fileID: 0}
+    - target: {fileID: 9061163767028663521, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
+      propertyPath: NetworkedBehaviours.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 9061163767028663521, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1234418180}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -38991,6 +39015,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2153080100546634331, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1234418177}
+    - targetCorrespondingSourceObject: {fileID: 2168556254588845466, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1234418180}
   m_SourcePrefab: {fileID: 100100000, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
 --- !u!1 &1234418176 stripped
 GameObject:
@@ -39024,6 +39051,32 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6992456123815312497, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
   m_PrefabInstance: {fileID: 1234418175}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1234418179 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2168556254588845466, guid: 9e1ce395622a4534aaee06b178d1fabb, type: 3}
+  m_PrefabInstance: {fileID: 1234418175}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1234418180
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1234418179}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31a540cf3dbc3ec418077f5f4b38f992, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MJS.StageProgress
+  truck: {fileID: 311025575}
+  goalMoney: 10000
+  fillImage: {fileID: 0}
+  fillRect: {fileID: 0}
+  boxHandle: {fileID: 0}
+  progressText: {fileID: 0}
+  clearPanel: {fileID: 0}
+  _StageCleared:
+    RawValue: 0
 --- !u!1 &1235811701 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8341495851932391446, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
