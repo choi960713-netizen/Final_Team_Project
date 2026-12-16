@@ -18,7 +18,7 @@ namespace KTS
         private void Update()
         {
             // 메뉴 활성화 중 플레이어 입력 차단
-            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
+            if (DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
@@ -90,7 +90,7 @@ namespace KTS
         public GameplayInput CollectInput()
         {
             // 메뉴 활성화 중 네트워크 입력 차단
-            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
+            if (DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;

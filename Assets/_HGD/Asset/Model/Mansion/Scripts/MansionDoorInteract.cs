@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Attach to the Player, Main Camera, or GhostMansion root in Unity.
-/// Press [E] near any of the 66 rigged doors in "Mansion Doors | Unity Rig"
+/// Press [E] near any of the 66 rigged leaves in "Mansion Doors | Unity Rig"
 /// to smoothly open/close it (double doors open both leaves together).
 /// Supports both Unity New Input System and Legacy Input Manager.
 /// </summary>
@@ -27,7 +27,7 @@ public class MansionDoorInteract : MonoBehaviour
         public string groupKey;
         public float sign;
         public Quaternion closedRot;
-        public Quaternion openRot;
+        public Vector3 closedArm;
         public bool isOpen;
         public float t;
     }
@@ -77,36 +77,69 @@ public class MansionDoorInteract : MonoBehaviour
 
         if (doorRigRoot == null) return;
 
+        _doors.Clear();
+        // FBX의 스킨에는 모든 본이 들어 있어 이름으로 해당 문짝만 연결한다.
+        var centers = new Dictionary<string, Vector3>();
+        foreach (var skin in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (!skin.name.Contains("clean_swing")) continue;
+            var parts = skin.name.Split(new[] { '_' }, System.StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 4 || parts[1] != "door") continue;
+            var suffix = parts[3] == "left" ? "_L" : parts[3] == "right" ? "_R" : "";
+            centers["Door_" + parts[0] + "_" + parts[2] + suffix] = skin.bounds.center;
+        }
         foreach (Transform child in doorRigRoot.GetComponentsInChildren<Transform>(true))
         {
-            if (!child.name.StartsWith("Door_")) continue;
-
+            if (!centers.TryGetValue(child.name, out var center)) continue;
             string key = child.name;
-            float sign = 1f;
-            if (key.EndsWith("_L"))
-            {
-                key = key.Substring(0, key.Length - 2);
-                sign = -1f;
-            }
-            else if (key.EndsWith("_R"))
-            {
-                key = key.Substring(0, key.Length - 2);
-                sign = 1f;
-            }
+            if (key.EndsWith("_L") || key.EndsWith("_R")) key = key.Substring(0, key.Length - 2);
+            Vector3 arm = Vector3.ProjectOnPlane(center - child.position, Vector3.up);
+            // 손잡이 돌출로 생긴 바운드 중심의 작은 오차를 제거한다.
+            var local = transform.InverseTransformDirection(arm);
+            if (Mathf.Abs(local.x) > Mathf.Abs(local.z)) local.z = 0;
+            else local.x = 0;
+            _doors.Add(new DoorBoneState { bone = child, groupKey = key,
+                closedRot = child.localRotation, closedArm = transform.TransformDirection(local) });
+        }
+    }
 
-            Quaternion closed = child.localRotation;
-            Quaternion open = closed * Quaternion.Euler(0f, sign * openAngle, 0f);
+    // 플레이어 반대편으로 밀리는 회전 부호를 열기 시작할 때 한 번만 결정한다.
+    private void InteractAt(Vector3 player)
+    {
+        DoorBoneState nearest = null;
+        float best = interactRange;
+        foreach (var d in _doors)
+        {
+            if (!d.bone) continue;
+            var center = d.bone.position + Quaternion.AngleAxis(openAngle * Ease(d.t), Vector3.up) * d.closedArm;
+            float dist = Vector3.ProjectOnPlane(player - center, Vector3.up).magnitude;
+            if (Mathf.Abs(player.y - center.y) > 5f || dist >= best) continue;
+            best = dist;
+            nearest = d;
+        }
+        if (nearest == null) return;
+        bool opening = !nearest.isOpen;
+        foreach (var d in _doors)
+        {
+            if (d.groupKey != nearest.groupKey) continue;
+            d.isOpen = opening;
+            if (opening)
+                d.sign = Vector3.Dot(Vector3.Cross(Vector3.up, d.closedArm), player - d.bone.position) > 0 ? -1f : 1f;
+        }
+    }
 
-            _doors.Add(new DoorBoneState
-            {
-                bone = child,
-                groupKey = key,
-                sign = sign,
-                closedRot = closed,
-                openRot = open,
-                isOpen = false,
-                t = 0f
-            });
+    private static float Ease(float t) => t * t * (3f - 2f * Mathf.Abs(t)) * Mathf.Sign(t);
+
+    private void AdvanceDoors(float delta)
+    {
+        foreach (var d in _doors)
+        {
+            if (!d.bone) continue;
+            float target = d.isOpen ? d.sign : 0f;
+            if (d.t == target) continue;
+            d.t = Mathf.MoveTowards(d.t, target, delta * swingSpeed);
+            Vector3 axis = d.bone.parent.InverseTransformDirection(Vector3.up);
+            d.bone.localRotation = Quaternion.AngleAxis(openAngle * Ease(d.t), axis) * d.closedRot;
         }
     }
 
@@ -128,43 +161,7 @@ public class MansionDoorInteract : MonoBehaviour
         if (playerTransform == null && Camera.main != null)
             playerTransform = Camera.main.transform;
 
-        if (playerTransform != null && WasInteractPressed())
-        {
-            DoorBoneState nearest = null;
-            float bestDist = interactRange;
-
-            foreach (var d in _doors)
-            {
-                if (d.bone == null) continue;
-                float dist = Vector3.Distance(playerTransform.position, d.bone.position);
-                if (dist < bestDist)
-                {
-                    bestDist = dist;
-                    nearest = d;
-                }
-            }
-
-            if (nearest != null)
-            {
-                bool nextState = !nearest.isOpen;
-                foreach (var d in _doors)
-                {
-                    if (d.groupKey == nearest.groupKey)
-                        d.isOpen = nextState;
-                }
-            }
-        }
-
-        foreach (var d in _doors)
-        {
-            if (d.bone == null) continue;
-            float target = d.isOpen ? 1f : 0f;
-            if (!Mathf.Approximately(d.t, target))
-            {
-                d.t = Mathf.MoveTowards(d.t, target, Time.deltaTime * swingSpeed);
-                float eased = d.t * d.t * (3f - 2f * d.t);
-                d.bone.localRotation = Quaternion.Slerp(d.closedRot, d.openRot, eased);
-            }
-        }
+        if (playerTransform != null && WasInteractPressed()) InteractAt(playerTransform.position);
+        AdvanceDoors(Time.deltaTime);
     }
 }
