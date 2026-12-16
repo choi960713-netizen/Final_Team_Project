@@ -104,7 +104,7 @@ namespace KTS
         // 각 플레이어 화면에서 애니메이션 재생
         public override void Render()
         {
-            if (animator == null) return;
+            if (animator == null || DeathView.Eliminated(this)) return;
 
             // 운반 중 모델만 짐 쪽을 향하므로 하체 Blend Tree의 이동 방향도 모델 기준으로 변환한다.
             Vector2 direction = AnimDirection;

@@ -100,6 +100,7 @@ namespace KTS
         public bool CanUse(NetworkObject player)
         {
             if (player == null || !player.IsValid || interactPoint == null) return false;
+            if (player.TryGetComponent(out PlayerStatus status) && status.IsEliminated) return false;
 
             float distance = Vector3.Distance(player.transform.position, interactPoint.position);
 

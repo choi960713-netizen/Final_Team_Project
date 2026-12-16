@@ -17,6 +17,7 @@ namespace KTS
         [Networked] public float Battery { get; set; }
 
         public float BatteryRatio => Mathf.Clamp01(Battery / Mathf.Max(0.001f, maxBattery));
+        public float MaxBattery => maxBattery;
 
         // 초기 상태
         public override void Spawned()
