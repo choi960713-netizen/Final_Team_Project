@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: b8b1885f04249ec48b4a1ec4e7314203
+guid: 82406b59652166f468d53c4d3379cd62
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: round_wooden_table_02
+    second: {fileID: 2100000, guid: 6059e5e2748c8df438f4bf7fa85bb59b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

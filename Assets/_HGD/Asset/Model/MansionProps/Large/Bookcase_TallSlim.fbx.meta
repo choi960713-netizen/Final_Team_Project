@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 506f1b5712d63374d806f869e1304465
+guid: a65fdb703abd781479f98e3c700857f4
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Shelf_01
+    second: {fileID: 2100000, guid: bb978aad27762834e8d2240779ab0956, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: d096c81c12e727f408be7644f4eeff1f
+guid: 0dca800b1ab64f74093aa67c3401639e
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GothicCommode_01
+    second: {fileID: 2100000, guid: bc627471b8b561b4fb69debfe1fce0b1, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

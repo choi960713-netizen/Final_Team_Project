@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 6e9d571abda8ece4198d4795f4a1f1a6
+guid: 59c9cb2478fd5924ea8b73ecb3e85639
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: chinese_stool
+    second: {fileID: 2100000, guid: 11bf93e75e309d143864d811feec1665, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

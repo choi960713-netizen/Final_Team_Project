@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: e1ffbf20f17bc494ba8bd23decf3f474
+guid: 631c1f3a9e450504e94a15dab802000b
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: chinese_screen_panels
+    second: {fileID: 2100000, guid: 85cd72fbe89ee8f4f871afa05f151799, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

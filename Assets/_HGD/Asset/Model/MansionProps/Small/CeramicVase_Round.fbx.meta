@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 578a96c00cf7eb54ebfe1795f5a6d554
+guid: 799535f7ce9f86748a7c41a91e8c3f14
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ceramic_vase_02
+    second: {fileID: 2100000, guid: 5a1e66b19d4f37e4b94e9b28ce829bc6, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

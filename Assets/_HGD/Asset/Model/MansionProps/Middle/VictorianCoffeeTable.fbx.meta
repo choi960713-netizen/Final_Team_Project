@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: e286c1278025bbe4dbd18c1531571cec
+guid: 52b55577c4e0dad448ec4dbc8b73eac9
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CoffeeTable_01
+    second: {fileID: 2100000, guid: 02383ba52e205ee43ba5313690d76c3e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

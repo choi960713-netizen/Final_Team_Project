@@ -1,9 +1,19 @@
 fileFormatVersion: 2
-guid: f340be57f2a24d04dbefe7eaeffaaeee
+guid: 16517a35271be8649897dfe49b2481ce
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: vintage_suitcase_01
+    second: {fileID: 2100000, guid: 918b4a30996e525479942bda9fa9bccc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: vintage_suitcase_02
+    second: {fileID: 2100000, guid: a47b32e5f4d1e144b92a214c4a4ca8e6, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +46,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

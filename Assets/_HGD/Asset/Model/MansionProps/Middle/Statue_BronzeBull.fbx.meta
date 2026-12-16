@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: e322bfcb391ef544694942f44d76c2d5
+guid: 728014b781b243e45af27d55ee8d34d9
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: bull_head
+    second: {fileID: 2100000, guid: 3a562913917b36f48808a71858822dd6, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

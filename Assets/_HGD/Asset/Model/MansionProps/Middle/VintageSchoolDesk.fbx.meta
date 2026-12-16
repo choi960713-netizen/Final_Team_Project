@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 64faea2f580a7504c9636af8f107da25
+guid: 11341f4644b070f4e9c29098af6d489f
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SchoolDesk_01
+    second: {fileID: 2100000, guid: d60f0cd2dfe4c53438eca541832c40f2, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

@@ -1,9 +1,19 @@
 fileFormatVersion: 2
-guid: 737b1aaf68bd2ff449308e9761d4d309
+guid: 58df26dc4e421d648b7e952431f5cfc6
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wooden_lantern_01
+    second: {fileID: 2100000, guid: 8ff361f024bd67b42b394924a9d2ab45, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wooden_lantern_01_glass
+    second: {fileID: 2100000, guid: 9e50acb79ab9f9b46bc5317e1641f2d7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +46,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

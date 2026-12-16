@@ -1,9 +1,19 @@
 fileFormatVersion: 2
-guid: 5fd58093505e978448a7af77b9964da8
+guid: 6732055223f363e47b962cbaaf0f0173
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: book_encyclopedia_set_01_cover
+    second: {fileID: 2100000, guid: e9ac5b0bf41090e409883abcfb72b344, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: book_encyclopedia_set_01_paper
+    second: {fileID: 2100000, guid: 2edbdca62abdb904298731dae09a507b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

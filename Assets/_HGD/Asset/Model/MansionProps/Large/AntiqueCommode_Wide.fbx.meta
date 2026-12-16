@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 7d2b6215c6ab4ac409ae808b5969743f
+guid: 3a89f33766136b442a3fec0c0c404f5a
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: chinese_commode
+    second: {fileID: 2100000, guid: 18e8681672d804947b6f65ab1b010b8f, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 47e7f080c638dad4c8fd9ee639b187ee
+guid: dd76cf2ae9da372408a98e6115d4b880
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: chinese_sofa
+    second: {fileID: 2100000, guid: 0c0a02a2196deb242a5e8f2f28b0c480, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

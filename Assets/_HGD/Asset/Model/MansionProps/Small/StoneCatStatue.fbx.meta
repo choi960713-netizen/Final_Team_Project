@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 4798d56cfb3a4814bb281793d99de7e5
+guid: caeef043a3df0ff4786d7b0fe42f62d1
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: concrete_cat_statue
+    second: {fileID: 2100000, guid: 6e6e4fae47e6cf3469df95bdb517064e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

@@ -3,7 +3,22 @@ guid: 09afba135a2cef44db49a0257c44315e
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Northridge_Body
+    second: {fileID: 2100000, guid: 842504eba89093c4e939d9d7bdac63f9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Northridge_Emission
+    second: {fileID: 2100000, guid: 8ab084c0137f9f64c9fbc9d41b6a1cfd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Northridge_Glass
+    second: {fileID: 2100000, guid: 5ddbecd34d315024491a20d0431ed2ce, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

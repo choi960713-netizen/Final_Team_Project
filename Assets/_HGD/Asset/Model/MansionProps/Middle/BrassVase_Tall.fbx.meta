@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 4e87034bfe06b9a41b9f73a679603ddc
+guid: 6060842231d5ab24297902513a443aa0
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: brass_vase_001
+    second: {fileID: 2100000, guid: e9c67b92a7fd3464ba008bef96ad3949, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 1cd7a28a23dd35e49a3603a5c89e414f
+guid: fc41eb649a33f4b458c33ec6988ba5f0
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: metal_jug
+    second: {fileID: 2100000, guid: dc77983246fbcc94ca1fc256ef7ad4c7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

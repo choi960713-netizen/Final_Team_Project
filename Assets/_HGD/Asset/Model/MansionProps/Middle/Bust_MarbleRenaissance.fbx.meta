@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 4cba76b487e72be48a7f5a8d40de6b04
+guid: 6fb83a0229f3bbe4fb4ef9add6199475
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: marble_bust_01
+    second: {fileID: 2100000, guid: b2c13579a4b521a419aa80e8f13511ba, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

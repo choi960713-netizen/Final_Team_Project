@@ -3,7 +3,17 @@ guid: be3ed9816d019ff4a85901f7a3aae376
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PrototypeMap
+    second: {fileID: 2100000, guid: f33991274cb50c047b101035d76c934e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PrototypeMap_Obstacles
+    second: {fileID: 2100000, guid: b9e8e2fc0724d5941ad454b0ddf9d947, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

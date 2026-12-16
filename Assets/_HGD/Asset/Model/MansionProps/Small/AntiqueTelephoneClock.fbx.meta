@@ -1,9 +1,19 @@
 fileFormatVersion: 2
-guid: 6125160b6bcd9ec4ea0b1165ea8380d8
+guid: 43c601405361a674280c59c62b78c471
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: vintage_telephone_wall_clock
+    second: {fileID: 2100000, guid: ed48d15917aeb8c4ebc4e8446556bb54, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: vintage_telephone_wall_clock_glass
+    second: {fileID: 2100000, guid: fe34b7cd627bb064e8577f4d04b2b89b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +46,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1

@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 01e6fe13c4c96cc4bbdcd165fc40fafe
+guid: 1ef699649c76db348b25c82b7922cc1c
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: BarberShopChair_01
+    second: {fileID: 2100000, guid: 039c3b9ed4ad7554c954b4ef5c0fc4d4, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -36,7 +41,7 @@ ModelImporter:
     lODScreenPercentages: []
     globalScale: 1
     meshCompression: 0
-    addColliders: 0
+    addColliders: 1
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1
