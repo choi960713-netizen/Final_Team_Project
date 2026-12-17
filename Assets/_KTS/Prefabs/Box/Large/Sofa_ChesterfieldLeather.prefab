@@ -139,16 +139,19 @@ MonoBehaviour:
   itemName: Sofa_ChesterfieldLeather
   itemSize: 2
   weight: 50
-  value: 700
+  value: 780
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.65
   soloDragSpeed: 0.15
   maxDurability: 100
+  startsBroken: 0
+  minimumCondition: 35
+  maximumCondition: 100
   wallDamage: 5
-  safeImpactSpeed: 8
-  impactDamageMultiplier: 10
-  soloDragDamagePerMeter: 1
+  safeImpactSpeed: 7.5
+  impactDamageMultiplier: 9
+  soloDragDamagePerMeter: 0.8
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:
@@ -256,8 +259,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3150800661533994915}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.03071628, y: -0.05103717, z: 0.70585116, w: 0.70585116}
-  m_LocalPosition: {x: -0.24500000, y: 0.00000000, z: -0.00467391}
+  m_LocalRotation: {x: -0.03071628, y: -0.05103717, z: 0.70585114, w: 0.70585114}
+  m_LocalPosition: {x: -0.245, y: 0, z: -0.00467391}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -287,15 +290,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4197466980888917460}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: -0.70710678, z: 0.00000000, w: 0.70710678}
-  m_LocalPosition: {x: -1.35873644, y: 0.17086796, z: 0.00500000}
+  m_LocalRotation: {x: 0, y: -0.70710677, z: 0, w: 0.70710677}
+  m_LocalPosition: {x: -1.3587364, y: 0.17086796, z: 0.005}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2651316575108590237}
   - {fileID: 8253629188150715338}
   m_Father: {fileID: 7742125908267297948}
-  m_LocalEulerAnglesHint: {x: 0.00000000, y: -90.00000000, z: 0.00000000}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!1 &4610984310263353383
 GameObject:
   m_ObjectHideFlags: 0
@@ -320,15 +323,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4610984310263353383}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: 0.70710678, z: 0.00000000, w: 0.70710678}
-  m_LocalPosition: {x: 1.35873635, y: 0.17086796, z: 0.00500000}
+  m_LocalRotation: {x: 0, y: 0.70710677, z: 0, w: 0.70710677}
+  m_LocalPosition: {x: 1.3587364, y: 0.17086796, z: 0.005}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 646219114699945482}
   - {fileID: 6218214365944829024}
   m_Father: {fileID: 7742125908267297948}
-  m_LocalEulerAnglesHint: {x: 0.00000000, y: 90.00000000, z: 0.00000000}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1 &4660028927542053962
 GameObject:
   m_ObjectHideFlags: 0
@@ -353,8 +356,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4660028927542053962}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.02145197, y: -0.07791047, z: -0.70479421, w: 0.70479421}
-  m_LocalPosition: {x: 0.24500000, y: 0.00000000, z: 0.00000000}
+  m_LocalRotation: {x: 0.02145197, y: -0.07791047, z: -0.7047942, w: 0.7047942}
+  m_LocalPosition: {x: 0.245, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -385,7 +388,7 @@ Transform:
   m_GameObject: {fileID: 6564898268494225640}
   serializedVersion: 2
   m_LocalRotation: {x: 0.02145271, y: 0.07791112, z: 0.70479417, w: 0.70479417}
-  m_LocalPosition: {x: -0.24500000, y: 0.00000000, z: 0.00000000}
+  m_LocalPosition: {x: -0.245, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -415,8 +418,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6741216596424100857}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.03071628, y: 0.05103717, z: -0.70585116, w: 0.70585116}
-  m_LocalPosition: {x: 0.24500000, y: 0.00000000, z: -0.00467382}
+  m_LocalRotation: {x: -0.03071628, y: 0.05103717, z: -0.70585114, w: 0.70585114}
+  m_LocalPosition: {x: 0.245, y: 0, z: -0.00467382}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

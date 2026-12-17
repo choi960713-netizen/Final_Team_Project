@@ -96,8 +96,7 @@ namespace KTS
         public void OnSceneLoadDone(NetworkRunner runner)
         {
             if (!runner.IsServer) return;
-            foreach (var point in FindObjectsByType<ItemSpawnPoint>(FindObjectsSortMode.None))
-                point.Roll(runner);
+            ItemSpawnPoint.RollScene(runner);
         }
         public void OnSceneLoadStart(NetworkRunner runner) { }
         public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
@@ -106,4 +105,3 @@ namespace KTS
         public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) { }
     }
 }
-

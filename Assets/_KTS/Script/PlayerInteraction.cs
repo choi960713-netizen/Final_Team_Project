@@ -17,6 +17,7 @@ namespace KTS
 
         [Networked] public NetworkObject HeldItem { get; private set; }
 
+        [Networked] public HidingWardrobe Shelter { get; internal set; }
         internal Transform HoldPoint => holdPoint;
         public bool IsCarrying => HeldItem != null;
 
@@ -80,6 +81,11 @@ namespace KTS
             // E키 상호작용
             if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
             bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit);
+            if (hitSomething && !HeldItem && hit.collider.GetComponentInParent<HidingWardrobe>() is HidingWardrobe wardrobe)
+            {
+                wardrobe.Enter(this);
+                return;
+            }
             if (hitSomething && MansionDoorNetwork.TryInteract(hit.collider)) return;
             if (HeldItem != null)
                 TryDrop();
