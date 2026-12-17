@@ -32,6 +32,9 @@ namespace KTS
         [SerializeField] private int maxDurability = 100;
         // 이미 파손된 상태로 배치된 소품도 운반할 수 있다.
         [SerializeField] private bool startsBroken;
+        [SerializeField, Range(1, 100)] private int minimumCondition = 100;
+        [SerializeField, Range(1, 100)] private int maximumCondition = 100;
+        private BookPickupVisual bookVisual;
         [SerializeField] private int wallDamage = 5;
         [SerializeField] private float safeImpactSpeed = 8f;
         [SerializeField] private float impactDamageMultiplier = 10f;
@@ -266,6 +269,7 @@ namespace KTS
         private void Awake()
         {
             itemCollider = GetComponent<BoxCollider>();
+            TryGetComponent(out bookVisual);
             if (itemSize != ItemSize.Large)
             {
                 modelColliders = GetComponentsInChildren<MeshCollider>(true);
@@ -284,7 +288,21 @@ namespace KTS
                 Progress = new CarryProgress();
                 var route = contributionStart != null ? contributionStart : ContributionZone.Resolve(this, originalPosition);
                 Progress.Initialize(route, originalPosition, this);
-                Durability = startsBroken ? 0 : MaxDurability;
+                // 호스트만 보존 상태를 정한다. 생성 추첨의 난수 순서는 유지한다.
+                int low = Mathf.Clamp(minimumCondition, 1, 100);
+                int high = Mathf.Clamp(maximumCondition, low, 100);
+                int condition = low;
+                if (high > low)
+                {
+                    // 폐가의 무작위 짐은 심한 훼손 60%, 중간 30%, 양호 10%를 목표로 한다.
+                    var rng = new System.Random(originalPosition.GetHashCode() ^ (int)Runner.Tick);
+                    int roll = rng.Next(100);
+                    int sampled = roll < 60 ? rng.Next(28, 50) :
+                                  roll < 90 ? rng.Next(50, 76) : rng.Next(76, 101);
+                    condition = Mathf.Clamp(sampled, low, high);
+                }
+                Durability = startsBroken ? 0 : Mathf.Max(1, Mathf.RoundToInt(MaxDurability * condition / 100f));
+                PickupStartTick = 0;
                 SoloDragWearRemainder = 0f;
                 FallSpeed = 0f;
                 IsFalling = false;
@@ -1180,6 +1198,8 @@ namespace KTS
 
         private void UpdateCollider()
         {
+            // 집기 시작 틱은 내려놓은 뒤에도 유지되어 늦게 접속해도 같은 책이 보인다.
+            if (bookVisual != null) bookVisual.ShowClosed(IsCarried || PickupStartTick != 0);
             if (itemCollider != null)
                 itemCollider.enabled = !IsCarried || IsSoloDragging || (IsRhythmActive && !IsRepeatRhythm);
 
@@ -1211,6 +1231,7 @@ namespace KTS
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            if (bookVisual != null) bookVisual.ShowClosed(false);
             SetModelCollisionSuspended(false);
         }
 

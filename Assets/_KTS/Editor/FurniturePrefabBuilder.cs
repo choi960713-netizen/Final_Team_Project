@@ -151,6 +151,7 @@ namespace KTS.Editor
                 outlineData.ApplyModifiedPropertiesWithoutUndo();
                 var data = new SerializedObject(obj.GetComponent<CarryableItem>());
                 data.FindProperty("itemName").stringValue = model.name;
+                CargoAppraisal.Apply(data);
                 data.ApplyModifiedPropertiesWithoutUndo();
                 if (size == ItemSize.Large)
                 {

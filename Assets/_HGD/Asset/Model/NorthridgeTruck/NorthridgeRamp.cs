@@ -16,7 +16,9 @@ namespace HGD
 
         void OnEnable() => previous = -1f;
 
-        void LateUpdate()
+        void LateUpdate() => SyncPose();
+
+        public void SyncPose()
         {
             if (!foldSignal) return;
             // 배송 중 축이 비활성화되면 접힌 상태를 유지한다.
@@ -32,9 +34,12 @@ namespace HGD
         {
             // 문이 열린 뒤 받침대가 범퍼 너머로 나온다. 닫을 때는 역순이다.
             carriage.localPosition = new Vector3(0, 1.145f, -2.83f - .4f * Ease(0, .12f, t));
-            float tilt = 90f - 90f * Ease(.12f, .67f, t) - (foldDegrees - 90f) * Ease(.67f, 1f, t);
-            deck.localRotation = Quaternion.Euler(tilt, 0, 0);
-            extension.localPosition = Vector3.back * (1.56f * Ease(.44f, .89f, t));
+            // 연결판을 별도 축으로 접고, 발판의 절대 각도는 유지한다.
+            float bridge = -90f * (1f - Ease(.12f, .30f, t));
+            carriage.localRotation = Quaternion.Euler(bridge, 0, 0);
+            float tilt = 90f - 90f * Ease(.30f, .71f, t) - (foldDegrees - 90f) * Ease(.71f, 1f, t);
+            deck.localRotation = Quaternion.Euler(tilt - bridge, 0, 0);
+            extension.localPosition = Vector3.back * (1.56f * Ease(.52f, .91f, t));
         }
     }
 }

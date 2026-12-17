@@ -26,6 +26,12 @@ namespace KTS
             renderer.sharedMaterials = materials;
         }
 
+        public void SetModel(Transform model)
+        {
+            outlineModel = model;
+            if (outlineObject != null) BindModel();
+        }
+
         private void Awake()
         {
             SetOutline(false);

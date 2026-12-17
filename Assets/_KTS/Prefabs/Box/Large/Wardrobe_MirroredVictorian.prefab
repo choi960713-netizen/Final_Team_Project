@@ -139,16 +139,19 @@ MonoBehaviour:
   itemName: Wardrobe_MirroredVictorian
   itemSize: 2
   weight: 50
-  value: 700
+  value: 780
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.65
   soloDragSpeed: 0.15
   maxDurability: 100
-  wallDamage: 5
-  safeImpactSpeed: 8
-  impactDamageMultiplier: 10
-  soloDragDamagePerMeter: 1
+  startsBroken: 0
+  minimumCondition: 35
+  maximumCondition: 100
+  wallDamage: 9
+  safeImpactSpeed: 5.5
+  impactDamageMultiplier: 13
+  soloDragDamagePerMeter: 1.15
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:
@@ -256,8 +259,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3150800661533994915}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: -0.00000000, z: 0.70710678, w: 0.70710678}
-  m_LocalPosition: {x: -0.19500000, y: 0.00000000, z: 0.00000000}
+  m_LocalRotation: {x: 0, y: -0, z: 0.70710677, w: 0.70710677}
+  m_LocalPosition: {x: -0.195, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -287,15 +290,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4197466980888917460}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: -0.70710678, z: 0.00000000, w: 0.70710678}
-  m_LocalPosition: {x: -0.62291670, y: -0.70604938, z: -0.01500000}
+  m_LocalRotation: {x: 0, y: -0.70710677, z: 0, w: 0.70710677}
+  m_LocalPosition: {x: -0.6229167, y: -0.7060494, z: -0.015}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2651316575108590237}
   - {fileID: 8253629188150715338}
   m_Father: {fileID: 7742125908267297948}
-  m_LocalEulerAnglesHint: {x: 0.00000000, y: -90.00000000, z: 0.00000000}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!1 &4610984310263353383
 GameObject:
   m_ObjectHideFlags: 0
@@ -320,15 +323,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4610984310263353383}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: 0.70710678, z: 0.00000000, w: 0.70710678}
-  m_LocalPosition: {x: 0.61996404, y: -0.69604938, z: -0.01500000}
+  m_LocalRotation: {x: 0, y: 0.70710677, z: 0, w: 0.70710677}
+  m_LocalPosition: {x: 0.61996406, y: -0.6960494, z: -0.015}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 646219114699945482}
   - {fileID: 6218214365944829024}
   m_Father: {fileID: 7742125908267297948}
-  m_LocalEulerAnglesHint: {x: 0.00000000, y: 90.00000000, z: 0.00000000}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1 &4660028927542053962
 GameObject:
   m_ObjectHideFlags: 0
@@ -353,8 +356,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4660028927542053962}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: -0.00000000, z: -0.70710678, w: 0.70710678}
-  m_LocalPosition: {x: 0.19500000, y: 0.00000000, z: 0.00000000}
+  m_LocalRotation: {x: 0, y: -0, z: -0.70710677, w: 0.70710677}
+  m_LocalPosition: {x: 0.195, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -384,8 +387,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6564898268494225640}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.00042104, y: 0.00042104, z: 0.70710666, w: 0.70710666}
-  m_LocalPosition: {x: -0.19500000, y: 0.00000000, z: 0.00000000}
+  m_LocalRotation: {x: -0.00042104, y: 0.00042104, z: 0.70710665, w: 0.70710665}
+  m_LocalPosition: {x: -0.195, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -415,8 +418,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6741216596424100857}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: 0.00000000, z: -0.70710678, w: 0.70710678}
-  m_LocalPosition: {x: 0.19500000, y: 0.00000000, z: -0.00048176}
+  m_LocalRotation: {x: 0, y: 0, z: -0.70710677, w: 0.70710677}
+  m_LocalPosition: {x: 0.195, y: 0, z: -0.00048176}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

@@ -1,4 +1,4 @@
-﻿
+
 using UnityEngine;
 using UnityEngine.AI;
 using System.Collections;
@@ -885,6 +885,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
     private bool CanSeePlayer(float maxDistance)
     {
+        if (KTS.HidingWardrobe.Hidden(player)) return false;
         if (player == null)
             return false;
 
@@ -1085,7 +1086,7 @@ public class JMG_GhostPatrol : MonoBehaviour
 
         hasAppliedAttackDamage = true;
 
-        playerStatus.TakeDamage(1);
+        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(1);
 
         Debug.Log("귀신 공격 적중 ! 플레이어 체력 1 감소");
     }
@@ -1105,7 +1106,7 @@ public class JMG_GhostPatrol : MonoBehaviour
         }
 
         hasAppliedAttackDamage = true;
-        playerStatus.RPC_TakeDamage(attackDamage);
+        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.RPC_TakeDamage(attackDamage);
 
         Debug.Log("귀신 공격 적중 ! 데미지 : " + attackDamage);
     }

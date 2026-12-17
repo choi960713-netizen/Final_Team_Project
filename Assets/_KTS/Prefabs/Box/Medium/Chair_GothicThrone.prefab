@@ -226,16 +226,19 @@ MonoBehaviour:
   itemName: Chair_GothicThrone
   itemSize: 1
   weight: 20
-  value: 300
+  value: 445
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.35
   soloDragSpeed: 0.15
   maxDurability: 100
+  startsBroken: 0
+  minimumCondition: 35
+  maximumCondition: 100
   wallDamage: 5
-  safeImpactSpeed: 8
-  impactDamageMultiplier: 10
-  soloDragDamagePerMeter: 1
+  safeImpactSpeed: 7.5
+  impactDamageMultiplier: 9
+  soloDragDamagePerMeter: 0.8
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:

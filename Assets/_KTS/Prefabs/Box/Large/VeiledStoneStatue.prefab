@@ -139,16 +139,19 @@ MonoBehaviour:
   itemName: VeiledStoneStatue
   itemSize: 2
   weight: 50
-  value: 700
+  value: 710
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.65
   soloDragSpeed: 0.15
   maxDurability: 100
-  wallDamage: 5
-  safeImpactSpeed: 8
-  impactDamageMultiplier: 10
-  soloDragDamagePerMeter: 1
+  startsBroken: 0
+  minimumCondition: 35
+  maximumCondition: 100
+  wallDamage: 3
+  safeImpactSpeed: 9
+  impactDamageMultiplier: 6
+  soloDragDamagePerMeter: 0.55
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:
@@ -256,8 +259,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3150800661533994915}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.08743465, y: -0.13107356, z: 0.69827462, w: 0.69827462}
-  m_LocalPosition: {x: -0.09700000, y: 0.00500000, z: -0.44059463}
+  m_LocalRotation: {x: -0.08743465, y: -0.13107356, z: 0.6982746, w: 0.6982746}
+  m_LocalPosition: {x: -0.097, y: 0.005, z: -0.44059464}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -287,15 +290,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4197466980888917460}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: 1.00000000, z: 0.00000000, w: 0.00000000}
-  m_LocalPosition: {x: 0.29600000, y: -0.16493975, z: -0.58911762}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 0.296, y: -0.16493975, z: -0.58911765}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2651316575108590237}
   - {fileID: 8253629188150715338}
   m_Father: {fileID: 7742125908267297948}
-  m_LocalEulerAnglesHint: {x: 0.00000000, y: 180.00000000, z: 0.00000000}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!1 &4610984310263353383
 GameObject:
   m_ObjectHideFlags: 0
@@ -320,15 +323,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4610984310263353383}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: 0.00000000, z: 0.00000000, w: 1.00000000}
-  m_LocalPosition: {x: 0.34500000, y: -0.12993975, z: 0.58911762}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.345, y: -0.12993975, z: 0.58911765}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 646219114699945482}
   - {fileID: 6218214365944829024}
   m_Father: {fileID: 7742125908267297948}
-  m_LocalEulerAnglesHint: {x: 0.00000000, y: 0.00000000, z: 0.00000000}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4660028927542053962
 GameObject:
   m_ObjectHideFlags: 0
@@ -353,8 +356,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4660028927542053962}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.04461313, y: -0.11693289, z: -0.70154699, w: 0.70154699}
-  m_LocalPosition: {x: 0.09700000, y: -0.00500000, z: -0.26219065}
+  m_LocalRotation: {x: 0.04461313, y: -0.11693289, z: -0.70154697, w: 0.70154697}
+  m_LocalPosition: {x: 0.097, y: -0.005, z: -0.26219064}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -384,8 +387,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6564898268494225640}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.14555829, y: -0.06026104, z: 0.69827695, w: 0.69827695}
-  m_LocalPosition: {x: -0.09500000, y: 0.00000000, z: -0.31517971}
+  m_LocalRotation: {x: -0.14555828, y: -0.06026104, z: 0.69827694, w: 0.69827694}
+  m_LocalPosition: {x: -0.095, y: 0, z: -0.3151797}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -415,8 +418,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6741216596424100857}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.24092771, y: -0.19173083, z: -0.67275297, w: 0.67275297}
-  m_LocalPosition: {x: 0.09500000, y: 0.00000000, z: -0.26391724}
+  m_LocalRotation: {x: 0.24092771, y: -0.19173083, z: -0.672753, w: 0.672753}
+  m_LocalPosition: {x: 0.095, y: 0, z: -0.26391724}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

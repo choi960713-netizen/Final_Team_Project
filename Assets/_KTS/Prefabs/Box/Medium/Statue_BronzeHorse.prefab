@@ -226,16 +226,19 @@ MonoBehaviour:
   itemName: Statue_BronzeHorse
   itemSize: 1
   weight: 20
-  value: 300
+  value: 555
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.35
   soloDragSpeed: 0.15
   maxDurability: 100
-  wallDamage: 5
-  safeImpactSpeed: 8
-  impactDamageMultiplier: 10
-  soloDragDamagePerMeter: 1
+  startsBroken: 0
+  minimumCondition: 35
+  maximumCondition: 100
+  wallDamage: 3
+  safeImpactSpeed: 9
+  impactDamageMultiplier: 6
+  soloDragDamagePerMeter: 0.55
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:

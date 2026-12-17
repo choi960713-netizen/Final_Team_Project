@@ -562,7 +562,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3954487791255625224}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 1.145, z: -2.83}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -973,7 +973,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5982180970421719581}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+  m_LocalRotation: {x: 1, y: 0, z: 0, w: -0.00000004371139}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1304,12 +1304,32 @@ PrefabInstance:
       value: TruckModel
       objectReference: {fileID: 0}
     - target: {fileID: 510970502951012354, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.01103
+      objectReference: {fileID: 0}
+    - target: {fileID: 510970502951012354, guid: 3055a9e510ccda044a106a845040c289, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -3.1549985
+      value: -0.031549998
       objectReference: {fileID: 0}
     - target: {fileID: 510970502951012354, guid: 3055a9e510ccda044a106a845040c289, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -2.0698905
+      value: -0.0207
+      objectReference: {fileID: 0}
+    - target: {fileID: 510970502951012354, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 510970502951012354, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.70710677
+      objectReference: {fileID: 0}
+    - target: {fileID: 510970502951012354, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.0000000072225173
+      objectReference: {fileID: 0}
+    - target: {fileID: 510970502951012354, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.000000015454312
       objectReference: {fileID: 0}
     - target: {fileID: 510970502951012354, guid: 3055a9e510ccda044a106a845040c289, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -1333,11 +1353,27 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2248031577198377890, guid: 3055a9e510ccda044a106a845040c289, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -3.1549985
+      value: -0.031550005
       objectReference: {fileID: 0}
     - target: {fileID: 2248031577198377890, guid: 3055a9e510ccda044a106a845040c289, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -2.0697517
+      value: -0.0207
+      objectReference: {fileID: 0}
+    - target: {fileID: 2248031577198377890, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 2248031577198377890, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.70710677
+      objectReference: {fileID: 0}
+    - target: {fileID: 2248031577198377890, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.000000015454294
+      objectReference: {fileID: 0}
+    - target: {fileID: 2248031577198377890, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.000000015454312
       objectReference: {fileID: 0}
     - target: {fileID: 2248031577198377890, guid: 3055a9e510ccda044a106a845040c289, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -1404,6 +1440,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8557298046739006695, guid: 3055a9e510ccda044a106a845040c289, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8990390050388267883, guid: 3055a9e510ccda044a106a845040c289, type: 3}
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}

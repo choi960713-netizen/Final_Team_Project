@@ -1,4 +1,4 @@
-﻿
+
 using UnityEngine;
 using UnityEngine.AI;
 using System.Collections;
@@ -164,6 +164,75 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
         MoveToWaypoint();
     }
 
+    // 같은 층의 대상이 숨으면 문 앞에서 기다린다. 출구는 비워 둔다.
+    private KTS.HidingWardrobe watched;
+    private float oldStop, nextPath, arrived;
+    private Transform peekHead;
+    private Quaternion beforePeek, afterPeek;
+    private bool posed;
+
+    private bool WatchCloset()
+    {
+        var closet = player && IsPlayerOnBoyFloor() && KTS.HidingWardrobe.Hidden(player)
+            ? player.GetComponentInParent<KTS.PlayerInteraction>().Shelter : null;
+        if (watched != closet || (oldStop > 0 && !closet))
+        {
+            if (oldStop > 0) {
+                agent.stoppingDistance = oldStop;
+                oldStop = 0;
+                agent.updateRotation = true;
+                agent.isStopped = false;
+                if (!closet) {
+                    if (player && IsPlayerOnBoyFloor()) StartNormalChase();
+                    else ReturnToPatrolBecausePlayerLeftFloor();
+                }
+            }
+            watched = closet;
+            arrived = nextPath = 0;
+            if (closet) {
+                oldStop = agent.stoppingDistance;
+                agent.stoppingDistance = .06f;
+                isChasing = isAttacking = isRecovering = isInvestigating = false;
+                if (animator && animator.isHuman) peekHead = animator.GetBoneTransform(HumanBodyBones.Head);
+                if (!peekHead) foreach (var bone in GetComponentsInChildren<Transform>(true))
+                    if (bone.name.EndsWith("Head",System.StringComparison.OrdinalIgnoreCase)) {peekHead=bone; break;}
+            }
+        }
+        if (!closet) return false;
+        var goal = closet.transform.TransformPoint(0,0,1.48f);
+        if (NavMesh.SamplePosition(goal,out var hit,.48f,agent.areaMask)) goal=hit.position;
+        if (Vector3.Distance(transform.position,goal) < .22f) {
+            if (arrived==0) arrived=Time.time;
+            StopAndFacePlayer();
+        } else if (Time.time>=nextPath) {
+            nextPath=Time.time+.4f;
+            agent.updateRotation=true;
+            agent.isStopped=false;
+            agent.speed=chaseSpeed;
+            agent.SetDestination(goal);
+            SetGhostState(CHASE);
+        }
+        return true;
+    }
+
+    // 애니메이션 위에만 고개를 기울여 누적 회전을 방지한다.
+    private void LateUpdate()
+    {
+        if (posed && peekHead && Quaternion.Angle(peekHead.localRotation,afterPeek)<.01f)
+            peekHead.localRotation=beforePeek;
+        posed=false;
+        if (!watched || !peekHead || arrived==0 || !watched.CanExit) return;
+        float t=Time.time-arrived;
+        float blend=Mathf.SmoothStep(0,1,(t-.35f)/.65f);
+        beforePeek=peekHead.localRotation;
+        var tilt=Quaternion.AngleAxis(blend*(21f+3*Mathf.Sin(t*1.7f)),transform.forward);
+        var lean=Quaternion.AngleAxis(8*blend,transform.right);
+        peekHead.rotation=tilt*lean*peekHead.rotation;
+        afterPeek=peekHead.localRotation;
+        posed=true;
+    }
+
+
     private void Update()
     {
         if (isTeleporting)
@@ -172,7 +241,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
         if (player == null)
             FindPlayer();
 
-        // 플레이어가 2층을 벗어나면 추격/공격/조사를 중단하고 순찰로 복귀한다.
+        if (agent.isOnNavMesh && WatchCloset()) return;
         if (player != null &&
             !IsPlayerOnBoyFloor() &&
             (isChasing || isAttacking || isRecovering || isInvestigating))
@@ -887,6 +956,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
 
     private bool CanSeePlayer(float maxDistance)
     {
+        if (KTS.HidingWardrobe.Hidden(player)) return false;
         if (player == null)
             return false;
 
@@ -1087,7 +1157,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
 
         hasAppliedAttackDamage = true;
 
-        playerStatus.TakeDamage(1);
+        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(1);
 
         Debug.Log("귀신 공격 적중 ! 플레이어 체력 1 감소");
     }
@@ -1107,7 +1177,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
         }
 
         hasAppliedAttackDamage = true;
-        playerStatus.RPC_TakeDamage(attackDamage);
+        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.RPC_TakeDamage(attackDamage);
 
         Debug.Log("귀신 공격 적중 ! 데미지 : " + attackDamage);
     }

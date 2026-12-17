@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.AI;
 using System.Collections.Generic;
 
@@ -217,7 +217,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
         foreach (GameObject playerObject in players)
         {
-            if (playerObject == null || !playerObject.activeInHierarchy)
+            if (playerObject == null || !playerObject.activeInHierarchy || KTS.HidingWardrobe.Hidden(playerObject.transform))
                 continue;
 
             // 플레이어의 모든 활성 Collider를 메인홀 로컬 좌표로 투영한다.
@@ -452,7 +452,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
         }
 
         hasAppliedAttackDamage = true;
-        playerStatus.RPC_TakeDamage(attackDamage);
+        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.RPC_TakeDamage(attackDamage);
         Debug.Log("메인 귀신 공격 적중! 데미지: " + attackDamage);
     }
 
