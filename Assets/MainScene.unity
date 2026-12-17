@@ -53299,11 +53299,6 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1973242776}
   m_Enabled: 1
---- !u!23 &511899160 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 7256916302300471347, guid: a1d62c3edf560a349a177a8faa27c4e3, type: 3}
-  m_PrefabInstance: {fileID: 260665066}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &512195243 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -3442672526107044045, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
@@ -58923,7 +58918,7 @@ LODGroup:
   - screenRelativeHeight: 0.026
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 511899160}
+    - renderer: {fileID: 0}
   m_Enabled: 1
 --- !u!1001 &582767885
 PrefabInstance:
@@ -70578,6 +70573,10 @@ MonoBehaviour:
   attackDamage: 0
   attackHitTime: 0.45
   animator: {fileID: 856159238}
+  useLookAwayChase: 0
+  lookDetectionRange: 15
+  facePlayerTurnSpeed: 540
+  lookDetectionAngle: 60
 --- !u!195 &717595983
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -128627,6 +128626,10 @@ MonoBehaviour:
   attackDamage: 0
   attackHitTime: 0.45
   animator: {fileID: 1371059063}
+  useLookAwayChase: 0
+  lookDetectionRange: 15
+  facePlayerTurnSpeed: 540
+  lookDetectionAngle: 60
 --- !u!195 &1371059062
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -136991,6 +136994,10 @@ MonoBehaviour:
   attackDamage: 0
   attackHitTime: 0.45
   animator: {fileID: 1322809527}
+  useLookAwayChase: 0
+  lookDetectionRange: 15
+  facePlayerTurnSpeed: 540
+  lookDetectionAngle: 60
 --- !u!195 &1463698961
 NavMeshAgent:
   m_ObjectHideFlags: 0

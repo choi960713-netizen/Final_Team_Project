@@ -63,12 +63,14 @@ namespace KTS
         private PlayerInteraction interaction;
         private Camera mainCamera;
         private PlayerAnimation playerAnimation;
+        private KTS.PlayerStatus status;
 
         private void Awake()
         {
             kcc = GetComponent<SimpleKCC>();
             interaction = GetComponent<PlayerInteraction>();
             playerAnimation = GetComponent<PlayerAnimation>();
+            status = GetComponent<KTS.PlayerStatus>();
         }
 
         public override void Spawned()
