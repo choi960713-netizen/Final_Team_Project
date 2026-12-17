@@ -2,6 +2,7 @@
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
 namespace KTS
 {
     [RequireComponent(typeof(SimpleKCC))]
@@ -82,21 +83,10 @@ namespace KTS
                 inputHandler = Runner.GetComponent<PlayerInputHandler>();
                 mainCamera = Camera.main;
 
-                // 자신의 캐릭터만 카메라에서 숨기기
-                int localBodyLayer = LayerMask.NameToLayer("LocalPlayerBody");
-
-                if (body != null && localBodyLayer >= 0)
-                {
-                    foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>(true))
-                    {
-                        renderer.gameObject.layer = localBodyLayer;
-                    }
-
-                    if (mainCamera != null)
-                        mainCamera.cullingMask &= ~(1 << localBodyLayer);
-                }
-
-                HideLocalBody();
+                if (!firstPersonModel && body)
+                    SetFirstPersonModel(body.GetComponentInParent<Animator>());
+                RenderPipelineManager.beginCameraRendering += BeginFirstPerson;
+                RenderPipelineManager.endCameraRendering += EndFirstPerson;
 
                 if (inputHandler != null) inputHandler.LockCursor();
             }
@@ -303,28 +293,95 @@ namespace KTS
 
             mainCamera.transform.SetPositionAndRotation(cameraRoot.position, Quaternion.Euler(look.x, look.y, 0f));
         }
-        // 자신의 캐릭터만 카메라에서 숨기기
-        private void HideLocalBody()
+
+        private Animator firstPersonModel;
+        private Renderer[] fullBody;
+        private ShadowCastingMode[] shadows;
+        private readonly System.Collections.Generic.List<SkinnedMeshRenderer> hands = new();
+        private bool showingHands;
+
+        internal void SetFirstPersonModel(Animator model)
         {
-            int layer = LayerMask.NameToLayer("LocalPlayerBody");
-
-            if (layer == -1)
+            if (firstPersonModel == model) return;
+            ClearFirstPerson();
+            if (!model) return;
+            firstPersonModel = model;
+            fullBody = model.GetComponentsInChildren<Renderer>(true);
+            shadows = new ShadowCastingMode[fullBody.Length];
+            var library = Resources.Load<FirstPersonHands>("KTSFirstPersonHands");
+            foreach (var renderer in fullBody)
             {
-                print("LocalPlayerBody Layer가 없습니다.");
-                return;
+                if (!library || renderer is not SkinnedMeshRenderer source || !source.sharedMesh) continue;
+                Mesh mesh = library.Find(source.sharedMesh);
+                if (!mesh) continue;
+                var go = new GameObject("FirstPersonHands");
+                go.layer = source.gameObject.layer;
+                go.transform.SetParent(source.transform, false);
+                var hand = go.AddComponent<SkinnedMeshRenderer>();
+                hand.enabled = false;
+                hand.sharedMesh = mesh;
+                hand.bones = source.bones;
+                hand.rootBone = source.rootBone;
+                hand.localBounds = source.localBounds;
+                hand.sharedMaterials = source.sharedMaterials;
+                hand.shadowCastingMode = ShadowCastingMode.Off;
+                hands.Add(hand);
             }
-
-            if (body == null || Camera.main == null) return;
-
-            // 캐릭터 모델의 Renderer만 Layer 변경
-            foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>(true))
-            {
-                renderer.gameObject.layer = layer;
-            }
-
-            // 자신의 카메라에서만 해당 Layer 제외
-            Camera.main.cullingMask &= ~(1 << layer);
+            if (hands.Count == 0)
+                Debug.LogWarning("손 메시가 없습니다. Tools/KTS/Rebuild First Person Hands를 실행하세요.", model);
         }
+
+        // 로컬 카메라에서만 전신 대신 같은 애니메이션과 IK를 사용하는 손을 표시한다.
+        private void BeginFirstPerson(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != mainCamera || !firstPersonModel || showingHands || !isActiveAndEnabled ||
+                !Object || !Object.IsValid || !HasInputAuthority || status.IsEliminated) return;
+
+            showingHands = true;
+            for (int i = 0; i < fullBody.Length; i++)
+            {
+                var part = fullBody[i];
+                if (!part) continue;
+                shadows[i] = part.shadowCastingMode;
+                part.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            }
+            foreach (var hand in hands)
+                if (hand) hand.enabled = true;
+        }
+
+        private void EndFirstPerson(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == mainCamera) RestoreBody();
+        }
+
+        private void RestoreBody()
+        {
+            if (!showingHands) return;
+            showingHands = false;
+            foreach (var hand in hands)
+                if (hand) hand.enabled = false;
+            for (int i = 0; i < fullBody.Length; i++)
+                if (fullBody[i]) fullBody[i].shadowCastingMode = shadows[i];
+        }
+
+        private void ClearFirstPerson()
+        {
+            RestoreBody();
+            foreach (var hand in hands)
+                if (hand) Destroy(hand.gameObject);
+            hands.Clear();
+            firstPersonModel = null;
+            fullBody = null;
+            shadows = null;
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            RenderPipelineManager.beginCameraRendering -= BeginFirstPerson;
+            RenderPipelineManager.endCameraRendering -= EndFirstPerson;
+            ClearFirstPerson();
+        }
+
         // 일어설 공간이 있는지 확인
         private bool CanStandUp()
         {
