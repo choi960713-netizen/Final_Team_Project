@@ -30,6 +30,8 @@ namespace KTS
 
         [Header("Durability Settings")]
         [SerializeField] private int maxDurability = 100;
+        // 이미 파손된 상태로 배치된 소품도 운반할 수 있다.
+        [SerializeField] private bool startsBroken;
         [SerializeField] private int wallDamage = 5;
         [SerializeField] private float safeImpactSpeed = 8f;
         [SerializeField] private float impactDamageMultiplier = 10f;
@@ -282,7 +284,7 @@ namespace KTS
                 Progress = new CarryProgress();
                 var route = contributionStart != null ? contributionStart : ContributionZone.Resolve(this, originalPosition);
                 Progress.Initialize(route, originalPosition, this);
-                Durability = MaxDurability;
+                Durability = startsBroken ? 0 : MaxDurability;
                 SoloDragWearRemainder = 0f;
                 FallSpeed = 0f;
                 IsFalling = false;
