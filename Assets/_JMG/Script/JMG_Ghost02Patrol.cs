@@ -28,7 +28,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
     [Header("Model Facing")]
     [Tooltip("NavMeshAgent가 붙은 오브젝트의 자식 중 실제 귀신 모델(Animator가 붙은 오브젝트)을 지정하세요.")]
     [SerializeField] private Transform visualRoot;
-    [Tooltip("추가 회전 보정값입니다. 모델 자체의 Inspector Y 회전이 이미 90도라면 0으로 두세요.")]
+    [Tooltip("추가 회전 보정값입니다. Visual Root의 Inspector Y 회전을 0도로 설정했다면 0으로 두세요.")]
     [SerializeField] private float modelYawOffset = 0f;
 
     [Header("Animation")]
@@ -45,6 +45,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
     private Vector3 startPosition;
     private Transform targetPlayer;
     private Quaternion visualRootBaseLocalRotation;
+    private Quaternion startRotation;
 
     private float destinationTimer;
     private Vector3 lastRequestedDestination;
@@ -72,7 +73,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
         if (visualRoot != null && visualRoot != transform && visualRoot.IsChildOf(transform))
         {
-            // Inspector에서 미리 설정한 모델의 Y=90도 회전을 기준값으로 보존한다.
+            // Inspector에서 설정한 모델의 로컬 회전(Y=0도)을 기준값으로 보존한다.
             visualRootBaseLocalRotation = visualRoot.localRotation;
         }
         else
@@ -91,6 +92,9 @@ public class JMG_Ghost02Patrol : MonoBehaviour
     private void Start()
     {
         startPosition = transform.position;
+
+        // 게임 시작 시 제단을 바라보는 방향 저장
+        startRotation = transform.rotation;
 
         if (agent == null)
         {
@@ -115,15 +119,20 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
         agent.speed = chaseSpeed;
         agent.stoppingDistance = stoppingDistance;
+
         agent.isStopped = true;
         agent.ResetPath();
+
+        agent.updateRotation = false;
+        transform.rotation = startRotation;
+
         SetGhostState(IDLE);
     }
 
     private void LateUpdate()
     {
         // NavMeshAgent가 회전시키는 루트와 실제 모델의 회전을 분리한다.
-        // 모델의 Inspector 로컬 회전(예: Y=90도)은 기준값으로 유지하고,
+        // 모델의 Inspector 로컬 회전(기본 Y=0도)은 기준값으로 유지하고,
         // modelYawOffset에 입력한 추가 보정만 덧붙인다.
         if (visualRoot != null)
         {
@@ -149,9 +158,14 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
         // 메인홀 안에 남아 있는 플레이어 중 귀신과 가장 가까운 플레이어를 추격한다.
         targetPlayer = GetClosestPlayer(playersInMainHall);
+
         if (isReturningHome)
             hasRequestedDestination = false;
+
         isReturningHome = false;
+
+        // 플레이어가 메인홀에 들어오면 추격 회전 활성화
+        agent.updateRotation = true;
 
         if (isAttacking)
         {
@@ -194,15 +208,80 @@ public class JMG_Ghost02Patrol : MonoBehaviour
             return result;
         }
 
-        Bounds bounds = mainHallArea.bounds;
+        if (mainHallArea == null || !mainHallArea.enabled)
+            return result;
+
+        Transform areaTransform = mainHallArea.transform;
+        Vector3 areaCenter = mainHallArea.center;
+        Vector3 halfSize = mainHallArea.size * 0.5f;
 
         foreach (GameObject playerObject in players)
         {
             if (playerObject == null || !playerObject.activeInHierarchy)
                 continue;
 
-            Vector3 checkPosition = playerObject.transform.position + Vector3.up * playerPositionHeightOffset;
-            if (bounds.Contains(checkPosition))
+            // 플레이어의 모든 활성 Collider를 메인홀 로컬 좌표로 투영한다.
+            // Y축은 검사하지 않아 점프 중에도 메인홀의 수평 영역 안이면 계속 감지한다.
+            Collider[] playerColliders =
+                playerObject.GetComponentsInChildren<Collider>(true);
+
+            bool overlapsMainHallOnPlane = false;
+
+            foreach (Collider playerCollider in playerColliders)
+            {
+                if (playerCollider == null ||
+                    !playerCollider.enabled ||
+                    !playerCollider.gameObject.activeInHierarchy)
+                    continue;
+
+                Bounds playerBounds = playerCollider.bounds;
+                Vector3 min = playerBounds.min;
+                Vector3 max = playerBounds.max;
+
+                Vector3[] worldCorners =
+                {
+                    new Vector3(min.x, min.y, min.z),
+                    new Vector3(min.x, min.y, max.z),
+                    new Vector3(min.x, max.y, min.z),
+                    new Vector3(min.x, max.y, max.z),
+                    new Vector3(max.x, min.y, min.z),
+                    new Vector3(max.x, min.y, max.z),
+                    new Vector3(max.x, max.y, min.z),
+                    new Vector3(max.x, max.y, max.z)
+                };
+
+                float playerMinX = float.PositiveInfinity;
+                float playerMaxX = float.NegativeInfinity;
+                float playerMinZ = float.PositiveInfinity;
+                float playerMaxZ = float.NegativeInfinity;
+
+                for (int i = 0; i < worldCorners.Length; i++)
+                {
+                    Vector3 localCorner =
+                        areaTransform.InverseTransformPoint(worldCorners[i]);
+
+                    playerMinX = Mathf.Min(playerMinX, localCorner.x);
+                    playerMaxX = Mathf.Max(playerMaxX, localCorner.x);
+                    playerMinZ = Mathf.Min(playerMinZ, localCorner.z);
+                    playerMaxZ = Mathf.Max(playerMaxZ, localCorner.z);
+                }
+
+                bool overlapsX =
+                    playerMaxX >= areaCenter.x - halfSize.x &&
+                    playerMinX <= areaCenter.x + halfSize.x;
+
+                bool overlapsZ =
+                    playerMaxZ >= areaCenter.z - halfSize.z &&
+                    playerMinZ <= areaCenter.z + halfSize.z;
+
+                if (overlapsX && overlapsZ)
+                {
+                    overlapsMainHallOnPlane = true;
+                    break;
+                }
+            }
+
+            if (overlapsMainHallOnPlane)
                 result.Add(playerObject.transform);
         }
 
@@ -413,6 +492,11 @@ public class JMG_Ghost02Patrol : MonoBehaviour
             isReturningHome = false;
             agent.isStopped = true;
             agent.ResetPath();
+
+            // 제단 도착 시 시작 방향으로 복원
+            agent.updateRotation = false;
+            transform.rotation = startRotation;
+
             SetGhostState(IDLE);
             return;
         }

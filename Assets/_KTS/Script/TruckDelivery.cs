@@ -28,6 +28,8 @@ namespace KTS
         [SerializeField, Min(0.1f)] private float rampSeconds = 1f;
         [SerializeField, Min(0.1f)] private float travelSeconds = 3f;
         [SerializeField, Min(0f)] private float travelDistance = 12f;
+        [SerializeField, Min(0f), Tooltip("복귀 시작 거리(m). 0이면 출발 거리와 동일하게 사용합니다.")]
+        private float returnDistance;
         [SerializeField, Min(0.01f)] private float wheelRadius = 0.4f;
 
         [Header("Delivery Settings")]
@@ -48,6 +50,7 @@ namespace KTS
         [SerializeField] private GameObject truckPanel;
         // 네트워크 배송 정보
         [Networked] public int TeamMoney { get; set; }
+        [Networked] public int TotalEarned { get; set; }   // [MJS 추가] 누적 배송 수익 (상점에서 써도 줄지 않음)
         [Networked] public int CargoCount { get; set; }
         [Networked] public int CargoValue { get; set; }
         [Networked] public int DeliveryCount { get; set; }
@@ -59,7 +62,8 @@ namespace KTS
 
         private bool visualReady;
         private Vector3 modelRestPosition;
-        private Vector3 travelOffset;
+        private Vector3 travelAxis;
+        private float ReturnDistance => returnDistance > 0f ? returnDistance : travelDistance;
         private Quaternion leftDoorRest, rightDoorRest, rampRest;
         private Vector3 leftDoorAxis, rightDoorAxis, rampAxis;
         private Quaternion[] wheelRest;
@@ -258,6 +262,7 @@ namespace KTS
 
             // 팀 공용 수익 누적
             TeamMoney = previousMoney + earnedMoney;
+            TotalEarned += earnedMoney;   // [MJS 추가] 진행도용 누적값. TeamMoney와 달리 차감하지 않는다.
             DeliveryCount++;
             experience.Commit(Runner, shipment);
 
@@ -384,8 +389,8 @@ namespace KTS
             if (visualReady || truckModel == null) return;
 
             modelRestPosition = truckModel.localPosition;
-            Vector3 direction = truckModel.forward * travelDistance;
-            travelOffset = truckModel.parent != null ? truckModel.parent.InverseTransformVector(direction) : direction;
+            Vector3 direction = truckModel.forward;
+            travelAxis = truckModel.parent != null ? truckModel.parent.InverseTransformVector(direction) : direction;
 
             if (leftCargoDoor != null)
             {
@@ -472,7 +477,7 @@ namespace KTS
                     doorOpen = 0f;
                     rampVisible = false;
                     atDock = false;
-                    offset = Progress(t, TravelTime);
+                    offset = travelDistance * Progress(t, TravelTime);
                     traveled = offset;
                 }
                 else if ((t -= TravelTime) < WaitTime)
@@ -481,8 +486,8 @@ namespace KTS
                     rampVisible = false;
                     atDock = false;
                     visible = false;
-                    offset = 1f;
-                    traveled = 1f;
+                    offset = travelDistance;
+                    traveled = travelDistance;
                 }
                 else if ((t -= WaitTime) < TravelTime)
                 {
@@ -490,24 +495,24 @@ namespace KTS
                     rampVisible = false;
                     atDock = false;
                     float progress = Progress(t, TravelTime);
-                    offset = progress - 1f;
-                    traveled = 1f + progress;
+                    offset = (progress - 1f) * ReturnDistance;
+                    traveled = travelDistance + progress * ReturnDistance;
                 }
                 else if ((t -= TravelTime) < DoorTime)
                 {
                     rampVisible = false;
                     doorOpen = Progress(t, DoorTime);
-                    traveled = 2f;
+                    traveled = travelDistance + ReturnDistance;
                 }
                 else
                 {
                     t -= DoorTime;
                     rampFold = 1f - Progress(t, RampTime);
-                    traveled = 2f;
+                    traveled = travelDistance + ReturnDistance;
                 }
             }
 
-            truckModel.localPosition = modelRestPosition + travelOffset * offset;
+            truckModel.localPosition = modelRestPosition + travelAxis * offset;
 
             if (leftCargoDoor != null)
                 leftCargoDoor.localRotation = leftDoorRest * Quaternion.AngleAxis(doorOpenAngle * doorOpen, leftDoorAxis);
@@ -517,7 +522,7 @@ namespace KTS
 
             // 바퀴는 실제 WheelCollider 대신 이동 거리를 기준으로 회전
             float completedTrips = Mathf.Max(0, DeliveryCount - (IsDelivering ? 1 : 0));
-            float distance = (completedTrips * 2f + traveled) * travelDistance;
+            float distance = completedTrips * (travelDistance + ReturnDistance) + traveled;
             float spin = Mathf.Repeat(distance / Mathf.Max(0.01f, wheelRadius) * Mathf.Rad2Deg, 360f);
 
             for (int i = 0; i < wheelBones.Length; i++)
@@ -588,7 +593,7 @@ namespace KTS
             // 트럭 단말기와 거리 확인
             float distance = Vector3.Distance(playerObject.transform.position, dispatchPoint.position);
             bool isNearby = distance <= dispatchDistance;
-            bool showUI = isNearby && !EmoteMenu.IsOpen;
+            bool showUI = isNearby && !EmoteMenu.IsOpen && !DeathView.LocalDead;
 
             // 트럭 정보 및 상호작용 UI 표시
             dispatchPromptPanel.SetActive(showUI);

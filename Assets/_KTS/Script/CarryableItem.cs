@@ -30,6 +30,8 @@ namespace KTS
 
         [Header("Durability Settings")]
         [SerializeField] private int maxDurability = 100;
+        // 이미 파손된 상태로 배치된 소품도 운반할 수 있다.
+        [SerializeField] private bool startsBroken;
         [SerializeField] private int wallDamage = 5;
         [SerializeField] private float safeImpactSpeed = 8f;
         [SerializeField] private float impactDamageMultiplier = 10f;
@@ -117,6 +119,9 @@ namespace KTS
         private readonly RaycastHit[] obstacleHits = new RaycastHit[128];
         private readonly Collider[] poseHits = new Collider[128];
         private BoxCollider itemCollider;
+        private MeshCollider[] modelColliders;
+        private bool[] restoreModelCollider;
+        private bool modelCollisionSuspended;
         private Vector3 originalPosition;
         private Quaternion originalRotation;
 
@@ -261,6 +266,11 @@ namespace KTS
         private void Awake()
         {
             itemCollider = GetComponent<BoxCollider>();
+            if (itemSize != ItemSize.Large)
+            {
+                modelColliders = GetComponentsInChildren<MeshCollider>(true);
+                restoreModelCollider = new bool[modelColliders.Length];
+            }
             if (largeCarryGrip == null) largeCarryGrip = GetComponent<LargeCarryGrip>();
         }
 
@@ -274,7 +284,7 @@ namespace KTS
                 Progress = new CarryProgress();
                 var route = contributionStart != null ? contributionStart : ContributionZone.Resolve(this, originalPosition);
                 Progress.Initialize(route, originalPosition, this);
-                Durability = MaxDurability;
+                Durability = startsBroken ? 0 : MaxDurability;
                 SoloDragWearRemainder = 0f;
                 FallSpeed = 0f;
                 IsFalling = false;
@@ -1172,6 +1182,36 @@ namespace KTS
         {
             if (itemCollider != null)
                 itemCollider.enabled = !IsCarried || IsSoloDragging || (IsRhythmActive && !IsRepeatRhythm);
+
+            // FBX에서 생성된 자식 메시가 운반자의 KCC를 밀지 않도록 한다.
+            // 벽과 바닥 판정은 기존 TryMoveTo의 BoxCast와 OverlapBox가 담당한다.
+            SetModelCollisionSuspended(IsCarried);
+        }
+
+        private void SetModelCollisionSuspended(bool suspend)
+        {
+            if (modelColliders == null || modelCollisionSuspended == suspend) return;
+            modelCollisionSuspended = suspend;
+            for (int i = 0; i < modelColliders.Length; i++)
+            {
+                MeshCollider part = modelColliders[i];
+                if (!part) continue;
+                if (suspend)
+                {
+                    restoreModelCollider[i] = part.enabled && !part.isTrigger &&
+                        part.GetComponentInParent<NetworkObject>(true) == Object;
+                    if (restoreModelCollider[i]) part.enabled = false;
+                }
+                else if (restoreModelCollider[i])
+                {
+                    part.enabled = true;
+                }
+            }
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            SetModelCollisionSuspended(false);
         }
 
         public override void Render()

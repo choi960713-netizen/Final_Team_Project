@@ -18,7 +18,7 @@ namespace KTS
         private void Update()
         {
             // 메뉴 활성화 중 플레이어 입력 차단
-            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
+            if (DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
@@ -69,7 +69,7 @@ namespace KTS
             gameplayInput.LookRotation.x -= mouseDelta.y;
             gameplayInput.LookRotation.y += mouseDelta.x;
 
-            gameplayInput.LookRotation.x = Mathf.Clamp(gameplayInput.LookRotation.x, -85f, 85f);
+            gameplayInput.LookRotation.x = Mathf.Clamp(gameplayInput.LookRotation.x, -85f, 45f);
             gameplayInput.LookRotation.y = Mathf.DeltaAngle(0f, gameplayInput.LookRotation.y);
 
             // 점프 및 달리기
@@ -90,7 +90,7 @@ namespace KTS
         public GameplayInput CollectInput()
         {
             // 메뉴 활성화 중 네트워크 입력 차단
-            if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
+            if (DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;

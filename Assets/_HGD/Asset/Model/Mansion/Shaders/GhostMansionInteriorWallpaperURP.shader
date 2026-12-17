@@ -197,6 +197,10 @@ Shader "HGD/GhostMansion/HauntedWallpaperURP"
                 surfaceData.alpha = 1.0h;
 
                 half4 col = UniversalFragmentPBR(inputData, surfaceData);
+                // 근접 조명에서도 벽지의 명암과 문양이 유지되도록 입사광을 압축한다.
+                float3 flux = col.rgb / max(albedo, 0.065h);
+                float peak = max(flux.r, max(flux.g, flux.b));
+                col.rgb /= 1.0 + 0.58 * max(0.0, peak - 0.32);
                 col.rgb = MixFog(col.rgb, inputData.fogCoord);
                 return col;
             }
