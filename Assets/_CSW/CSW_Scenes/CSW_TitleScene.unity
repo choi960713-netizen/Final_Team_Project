@@ -1008,8 +1008,20 @@ MonoBehaviour:
   - {fileID: 2077418128}
   - {fileID: 829664864}
   - {fileID: 1429034283}
+  menuTexts:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedColor: {r: 1, g: 0, b: 0, a: 1}
   moveSpeed: 8
   hoverOffset: 0.01
+  pressOffset: 0.001
+  pressDuration: 0.12
+  holdDuration: 0.08
+  releaseDuration: 0.15
+  menuActions: []
 --- !u!114 &998423236
 MonoBehaviour:
   m_ObjectHideFlags: 0
