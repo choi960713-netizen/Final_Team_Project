@@ -69,6 +69,71 @@ namespace KTS
         internal float ActionSeconds => ActionKind == 0 ? -1f :
             (float)(HasStateAuthority ? Runner.LocalRenderTime : Runner.RemoteRenderTime) - ActionTick * Runner.DeltaTime;
 
+        // Cosmetic events only. Never use the carry action lock for a slap or reaction.
+        internal const float SlapDuration = 46f / 30f;
+        internal const float HitDuration = 32f / 30f;
+        [SerializeField, Min(0.1f)] private float slapRange = 1.25f;
+        [Networked] private int SlapTick { get; set; }
+        [Networked] private int HitTick { get; set; }
+        private bool slapPending;
+        private readonly RaycastHit[] slapHits = new RaycastHit[32];
+
+        private float RenderAge(int tick) => tick == 0 ? -1f :
+            (float)(HasStateAuthority ? Runner.LocalRenderTime : Runner.RemoteRenderTime) - tick * Runner.DeltaTime;
+        internal float SlapAge => RenderAge(SlapTick);
+        internal float HitAge => RenderAge(HitTick);
+
+        private void StartSlap(Vector2 look)
+        {
+            if (Shelter || (SlapTick != 0 && ((int)Runner.Tick - SlapTick) * Runner.DeltaTime < SlapDuration))
+                return;
+            // A quick click on pushable furniture still belongs to the push interaction.
+            if (TryRaycastInteraction(look, out var hit) &&
+                hit.collider.GetComponentInParent<CarryableItem>() is CarryableItem item &&
+                item.Size != ItemSize.Small) return;
+            SlapTick = (int)Runner.Tick;
+            slapPending = true;
+        }
+
+        private void CheckSlapContact()
+        {
+            if (!slapPending) return;
+            if (HeldItem || ActionActive || Shelter || DeathView.Eliminated(this))
+            {
+                slapPending = false;
+                SlapTick = 0;
+                return;
+            }
+            if (((int)Runner.Tick - SlapTick) * Runner.DeltaTime < 20f / 30f) return;
+            slapPending = false;
+            Vector3 origin = cameraRoot.position;
+            float best = slapRange;
+            PlayerInteraction target = null;
+            var scene = gameObject.scene.GetPhysicsScene();
+            Physics.SyncTransforms();
+            foreach (var player in Runner.ActivePlayers)
+            {
+                if (!Runner.TryGetPlayerObject(player, out var obj) || obj == Object ||
+                    !obj.TryGetComponent(out PlayerInteraction other) || !other.HasStateAuthority ||
+                    !other.cameraRoot || other.Shelter || DeathView.Eliminated(other)) continue;
+                Vector3 delta = other.cameraRoot.position - origin;
+                float distance = delta.magnitude;
+                if (distance > best || Vector3.Dot(transform.forward, delta.normalized) < 0.8f) continue;
+                int count = scene.Raycast(origin, delta.normalized, slapHits, distance,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool blocked = count == slapHits.Length;
+                for (int i = 0; i < count && !blocked; i++)
+                {
+                    var owner = slapHits[i].collider.GetComponentInParent<PlayerInteraction>();
+                    blocked = owner != this && owner != other;
+                }
+                if (blocked) continue;
+                best = distance;
+                target = other;
+            }
+            if (target) target.HitTick = (int)Runner.Tick;
+        }
+
         private void StartThrow(Vector2 look)
         {
             var item = HeldCarryable;
@@ -279,6 +344,7 @@ namespace KTS
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
+            CheckSlapContact();
             if (Pushing)
             {
                 if (!actionItem || !actionItem.Object || !actionItem.Object.IsValid ||
@@ -348,7 +414,8 @@ namespace KTS
             if (ActionActive || DeathView.Eliminated(this)) return;
             if (input.Buttons.WasPressed(previousButtons, PlayerButton.ItemAction))
             {
-                StartThrow(input.LookRotation);
+                if (HeldItem) StartThrow(input.LookRotation);
+                else StartSlap(input.LookRotation);
                 return;
             }
 
