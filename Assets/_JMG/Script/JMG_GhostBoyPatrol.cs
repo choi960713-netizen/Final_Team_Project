@@ -34,7 +34,6 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
 
     [Header("Chase Settings")]
     [SerializeField] private float chaseSpeed = 6f;
-    [SerializeField] private float loseRange = 35f;
     [SerializeField] private float loseWaitTime = 2f;
 
     [Header("Attack Settings")]

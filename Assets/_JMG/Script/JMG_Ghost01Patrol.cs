@@ -37,7 +37,6 @@ public class JMG_Ghost01Patrol : MonoBehaviour
     [Header("Chase Settings")]
     [SerializeField] private float chaseSpeed = 6f;
     [SerializeField] private float loseRange = 14f;
-    [SerializeField] private float loseWaitTime = 1.5f;
 
     [Header("Attack Settings")]
     [SerializeField] private float attackRange = 2.5f;
@@ -74,7 +73,6 @@ public class JMG_Ghost01Patrol : MonoBehaviour
     private int previousIndex = -1;
 
     private float waitTimer;
-    private float loseTimer;
     private float destinationUpdateTimer;
     private float teleportTimer;
     private float attackTimer;
@@ -98,7 +96,7 @@ public class JMG_Ghost01Patrol : MonoBehaviour
     private const float DESTINATION_UPDATE_INTERVAL = 0.2f;
 
     private readonly List<GameObject> taggedPlayers = new List<GameObject>();
-    private readonly HashSet<int> triedWaypoints = new HashSet<int>();
+    private readonly List<int> patrolCandidates = new List<int>();
     private NavMeshPath directPath;
     private NavMeshPath firstLeg;
     private NavMeshPath secondLeg;
@@ -254,7 +252,6 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         isChasing = true;
         isInvestigating = false;
 
-        loseTimer = 0f;
         destinationUpdateTimer = 0f;
 
         GhostNetworkSync.FaceTarget(agent, player, 540f * Time.deltaTime);
@@ -435,7 +432,6 @@ public class JMG_Ghost01Patrol : MonoBehaviour
     {
         isChasing = false;
 
-        loseTimer = 0f;
 
         agent.updateRotation = true;
         agent.isStopped = false;
@@ -571,7 +567,6 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         // 이전 플레이어를 고정하지 않고 다음 Update에서 모든 플레이어를 다시 탐색한다.
         player = null;
 
-        loseTimer = 0f;
         attackTimer = 0f;
         recoveryTimer = 0f;
         destinationUpdateTimer = 0f;
@@ -872,42 +867,36 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         if (waypoints == null || waypoints.Length == 0)
             return;
 
-        int validCount = 0;
-        foreach (Transform waypoint in waypoints)
+        if (!agent.isOnNavMesh) return;
+        // Shuffle without replacement. Keep the previous destination as a last
+        // resort when a chase ended in a corridor with only one way out.
+        patrolCandidates.Clear();
+        for (int i = 0; i < waypoints.Length; i++)
         {
-            if (waypoint != null)
-                validCount++;
+            if (!waypoints[i] || i == previousIndex) continue;
+            int j = Random.Range(0, patrolCandidates.Count + 1);
+            patrolCandidates.Add(i);
+            patrolCandidates[patrolCandidates.Count - 1] = patrolCandidates[j];
+            patrolCandidates[j] = i;
         }
+        if (previousIndex >= 0 && previousIndex < waypoints.Length && waypoints[previousIndex])
+            patrolCandidates.Add(previousIndex);
 
-        if (validCount == 0)
-            return;
-
-        triedWaypoints.Clear();
-        for (int attempt = 0; attempt < 30; attempt++)
+        agent.speed = patrolSpeed;
+        agent.updateRotation = true;
+        agent.isStopped = false;
+        isPatrolDetouring = false;
+        foreach (int randomIndex in patrolCandidates)
         {
-            int randomIndex = Random.Range(0, waypoints.Length);
-            // Avoid recomputing the same failed detour within this search.
-            if (!triedWaypoints.Add(randomIndex))
-                continue;
-
             Transform target = waypoints[randomIndex];
-
-            if (target == null)
-                continue;
-
-            if (validCount > 1 && randomIndex == previousIndex)
-                continue;
-
             if (!NavMesh.SamplePosition(target.position, out NavMeshHit hit, 1f, agent.areaMask))
                 continue;
 
             if (Mathf.Abs(hit.position.y - target.position.y) > 1f)
                 continue;
 
-            agent.speed = patrolSpeed;
-            agent.updateRotation = true;
-            agent.isStopped = false;
-            isPatrolDetouring = false;
+            if (Vector3.Distance(agent.nextPosition, hit.position) <= agent.stoppingDistance + 0.2f)
+                continue;
 
             // 먼저 원래 웨이포인트까지의 경로를 검사한다. 메인홀을 지나지 않으면 그대로 이동한다.
             bool hasDirectPath = agent.CalculatePath(hit.position, directPath) &&
@@ -915,12 +904,11 @@ public class JMG_Ghost01Patrol : MonoBehaviour
 
             if (hasDirectPath && !PathCrossesMainHall(directPath))
             {
-                currentIndex = randomIndex;
-                previousIndex = randomIndex;
                 bool result = agent.SetPath(directPath);
                 if (!result)
                     continue;
 
+                currentIndex = previousIndex = randomIndex;
                 SetGhostState(MOVE);
                 Debug.Log("랜덤 순찰 목적지(직접 경로): " + target.name);
                 return;
@@ -929,13 +917,12 @@ public class JMG_Ghost01Patrol : MonoBehaviour
             // 직접 경로가 메인홀을 통과하면 웨이포인트를 버리지 않고 우회 경로를 찾는다.
             if (mainHallArea != null && TryFindMainHallDetour(hit.position, out Vector3 detourPoint))
             {
-                currentIndex = randomIndex;
-                previousIndex = randomIndex;
                 patrolFinalDestination = hit.position;
                 isPatrolDetouring = true;
 
                 if (agent.SetDestination(detourPoint))
                 {
+                    currentIndex = previousIndex = randomIndex;
                     SetGhostState(MOVE);
                     Debug.Log("메인홀 우회 순찰: " + target.name + " / 우회 지점: " + detourPoint);
                     return;
@@ -963,7 +950,7 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         float scaleZ = Mathf.Abs(hallTransform.lossyScale.z);
         float localPadding = mainHallDetourPadding / Mathf.Max(0.01f, Mathf.Min(scaleX, scaleZ));
         float agentPadding = agent.radius / Mathf.Max(0.01f, Mathf.Min(scaleX, scaleZ));
-        float offset = localPadding + agentPadding;
+        float offset = localPadding + agentPadding + 0.25f / Mathf.Max(0.01f, Mathf.Min(scaleX, scaleZ));
 
         // 사각형의 네 변 중앙과 네 모서리 바깥쪽에 후보를 만든다.
         Vector2[] candidates = new Vector2[]
@@ -1051,29 +1038,31 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         float minZ = center.z - half.z - padding;
         float maxZ = center.z + half.z + padding;
 
+        // NavMesh corners mark the feet, including the slight bake offset at floor level.
+        float minY = center.y - half.y - agent.height / Mathf.Max(0.01f, Mathf.Abs(hallTransform.lossyScale.y));
+        float maxY = center.y + half.y;
+        Bounds blocked = new Bounds();
+        blocked.SetMinMax(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ));
+        Vector3 a = hallTransform.InverseTransformPoint(corners[0]);
+        bool exiting = blocked.Contains(a);
         for (int i = 1; i < corners.Length; i++)
         {
-            Vector3 a = hallTransform.InverseTransformPoint(corners[i - 1]);
             Vector3 b = hallTransform.InverseTransformPoint(corners[i]);
-            if (SegmentIntersectsHallXZ(a, b, minX, maxX, minZ, maxZ))
-                return true;
+            // A chase can end inside the hall. Allow one exit, never a re-entry.
+            if (exiting)
+                exiting = blocked.Contains(b);
+            else
+            {
+                float start = 0f, end = 1f;
+                Vector3 delta = b - a;
+                if (ClipSegmentAxis(a.x, delta.x, minX, maxX, ref start, ref end) &&
+                    ClipSegmentAxis(a.z, delta.z, minZ, maxZ, ref start, ref end) &&
+                    ClipSegmentAxis(a.y, delta.y, minY, maxY, ref start, ref end))
+                    return true;
+            }
+            a = b;
         }
-
-        return false;
-    }
-
-    private bool SegmentIntersectsHallXZ(Vector3 a, Vector3 b, float minX, float maxX, float minZ, float maxZ)
-    {
-        float tMin = 0f;
-        float tMax = 1f;
-        float dx = b.x - a.x;
-        float dz = b.z - a.z;
-
-        if (!ClipSegmentAxis(a.x, dx, minX, maxX, ref tMin, ref tMax))
-            return false;
-        if (!ClipSegmentAxis(a.z, dz, minZ, maxZ, ref tMin, ref tMax))
-            return false;
-        return tMax >= tMin;
+        return exiting;
     }
 
     private bool ClipSegmentAxis(float start, float delta, float min, float max, ref float tMin, ref float tMax)
