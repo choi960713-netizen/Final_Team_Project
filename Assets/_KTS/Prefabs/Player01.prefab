@@ -1769,6 +1769,8 @@ GameObject:
   - component: {fileID: 3210091675786525029}
   - component: {fileID: 9005777051501048908}
   - component: {fileID: 3890429761856295375}
+  - component: {fileID: 2931608622832360503}
+  - component: {fileID: -9017437873038735308}
   m_Layer: 10
   m_Name: Player01
   m_TagString: Player
@@ -1943,6 +1945,13 @@ MonoBehaviour:
     m_Bits: 4294967295
   _HeldItem: {fileID: 0}
   _Shelter: {fileID: 0}
+  throwSpeed: 8
+  throwLift: 2.6
+  mediumPushSpeed: 0.8
+  largePushSpeed: 0.5
+  slapRange: 1.25
+  pushStandOff: 0.43
+  pushApproachSpeed: 2.6
 --- !u!114 &9141285831620414615
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1955,15 +1964,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac5dc6f9e33b8dd44a59e7298ba26e0d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.PlayerAnimation
-  throwClip: {fileID: -203655887218126122, guid: 2839f59a8bbc59e48b64125d0dfa1e96, type: 3}
-  slapClip: {fileID: -203655887218126122, guid: 86b8f27b704a47eb9487397de20aa439, type: 3}
-  headHitClip: {fileID: -203655887218126122, guid: 7a86cf429f4748ad9bf4c12ec4cbfa80, type: 3}
-  pushClip: {fileID: -203655887218126122, guid: 12f88595950d1d942a5d342e40c2fbed, type: 3}
   animator: {fileID: 8773715337442641646}
   dampTime: 0.01
   idleThreshold: 0.1
   movement: {fileID: 4307342640429251910}
   carryLowerBodyBlendSpeed: 12
+  throwClip: {fileID: -203655887218126122, guid: 2839f59a8bbc59e48b64125d0dfa1e96, type: 3}
+  pushClip: {fileID: -203655887218126122, guid: 12f88595950d1d942a5d342e40c2fbed, type: 3}
+  slapClip: {fileID: -203655887218126122, guid: 86b8f27b704a47eb9487397de20aa439, type: 3}
+  headHitClip: {fileID: -203655887218126122, guid: 7a86cf429f4748ad9bf4c12ec4cbfa80, type: 3}
 --- !u!114 &3618727505954196050
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2077,6 +2086,136 @@ MonoBehaviour:
   maxStack: 5
   healAmount: 2
   batteryPercent: 50
+--- !u!82 &2931608622832360503
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7933919208946416300}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &-9017437873038735308
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7933919208946416300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c8626152462fa04aae773235c99f2d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MJS.FootstepSound
+  clips:
+  - {fileID: 8300000, guid: a518d07f6f1a4bf4e8d4de2b2cd3b10c, type: 3}
+  - {fileID: 8300000, guid: ee5ac1661d2ef7947b22644a562ea72f, type: 3}
+  pitchRange: 0.07
+  walkSpeed: 3
+  runSpeed: 6
+  walkInterval: 0.23
+  runInterval: 0.21
+  minInterval: 0.1
+  maxInterval: 1
+  minSpeed: 0.5
+  maxSpeed: 15
+  smoothing: 15
+  fullVolumeSpeed: 6
+  minVolume: 0.3
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundCheckDistance: 0.3
+  minDistance: 1
+  maxDistance: 15
 --- !u!1 &8092662771761049616
 GameObject:
   m_ObjectHideFlags: 0
