@@ -1,4 +1,4 @@
-
+﻿
 using UnityEngine;
 using UnityEngine.AI;
 using System.Collections;
@@ -9,6 +9,12 @@ public class JMG_Ghost01Patrol : MonoBehaviour
     [SerializeField] private Transform[] waypoints;
     [SerializeField] private float patrolSpeed = 3.5f;
     [SerializeField] private float waitTime = 2f;
+
+    [Header("Main Hall Avoidance (Patrol Only)")]
+    [Tooltip("메인홀을 감싸는 BoxCollider를 연결하세요. 여자 귀신의 순찰 경로만 우회시킵니다.")]
+    [SerializeField] private BoxCollider mainHallArea;
+    [Tooltip("메인홀 콜라이더 바깥으로 우회할 추가 여유 거리입니다.")]
+    [SerializeField] private float mainHallDetourPadding = 1.0f;
 
     [Header("Teleport Settings")]
     [SerializeField] private bool useTeleport = true;
@@ -83,6 +89,10 @@ public class JMG_Ghost01Patrol : MonoBehaviour
     private bool hasAppliedAttackDamage;
 
     private Vector3 noisePosition;
+
+    // 메인홀을 우회할 때 첫 번째 우회 지점에 도착한 뒤 원래 웨이포인트로 이어서 이동하기 위한 상태
+    private bool isPatrolDetouring;
+    private Vector3 patrolFinalDestination;
 
     private const float DESTINATION_UPDATE_INTERVAL = 0.2f;
 
@@ -254,12 +264,29 @@ public class JMG_Ghost01Patrol : MonoBehaviour
 
         attackTimer = attackAnimationDuration;
 
-        agent.updateRotation = true;
+        // 추격 이동 완전 정지
         agent.isStopped = true;
+        agent.ResetPath();
+        agent.velocity = Vector3.zero;
+
+        // 공격 중 NavMeshAgent 회전 제어 해제
+        agent.updateRotation = false;
+
+        // 플레이어를 바라보도록 방향 정렬
+        if (player != null)
+        {
+            Vector3 direction = player.position - transform.position;
+            direction.y = 0f;
+
+            if (direction.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.LookRotation(direction);
+            }
+        }
 
         SetGhostState(ATTACK);
 
-        Debug.Log("귀신 공격 시작!");
+        Debug.Log("귀신 제자리 공격 시작!");
     }
 
     private void UpdateAttack()
@@ -789,6 +816,22 @@ public class JMG_Ghost01Patrol : MonoBehaviour
             return;
         }
 
+        // 메인홀 우회 지점에 도착했다면 순찰을 끝내지 않고 원래 웨이포인트까지 이동한다.
+        if (isPatrolDetouring)
+        {
+            isPatrolDetouring = false;
+            agent.isStopped = false;
+            bool continued = agent.SetDestination(patrolFinalDestination);
+
+            if (continued)
+            {
+                SetGhostState(MOVE);
+                return;
+            }
+
+            Debug.LogWarning("메인홀 우회 후 원래 웨이포인트로 이동하지 못했습니다. 다음 웨이포인트를 선택합니다.");
+        }
+
         if (!isWaiting)
         {
             isWaiting = true;
@@ -813,7 +856,6 @@ public class JMG_Ghost01Patrol : MonoBehaviour
             return;
 
         int validCount = 0;
-
         foreach (Transform waypoint in waypoints)
         {
             if (waypoint != null)
@@ -834,44 +876,204 @@ public class JMG_Ghost01Patrol : MonoBehaviour
             if (validCount > 1 && randomIndex == previousIndex)
                 continue;
 
-            // 웨이포인트 주변 NavMesh 탐색
-            if (!NavMesh.SamplePosition(
-                target.position,
-                out NavMeshHit hit,
-                1f,
-                agent.areaMask))
-            {
+            if (!NavMesh.SamplePosition(target.position, out NavMeshHit hit, 1f, agent.areaMask))
                 continue;
-            }
 
-            // 다른 층의 NavMesh가 선택되는 것 방지
             if (Mathf.Abs(hit.position.y - target.position.y) > 1f)
-            {
                 continue;
-            }
-
-            currentIndex = randomIndex;
-            previousIndex = randomIndex;
 
             agent.speed = patrolSpeed;
             agent.updateRotation = true;
             agent.isStopped = false;
+            isPatrolDetouring = false;
 
-            bool result = agent.SetDestination(hit.position);
+            // 먼저 원래 웨이포인트까지의 경로를 검사한다. 메인홀을 지나지 않으면 그대로 이동한다.
+            NavMeshPath directPath = new NavMeshPath();
+            bool hasDirectPath = agent.CalculatePath(hit.position, directPath) &&
+                                 directPath.status == NavMeshPathStatus.PathComplete;
 
-            SetGhostState(MOVE);
+            if (hasDirectPath && !PathCrossesMainHall(directPath))
+            {
+                currentIndex = randomIndex;
+                previousIndex = randomIndex;
+                bool result = agent.SetPath(directPath);
+                if (!result)
+                    continue;
 
-            Debug.Log(
-                "랜덤 순찰 목적지: " + target.name +
-                " / 원본 Y: " + target.position.y +
-                " / NavMesh Y: " + hit.position.y +
-                " / 설정 성공: " + result
-            );
+                SetGhostState(MOVE);
+                Debug.Log("랜덤 순찰 목적지(직접 경로): " + target.name);
+                return;
+            }
 
-            return;
+            // 직접 경로가 메인홀을 통과하면 웨이포인트를 버리지 않고 우회 경로를 찾는다.
+            if (mainHallArea != null && TryFindMainHallDetour(hit.position, out Vector3 detourPoint))
+            {
+                currentIndex = randomIndex;
+                previousIndex = randomIndex;
+                patrolFinalDestination = hit.position;
+                isPatrolDetouring = true;
+
+                if (agent.SetDestination(detourPoint))
+                {
+                    SetGhostState(MOVE);
+                    Debug.Log("메인홀 우회 순찰: " + target.name + " / 우회 지점: " + detourPoint);
+                    return;
+                }
+
+                isPatrolDetouring = false;
+            }
+
+            // 해당 웨이포인트까지 우회 가능한 길이 없을 때만 다음 후보를 확인한다.
         }
 
-        Debug.LogWarning("이동 가능한 웨이포인트를 찾지 못했습니다.");
+        Debug.LogWarning("이동 가능한 순찰 웨이포인트 또는 메인홀 우회 경로를 찾지 못했습니다.");
+    }
+
+    private bool TryFindMainHallDetour(Vector3 finalDestination, out Vector3 bestDetourPoint)
+    {
+        bestDetourPoint = Vector3.zero;
+        if (mainHallArea == null || !mainHallArea.enabled)
+            return false;
+
+        Transform hallTransform = mainHallArea.transform;
+        Vector3 center = mainHallArea.center;
+        Vector3 half = mainHallArea.size * 0.5f;
+        float scaleX = Mathf.Abs(hallTransform.lossyScale.x);
+        float scaleZ = Mathf.Abs(hallTransform.lossyScale.z);
+        float localPadding = mainHallDetourPadding / Mathf.Max(0.01f, Mathf.Min(scaleX, scaleZ));
+        float agentPadding = agent.radius / Mathf.Max(0.01f, Mathf.Min(scaleX, scaleZ));
+        float offset = localPadding + agentPadding;
+
+        // 사각형의 네 변 중앙과 네 모서리 바깥쪽에 후보를 만든다.
+        Vector2[] candidates = new Vector2[]
+        {
+            new Vector2(center.x - half.x - offset, center.z),
+            new Vector2(center.x + half.x + offset, center.z),
+            new Vector2(center.x, center.z - half.z - offset),
+            new Vector2(center.x, center.z + half.z + offset),
+            new Vector2(center.x - half.x - offset, center.z - half.z - offset),
+            new Vector2(center.x - half.x - offset, center.z + half.z + offset),
+            new Vector2(center.x + half.x + offset, center.z - half.z - offset),
+            new Vector2(center.x + half.x + offset, center.z + half.z + offset)
+        };
+
+        float localY = hallTransform.InverseTransformPoint(transform.position).y;
+        float bestLength = float.PositiveInfinity;
+        NavMeshPath firstLeg = new NavMeshPath();
+        NavMeshPath secondLeg = new NavMeshPath();
+
+        foreach (Vector2 candidate in candidates)
+        {
+            Vector3 candidateWorld = hallTransform.TransformPoint(new Vector3(candidate.x, localY, candidate.y));
+            if (!NavMesh.SamplePosition(candidateWorld, out NavMeshHit detourHit, 3f, agent.areaMask))
+                continue;
+
+            if (IsInsideMainHall(detourHit.position))
+                continue;
+
+            bool firstComplete = NavMesh.CalculatePath(transform.position, detourHit.position, agent.areaMask, firstLeg) &&
+                                 firstLeg.status == NavMeshPathStatus.PathComplete;
+            if (!firstComplete || PathCrossesMainHall(firstLeg))
+                continue;
+
+            bool secondComplete = NavMesh.CalculatePath(detourHit.position, finalDestination, agent.areaMask, secondLeg) &&
+                                  secondLeg.status == NavMeshPathStatus.PathComplete;
+            if (!secondComplete || PathCrossesMainHall(secondLeg))
+                continue;
+
+            float totalLength = GetPathLength(firstLeg) + GetPathLength(secondLeg);
+            if (totalLength < bestLength)
+            {
+                bestLength = totalLength;
+                bestDetourPoint = detourHit.position;
+            }
+        }
+
+        return bestLength < float.PositiveInfinity;
+    }
+
+    private float GetPathLength(NavMeshPath path)
+    {
+        float length = 0f;
+        Vector3[] corners = path.corners;
+        for (int i = 1; i < corners.Length; i++)
+            length += Vector3.Distance(corners[i - 1], corners[i]);
+        return length;
+    }
+
+    private bool IsInsideMainHall(Vector3 worldPosition)
+    {
+        if (mainHallArea == null)
+            return false;
+
+        Vector3 local = mainHallArea.transform.InverseTransformPoint(worldPosition);
+        Vector3 center = mainHallArea.center;
+        Vector3 half = mainHallArea.size * 0.5f;
+        return local.x >= center.x - half.x && local.x <= center.x + half.x &&
+               local.z >= center.z - half.z && local.z <= center.z + half.z;
+    }
+
+    private bool PathCrossesMainHall(NavMeshPath path)
+    {
+        if (mainHallArea == null || !mainHallArea.enabled)
+            return false;
+
+        Vector3[] corners = path.corners;
+        if (corners == null || corners.Length < 2)
+            return IsInsideMainHall(transform.position);
+
+        Transform hallTransform = mainHallArea.transform;
+        Vector3 center = mainHallArea.center;
+        Vector3 half = mainHallArea.size * 0.5f;
+        float minScale = Mathf.Max(0.01f, Mathf.Min(Mathf.Abs(hallTransform.lossyScale.x), Mathf.Abs(hallTransform.lossyScale.z)));
+        float padding = (mainHallDetourPadding + agent.radius) / minScale;
+        float minX = center.x - half.x - padding;
+        float maxX = center.x + half.x + padding;
+        float minZ = center.z - half.z - padding;
+        float maxZ = center.z + half.z + padding;
+
+        for (int i = 1; i < corners.Length; i++)
+        {
+            Vector3 a = hallTransform.InverseTransformPoint(corners[i - 1]);
+            Vector3 b = hallTransform.InverseTransformPoint(corners[i]);
+            if (SegmentIntersectsHallXZ(a, b, minX, maxX, minZ, maxZ))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool SegmentIntersectsHallXZ(Vector3 a, Vector3 b, float minX, float maxX, float minZ, float maxZ)
+    {
+        float tMin = 0f;
+        float tMax = 1f;
+        float dx = b.x - a.x;
+        float dz = b.z - a.z;
+
+        if (!ClipSegmentAxis(a.x, dx, minX, maxX, ref tMin, ref tMax))
+            return false;
+        if (!ClipSegmentAxis(a.z, dz, minZ, maxZ, ref tMin, ref tMax))
+            return false;
+        return tMax >= tMin;
+    }
+
+    private bool ClipSegmentAxis(float start, float delta, float min, float max, ref float tMin, ref float tMax)
+    {
+        if (Mathf.Abs(delta) < 0.0001f)
+            return start >= min && start <= max;
+
+        float t1 = (min - start) / delta;
+        float t2 = (max - start) / delta;
+        if (t1 > t2)
+        {
+            float temp = t1;
+            t1 = t2;
+            t2 = temp;
+        }
+
+        tMin = Mathf.Max(tMin, t1);
+        tMax = Mathf.Min(tMax, t2);
+        return tMax >= tMin;
     }
 
     // =================================
