@@ -225,15 +225,55 @@ namespace KTS
             }
         }
 
-        // 접지 구간에서 측정한 전후좌우 클립 속도(m/s)에 기존 Blend Tree 배율을 반영한다.
+        private static readonly int LocomotionStateHash = Animator.StringToHash("Base Layer.Locomotion");
+        private float diagonalYaw;
+
+        // Strafe clips also step forward. Use a single signed stride for diagonals
+        // and turn the legs, so backward travel cannot blend with forward footwork.
+        private static float DiagonalWeight(Vector2 heading)
+        {
+            float side = Mathf.Abs(heading.x);
+            float longitudinal = Mathf.Abs(heading.y);
+            return Mathf.SmoothStep(0f, 1f, Mathf.Min(side, longitudinal) / 0.65f);
+        }
+
         private float GetLocomotionPlayback(Vector2 direction, float speed, float runWeight)
         {
             float lateral = direction.x * direction.x;
-            float walk = Mathf.Lerp((direction.y < 0f ? 1.02f : 0.84f) * 2f, 1.65f, lateral);
-            float run = Mathf.Lerp((direction.y < 0f ? 2.23f : 3.85f) * 1.4f, 3.62f, lateral);
-            float referenceSpeed = Mathf.Lerp(walk, run, runWeight);
-            float multiplier = Mathf.Lerp(walkAnimationMultiplier, runAnimationMultiplier, runWeight);
-            return Mathf.Clamp(speed / referenceSpeed, 0.05f, 3.5f) * multiplier;
+            bool backward = direction.y < 0f;
+            float run = Mathf.Lerp((backward ? 3.2f : 3.35f) * 1.4f, 3.62f, lateral);
+            float walk = Mathf.Lerp(backward ? 2.04f : 1.68f, 1.68f, lateral);
+            float walkRate = Mathf.Clamp(speed / walk, 0.05f, 3.5f) * walkAnimationMultiplier;
+            float runRate = Mathf.Clamp(speed / run, 0.05f, 3.5f) * runAnimationMultiplier;
+            float diagonalSpeed = Mathf.Lerp(backward ? 2.04f : 1.68f,
+                (backward ? 3.2f : 3.35f) * 1.4f, runWeight);
+            return Mathf.Lerp(Mathf.Lerp(walkRate, runRate, runWeight),
+                Mathf.Clamp(speed / diagonalSpeed, 0.05f, 3.5f)*0.8f, DiagonalWeight(direction));
+        }
+
+        private static float AlignLegs(ref Vector2 direction)
+        {
+            float weight = DiagonalWeight(direction.normalized);
+            if (weight <= 0f) return 0f;
+            float sign = Mathf.Sign(direction.y);
+            float angle = Mathf.Atan2(direction.x * sign, Mathf.Abs(direction.y));
+            float remaining = angle * (1f - weight);
+            direction = new Vector2(Mathf.Sin(remaining), Mathf.Cos(remaining)) * (sign * direction.magnitude);
+            return angle * Mathf.Rad2Deg * weight;
+        }
+
+        private void LateUpdate()
+        {
+            if (!animator || !animator.isActiveAndEnabled || !animator.isHuman ||
+                Mathf.Abs(diagonalYaw) < 0.01f || animator.GetCurrentAnimatorStateInfo(0).fullPathHash != LocomotionStateHash)
+                return;
+
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            Transform spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+            if (!hips || !spine) return;
+            Quaternion upperBody = spine.rotation;
+            hips.rotation = Quaternion.AngleAxis(diagonalYaw, transform.up) * hips.rotation;
+            spine.rotation = upperBody;
         }
 
         // 네트워크 애니메이션 상태 저장
@@ -293,6 +333,7 @@ namespace KTS
         // 각 플레이어 화면에서 애니메이션 재생
         public override void Render()
         {
+            diagonalYaw = 0f;
             if (animator == null || DeathView.Eliminated(this))
             {
                 StopItemAction();
@@ -302,6 +343,11 @@ namespace KTS
 
             // 운반 중 모델만 짐 쪽을 향하므로 하체 Blend Tree의 이동 방향도 모델 기준으로 변환한다.
             Vector2 direction = AnimDirection;
+            if (AnimGrounded && !AnimCarrying && animator.isHuman && direction.sqrMagnitude > 0.01f &&
+                (playerMovement == null || !playerMovement.IsCrouching))
+            {
+                diagonalYaw = AlignLegs(ref direction);
+            }
             if (animator.TryGetComponent<LargeCarryHandIK>(out var handIK) && handIK.IsPosing)
             {
                 Vector3 world = transform.rotation * new Vector3(direction.x, 0f, direction.y);

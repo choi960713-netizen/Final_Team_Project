@@ -60,6 +60,10 @@ public class JMG_Ghost02Patrol : MonoBehaviour
     private bool hasAppliedAttackDamage;
     private bool isReturningHome;
 
+    private readonly List<GameObject> taggedPlayers = new List<GameObject>();
+    private readonly List<Transform> hallPlayers = new List<Transform>();
+    private readonly List<Collider> playerColliders = new List<Collider>();
+
     private void Awake()
     {
         chasePath = new NavMeshPath();
@@ -67,6 +71,9 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>(true);
+
+        // The NavMeshAgent and network root own movement, including on remote clients.
+        if (animator != null) animator.applyRootMotion = false;
 
         if (visualRoot == null && animator != null && animator.transform != transform)
             visualRoot = animator.transform;
@@ -164,8 +171,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
         isReturningHome = false;
 
-        // 플레이어가 메인홀에 들어오면 추격 회전 활성화
-        agent.updateRotation = true;
+        agent.updateRotation = false;
 
         if (isAttacking)
         {
@@ -195,35 +201,33 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
     private List<Transform> GetPlayersInMainHall()
     {
-        List<Transform> result = new List<Transform>();
-        GameObject[] players;
+        hallPlayers.Clear();
+        if (mainHallArea == null || !mainHallArea.enabled)
+            return hallPlayers;
 
         try
         {
-            players = GameObject.FindGameObjectsWithTag("Player");
+            taggedPlayers.Clear();
+            GameObject.FindGameObjectsWithTag("Player", taggedPlayers);
         }
         catch (UnityException)
         {
             Debug.LogError("Tag 'Player'가 프로젝트에 없습니다.");
-            return result;
+            return hallPlayers;
         }
 
-        if (mainHallArea == null || !mainHallArea.enabled)
-            return result;
-
-        Transform areaTransform = mainHallArea.transform;
+        Matrix4x4 worldToHall = mainHallArea.transform.worldToLocalMatrix;
         Vector3 areaCenter = mainHallArea.center;
         Vector3 halfSize = mainHallArea.size * 0.5f;
 
-        foreach (GameObject playerObject in players)
+        foreach (GameObject playerObject in taggedPlayers)
         {
             if (playerObject == null || !playerObject.activeInHierarchy || KTS.HidingWardrobe.Hidden(playerObject.transform))
                 continue;
 
             // 플레이어의 모든 활성 Collider를 메인홀 로컬 좌표로 투영한다.
             // Y축은 검사하지 않아 점프 중에도 메인홀의 수평 영역 안이면 계속 감지한다.
-            Collider[] playerColliders =
-                playerObject.GetComponentsInChildren<Collider>(true);
+            playerObject.GetComponentsInChildren(true, playerColliders);
 
             bool overlapsMainHallOnPlane = false;
 
@@ -235,44 +239,17 @@ public class JMG_Ghost02Patrol : MonoBehaviour
                     continue;
 
                 Bounds playerBounds = playerCollider.bounds;
-                Vector3 min = playerBounds.min;
-                Vector3 max = playerBounds.max;
-
-                Vector3[] worldCorners =
-                {
-                    new Vector3(min.x, min.y, min.z),
-                    new Vector3(min.x, min.y, max.z),
-                    new Vector3(min.x, max.y, min.z),
-                    new Vector3(min.x, max.y, max.z),
-                    new Vector3(max.x, min.y, min.z),
-                    new Vector3(max.x, min.y, max.z),
-                    new Vector3(max.x, max.y, min.z),
-                    new Vector3(max.x, max.y, max.z)
-                };
-
-                float playerMinX = float.PositiveInfinity;
-                float playerMaxX = float.NegativeInfinity;
-                float playerMinZ = float.PositiveInfinity;
-                float playerMaxZ = float.NegativeInfinity;
-
-                for (int i = 0; i < worldCorners.Length; i++)
-                {
-                    Vector3 localCorner =
-                        areaTransform.InverseTransformPoint(worldCorners[i]);
-
-                    playerMinX = Mathf.Min(playerMinX, localCorner.x);
-                    playerMaxX = Mathf.Max(playerMaxX, localCorner.x);
-                    playerMinZ = Mathf.Min(playerMinZ, localCorner.z);
-                    playerMaxZ = Mathf.Max(playerMaxZ, localCorner.z);
-                }
-
-                bool overlapsX =
-                    playerMaxX >= areaCenter.x - halfSize.x &&
-                    playerMinX <= areaCenter.x + halfSize.x;
-
-                bool overlapsZ =
-                    playerMaxZ >= areaCenter.z - halfSize.z &&
-                    playerMinZ <= areaCenter.z + halfSize.z;
+                // Project the world AABB onto the hall axes, including rotation and scale.
+                Vector3 center = worldToHall.MultiplyPoint3x4(playerBounds.center);
+                Vector3 extent = playerBounds.extents;
+                float radiusX = Mathf.Abs(worldToHall.m00) * extent.x +
+                                Mathf.Abs(worldToHall.m01) * extent.y +
+                                Mathf.Abs(worldToHall.m02) * extent.z;
+                float radiusZ = Mathf.Abs(worldToHall.m20) * extent.x +
+                                Mathf.Abs(worldToHall.m21) * extent.y +
+                                Mathf.Abs(worldToHall.m22) * extent.z;
+                bool overlapsX = Mathf.Abs(center.x - areaCenter.x) <= halfSize.x + radiusX;
+                bool overlapsZ = Mathf.Abs(center.z - areaCenter.z) <= halfSize.z + radiusZ;
 
                 if (overlapsX && overlapsZ)
                 {
@@ -282,10 +259,10 @@ public class JMG_Ghost02Patrol : MonoBehaviour
             }
 
             if (overlapsMainHallOnPlane)
-                result.Add(playerObject.transform);
+                hallPlayers.Add(playerObject.transform);
         }
 
-        return result;
+        return hallPlayers;
     }
 
     private Transform GetClosestPlayer(List<Transform> players)
@@ -315,7 +292,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
             return;
 
         agent.speed = chaseSpeed;
-        agent.updateRotation = true;
+        GhostNetworkSync.FaceTarget(agent, targetPlayer, 540f * Time.deltaTime);
         destinationTimer -= Time.deltaTime;
 
         bool needsNewDestination =
@@ -417,23 +394,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
         agent.updateRotation = false;
 
         // 플레이어 방향을 바라보도록 회전
-        Vector3 direction = targetPlayer.position - transform.position;
-        direction.y = 0f;
-
-        if (direction.sqrMagnitude > 0.001f)
-        {
-            Quaternion targetRotation = Quaternion.LookRotation(direction);
-
-            if (visualRoot != null)
-            {
-                // 실제 귀신 모델의 방향을 플레이어에게 맞춤
-                visualRoot.rotation = targetRotation;
-            }
-            else
-            {
-                transform.rotation = targetRotation;
-            }
-        }
+        GhostNetworkSync.FaceTarget(agent, targetPlayer, 180f);
 
         SetGhostState(ATTACK);
 
@@ -486,7 +447,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
         }
 
         hasAppliedAttackDamage = true;
-        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.RPC_TakeDamage(attackDamage);
+        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(attackDamage);
         Debug.Log("메인 귀신 공격 적중! 데미지: " + attackDamage);
     }
 

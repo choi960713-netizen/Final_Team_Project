@@ -2,6 +2,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 using System.Collections;
+using System.Collections.Generic;
 
 public class JMG_Ghost01Patrol : MonoBehaviour
 {
@@ -96,12 +97,24 @@ public class JMG_Ghost01Patrol : MonoBehaviour
 
     private const float DESTINATION_UPDATE_INTERVAL = 0.2f;
 
+    private readonly List<GameObject> taggedPlayers = new List<GameObject>();
+    private readonly HashSet<int> triedWaypoints = new HashSet<int>();
+    private NavMeshPath directPath;
+    private NavMeshPath firstLeg;
+    private NavMeshPath secondLeg;
+
     private void Awake()
     {
+        directPath = new NavMeshPath();
+        firstLeg = new NavMeshPath();
+        secondLeg = new NavMeshPath();
         agent = GetComponent<NavMeshAgent>();
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>(true);
+
+        // The NavMeshAgent and network root own movement, including on remote clients.
+        if (animator != null) animator.applyRootMotion = false;
 
         if (animator != null)
             ghostRenderers = animator.GetComponentsInChildren<Renderer>(true);
@@ -241,7 +254,7 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         loseTimer = 0f;
         destinationUpdateTimer = 0f;
 
-        agent.updateRotation = true;
+        GhostNetworkSync.FaceTarget(agent, player, 540f * Time.deltaTime);
         agent.isStopped = false;
         agent.speed = chaseSpeed;
 
@@ -393,7 +406,7 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         );
 
         // 추격 시작 후에는 시야 차단 여부, 거리, 층간 높이 차이와 관계없이 계속 추격한다.
-        agent.updateRotation = true;
+        GhostNetworkSync.FaceTarget(agent, player, 540f * Time.deltaTime);
 
         if (distance <= attackRange)
         {
@@ -765,11 +778,12 @@ public class JMG_Ghost01Patrol : MonoBehaviour
     // 거리/높이/장애물 시야 조건을 만족하는 가장 가까운 플레이어를 반환한다.
     private Transform FindVisiblePlayer()
     {
-        GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
+        taggedPlayers.Clear();
+        GameObject.FindGameObjectsWithTag("Player", taggedPlayers);
         Transform closestPlayer = null;
         float closestDistance = detectionRange;
 
-        foreach (GameObject obj in players)
+        foreach (GameObject obj in taggedPlayers)
         {
             if (obj == null || !obj.activeInHierarchy)
                 continue;
@@ -865,9 +879,14 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         if (validCount == 0)
             return;
 
+        triedWaypoints.Clear();
         for (int attempt = 0; attempt < 30; attempt++)
         {
             int randomIndex = Random.Range(0, waypoints.Length);
+            // Avoid recomputing the same failed detour within this search.
+            if (!triedWaypoints.Add(randomIndex))
+                continue;
+
             Transform target = waypoints[randomIndex];
 
             if (target == null)
@@ -888,7 +907,6 @@ public class JMG_Ghost01Patrol : MonoBehaviour
             isPatrolDetouring = false;
 
             // 먼저 원래 웨이포인트까지의 경로를 검사한다. 메인홀을 지나지 않으면 그대로 이동한다.
-            NavMeshPath directPath = new NavMeshPath();
             bool hasDirectPath = agent.CalculatePath(hit.position, directPath) &&
                                  directPath.status == NavMeshPathStatus.PathComplete;
 
@@ -959,8 +977,6 @@ public class JMG_Ghost01Patrol : MonoBehaviour
 
         float localY = hallTransform.InverseTransformPoint(transform.position).y;
         float bestLength = float.PositiveInfinity;
-        NavMeshPath firstLeg = new NavMeshPath();
-        NavMeshPath secondLeg = new NavMeshPath();
 
         foreach (Vector2 candidate in candidates)
         {
@@ -1082,13 +1098,13 @@ public class JMG_Ghost01Patrol : MonoBehaviour
 
     private void FindPlayer()
     {
-        GameObject[] players =
-            GameObject.FindGameObjectsWithTag("Player");
+        taggedPlayers.Clear();
+        GameObject.FindGameObjectsWithTag("Player", taggedPlayers);
 
         Transform closestPlayer = null;
         float closestDistance = float.PositiveInfinity;
 
-        foreach (GameObject obj in players)
+        foreach (GameObject obj in taggedPlayers)
         {
             if (obj == null || !obj.activeInHierarchy)
                 continue;
@@ -1158,7 +1174,7 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         }
 
         hasAppliedAttackDamage = true;
-        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.RPC_TakeDamage(attackDamage);
+        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(attackDamage);
 
         Debug.Log("귀신 공격 적중 ! 데미지 : " + attackDamage);
     }

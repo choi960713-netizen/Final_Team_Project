@@ -39,7 +39,7 @@ internal sealed class NorthridgeAssetImport : AssetPostprocessor
         texture.sRGBTexture = file != "Northridge_Mask_URP.png";
         texture.alphaSource = TextureImporterAlphaSource.FromInput;
         texture.alphaIsTransparency = false;
-        texture.maxTextureSize = 4096;
+        texture.maxTextureSize = 1024;
         texture.npotScale = TextureImporterNPOTScale.None;
         texture.mipmapEnabled = true;
         texture.wrapMode = TextureWrapMode.Clamp;
