@@ -19,6 +19,10 @@ namespace KTS
         [SerializeField] private float idleThreshold = 0.1f;
         [SerializeField] private PlayerMovement movement;
 
+        [Header("Locomotion Playback")]
+        [SerializeField, Min(0.01f)] private float walkAnimationMultiplier = 0.55f;
+        [SerializeField, Min(0.01f)] private float runAnimationMultiplier = 1f;
+
         [Header("Carry Lower Body")]
         [SerializeField] private float carryLowerBodyBlendSpeed = 12f;
 
@@ -222,13 +226,14 @@ namespace KTS
         }
 
         // 접지 구간에서 측정한 전후좌우 클립 속도(m/s)에 기존 Blend Tree 배율을 반영한다.
-        private static float GetLocomotionPlayback(Vector2 direction, float speed, float runWeight)
+        private float GetLocomotionPlayback(Vector2 direction, float speed, float runWeight)
         {
             float lateral = direction.x * direction.x;
             float walk = Mathf.Lerp((direction.y < 0f ? 1.02f : 0.84f) * 2f, 1.65f, lateral);
             float run = Mathf.Lerp((direction.y < 0f ? 2.23f : 3.85f) * 1.4f, 3.62f, lateral);
             float referenceSpeed = Mathf.Lerp(walk, run, runWeight);
-            return Mathf.Clamp(speed / referenceSpeed, 0.05f, 3.5f);
+            float multiplier = Mathf.Lerp(walkAnimationMultiplier, runAnimationMultiplier, runWeight);
+            return Mathf.Clamp(speed / referenceSpeed, 0.05f, 3.5f) * multiplier;
         }
 
         // 네트워크 애니메이션 상태 저장
