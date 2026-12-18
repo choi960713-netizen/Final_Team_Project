@@ -20176,6 +20176,57 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 911637462165630896, guid: 833da4d7d7f2f824d8564054d479463b, type: 3}
   m_PrefabInstance: {fileID: 58718204}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &59166854
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 59166856}
+  - component: {fileID: 59166855}
+  m_Layer: 0
+  m_Name: DoorSound
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &59166855
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 59166854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81983df28fc45334d838d83257e0f80f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MJS.DoorSound
+  openClip: {fileID: 8300000, guid: fd7847a138715c14ea5ceba499ba44c2, type: 3}
+  closeClip: {fileID: 8300000, guid: f6899d8660f87794ca91191774108f0c, type: 3}
+  volume: 1
+  minDistance: 2
+  maxDistance: 20
+  pairIgnoreTime: 0.1
+  pairIgnoreDistance: 4
+--- !u!4 &59166856
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 59166854}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 22.69, y: 6.06755, z: 0.22782}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &59312082 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -1990097713256295586, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
@@ -361813,6 +361864,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1899959971}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1899959972}
     - targetCorrespondingSourceObject: {fileID: 2031165721149936973, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 672501647}
@@ -418710,6 +418764,7 @@ MonoBehaviour:
   interactRange: 4.5
   openAngle: 88
   swingSpeed: 4.5
+  doorSound: {fileID: 59166855}
   playerTransform: {fileID: 0}
   doorRigRoot: {fileID: 1347847204}
 --- !u!4 &1899959970 stripped
@@ -418729,6 +418784,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb6f57546baa6ee468e68a6e449b57c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ManorShadowDistance
+--- !u!114 &1899959972
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1644069041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 955229393
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1899959969}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1001 &1900039915
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -506232,6 +506307,7 @@ SceneRoots:
   - {fileID: 332442981}
   - {fileID: 2909398}
   - {fileID: 720537209}
+  - {fileID: 59166856}
   - {fileID: 1644069040}
   - {fileID: 11905454}
   - {fileID: 14177362}
