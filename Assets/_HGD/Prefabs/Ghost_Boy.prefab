@@ -9,6 +9,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5025668832370879297}
+  - component: {fileID: 5672515852609671632}
+  - component: {fileID: 3295492260730428150}
+  - component: {fileID: 3479812242577104324}
   m_Layer: 11
   m_Name: Ghost_Boy
   m_TagString: Untagged
@@ -26,12 +29,111 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 1.2, y: 1.2, z: 1.2}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 771230337156221143}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!195 &5672515852609671632
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 153002183438007248}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.3
+  m_Speed: 3.5
+  m_Acceleration: 8
+  avoidancePriority: 50
+  m_AngularSpeed: 120
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 2
+  m_BaseOffset: 0
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &3295492260730428150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 153002183438007248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17c81c0d057a997458b805d71b69f466, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostAttackEvent
+--- !u!114 &3479812242577104324
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 153002183438007248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 906672002d837ed4bb7478eaf94dd3a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostBoyPatrol
+  waypoints:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  patrolSpeed: 3.5
+  waitTime: 1
+  useTeleport: 0
+  teleportChance: 0.25
+  teleportInterval: 30
+  teleportHideTime: 0.35
+  teleportAnimationDuration: 1.5
+  teleportMinPlayerDistance: 8
+  floorHeightTolerance: 3
+  detectionRange: 12
+  eyeHeight: 1.5
+  playerHeight: 1
+  maxVerticalDifference: 3
+  chaseSpeed: 6.2
+  loseRange: 14
+  loseWaitTime: 2
+  attackRange: 2
+  attackAnimationDuration: 1
+  attackRecoveryDuration: 1.5
+  hearingRange: 15
+  noiseVerticalRange: 3
+  investigationSpeed: 4
+  investigationTime: 5
+  attackDamage: 1
+  attackHitTime: 0.45
+  animator: {fileID: 6652899888886338221}
+  useLookAwayChase: 1
+  lookDetectionRange: 15
+  facePlayerTurnSpeed: 540
+  lookDetectionAngle: 110
+  useTeleportChase: 1
+  teleportChaseInterval: 1.2
+  teleportChaseStepDistance: 7
+  teleportChaseMaintainDistance: 4
+  teleportChaseSampleRadius: 5
+  teleportChaseHideTime: 0.08
 --- !u!1001 &952877023436402492
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -240,6 +342,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 11
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: e4136af5a33bbde40a05542bf27a240a, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 06235677f331b55448e98e0c14c7eb28, type: 2}
     - target: {fileID: 6386480451222621022, guid: e4136af5a33bbde40a05542bf27a240a, type: 3}
       propertyPath: m_Layer
       value: 11
@@ -284,5 +390,10 @@ PrefabInstance:
 --- !u!4 &771230337156221143 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e4136af5a33bbde40a05542bf27a240a, type: 3}
+  m_PrefabInstance: {fileID: 952877023436402492}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &6652899888886338221 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: e4136af5a33bbde40a05542bf27a240a, type: 3}
   m_PrefabInstance: {fileID: 952877023436402492}
   m_PrefabAsset: {fileID: 0}

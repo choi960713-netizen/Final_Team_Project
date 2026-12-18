@@ -38,7 +38,7 @@ namespace KTS
             else voice.Client.Disconnect();
         }
 
-        private static async Task ShutdownSession(NetworkRunner session)
+        private static async Task ShutdownSession(NetworkRunner session, bool destroyGameObject = true)
         {
             try
             {
@@ -65,7 +65,31 @@ namespace KTS
             }
 
             if (session != null && !session.IsShutdown)
-                await session.Shutdown();
+            {
+                Debug.Log($"[NetworkManager] Runner.Shutdown 시작 (destroyGameObject={destroyGameObject})");
+                await session.Shutdown(destroyGameObject);
+                Debug.Log("[NetworkManager] Runner.Shutdown 완료");
+            }
+        }
+
+        // 씬 전환 전용: 기존 Voice 종료 절차를 재사용하되 앱은 종료하지 않는다.
+        // Runner 게임오브젝트 제거는 Shutdown 완료 후 전환 매니저에서 처리한다.
+        public static async Task ShutdownForSceneChange(NetworkRunner session)
+        {
+            if (IsQuitting)
+                throw new System.InvalidOperationException("이미 네트워크 종료 절차가 진행 중입니다.");
+
+            IsQuitting = true;
+            try
+            {
+                Debug.Log("[NetworkManager] 씬 전환용 Voice / Fusion 종료 시작");
+                await ShutdownSession(session, false);
+                Debug.Log("[NetworkManager] 씬 전환용 네트워크 종료 완료");
+            }
+            finally
+            {
+                IsQuitting = false;
+            }
         }
 
         // 씬이 내려가면서 옵션 UI가 파괴돼도 종료 절차는 계속된다.
@@ -95,24 +119,8 @@ namespace KTS
 #endif
         }
 
-        private void Awake()
-        {
-            // A Single scene reload creates a fresh scene bootstrap. Keep the connected runner.
-            foreach (var active in NetworkRunner.Instances)
-            {
-                if (!active || !active.IsRunning || active.gameObject == gameObject ||
-                    !active.TryGetComponent(out NetworkPlayerSpawner current)) continue;
-                current.UseSpawnPoint(GetComponent<NetworkPlayerSpawner>());
-                gameObject.SetActive(false);
-                Destroy(gameObject);
-                return;
-            }
-        }
-
         private void Update()
         {
-            if (!IsQuitting && runner && runner.IsRunning && runner.IsServer)
-                GetComponent<NetworkPlayerSpawner>().CheckRestart(runner);
             if (IsQuitting || GameOptionManager.IsOpen || Keyboard.current == null || isStarting || runner != null) return;
 
             if (Keyboard.current.f1Key.wasPressedThisFrame) StartGame(GameMode.Host);
@@ -133,7 +141,6 @@ namespace KTS
                 return;
             }
 
-            DontDestroyOnLoad(gameObject);
             runner = gameObject.AddComponent<NetworkRunner>();
 
             // Photon Voice 클라이언트 생성
