@@ -16,8 +16,8 @@ namespace MJS
         [SerializeField] private float runSpeed = 6f;                  // 달리기 속도
 
         [Header("Step Interval (초)")]
-        [SerializeField, Min(0.05f)] private float walkInterval = 0.23f; // 걸을 때 걸음 간격
-        [SerializeField, Min(0.05f)] private float runInterval = 0.21f;   // 달릴 때 걸음 간격
+        [SerializeField, Min(0.05f)] private float walkInterval = 0.35f; // 걸을 때 걸음 간격
+        [SerializeField, Min(0.05f)] private float runInterval = 0.25f;   // 달릴 때 걸음 간격
         [SerializeField, Min(0.05f)] private float minInterval = 0.1f;   // 간격 하한
         [SerializeField, Min(0.1f)] private float maxInterval = 1f;      // 간격 상한 (아주 느릴 때)
 
