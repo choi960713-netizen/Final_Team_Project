@@ -136,17 +136,8 @@ public class JMG_Ghost02Patrol : MonoBehaviour
         SetGhostState(IDLE);
     }
 
-    private void LateUpdate()
-    {
-        // NavMeshAgent가 회전시키는 루트와 실제 모델의 회전을 분리한다.
-        // 모델의 Inspector 로컬 회전(기본 Y=0도)은 기준값으로 유지하고,
-        // modelYawOffset에 입력한 추가 보정만 덧붙인다.
-        if (visualRoot != null)
-        {
-            visualRoot.localRotation = visualRootBaseLocalRotation *
-                Quaternion.Euler(0f, modelYawOffset, 0f);
-        }
-    }
+    internal Transform FacingTarget => isMainHallActive && !isReturningHome ? targetPlayer : null;
+    internal Quaternion ModelOffset => visualRootBaseLocalRotation * Quaternion.Euler(0f, modelYawOffset, 0f);
 
     private void Update()
     {

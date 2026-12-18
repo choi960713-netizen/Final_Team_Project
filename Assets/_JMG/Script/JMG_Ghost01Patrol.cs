@@ -172,6 +172,9 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         MoveToWaypoint();
     }
 
+    internal Transform FacingTarget =>
+        !isTeleporting && (isChasing || isAttacking) ? player : null;
+
     private void Update()
     {
         if (isTeleporting)

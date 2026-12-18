@@ -14,6 +14,43 @@ public sealed class GhostNetworkSync : NetworkBehaviour
     private NetworkTransform movement;
     private Vector3 lastPosition;
     private bool warpPending;
+    private Quaternion modelOffset;
+    private bool remote;
+    [Networked] private Vector2 ChaseHeading { get; set; }
+
+    private void Awake()
+    {
+        if (animator) modelOffset = animator.transform.localRotation;
+    }
+
+    private Vector2 ReadHeading()
+    {
+        Transform target = null;
+        if (patrol is JMG_Ghost01Patrol first) target = first.FacingTarget;
+        else if (patrol is JMG_Ghost02Patrol hall) target = hall.FacingTarget;
+        if (!target) return Vector2.zero;
+        Vector3 delta = target.position - transform.position;
+        return new Vector2(delta.x, delta.z).normalized;
+    }
+
+    // Apply absolute world yaw after animation and Fusion interpolation, even
+    // when the parent still faces the previous waypoint on a remote client.
+    private void LateUpdate()
+    {
+        if (!animator || !(patrol is JMG_Ghost01Patrol || patrol is JMG_Ghost02Patrol)) return;
+        if (remote && (!Object || !Object.IsValid)) return;
+        Vector2 heading = remote ? ChaseHeading : ReadHeading();
+        Quaternion offset = patrol is JMG_Ghost02Patrol hall ? hall.ModelOffset : modelOffset;
+        AlignModel(animator.transform, heading, offset);
+    }
+
+    private static void AlignModel(Transform model, Vector2 heading, Quaternion offset)
+    {
+        if (heading.sqrMagnitude < 0.001f)
+            model.localRotation = offset;
+        else
+            model.rotation = Quaternion.LookRotation(new Vector3(heading.x, 0f, heading.y)) * offset;
+    }
 
     // A short NavMesh warp must also break interpolation on remote clients.
     internal void MarkWarp() => warpPending = true;
@@ -36,6 +73,7 @@ public sealed class GhostNetworkSync : NetworkBehaviour
     public override void Spawned()
     {
         agent = GetComponent<NavMeshAgent>();
+        remote = !HasStateAuthority;
         movement = GetComponent<NetworkTransform>();
         visuals = animator.GetComponentsInChildren<Renderer>(true);
         if (HasStateAuthority)
@@ -66,6 +104,7 @@ public sealed class GhostNetworkSync : NetworkBehaviour
 
     private void CaptureState()
     {
+        ChaseHeading = ReadHeading();
         AnimationState = animator.GetInteger(StateId);
         Visible = visuals.Length == 0 || visuals[0].enabled;
     }
@@ -81,6 +120,7 @@ public sealed class GhostNetworkSync : NetworkBehaviour
 
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
+        remote = false;
         if (!agent || !patrol || agent.enabled) return;
         agent.enabled = true;
         patrol.enabled = true;
