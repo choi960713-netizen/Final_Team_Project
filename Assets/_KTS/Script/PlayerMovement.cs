@@ -127,6 +127,7 @@ namespace KTS
 
         public override void FixedUpdateNetwork()
         {
+            if (DeathView.Eliminated(this)) return;
             if (GetInput(out GameplayInput input))
             {
                 //타깃 플레이어의 시선 방향 네트워크 동기화

@@ -115,6 +115,12 @@ namespace KTS
             return input;
         }
 
+        internal void ResetForScene()
+        {
+            gameplayInput = default;
+            resetJump = resetInteract = false;
+        }
+
         public void LockCursor()
         {
             Cursor.lockState = CursorLockMode.Locked;

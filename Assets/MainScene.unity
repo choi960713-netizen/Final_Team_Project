@@ -80855,6 +80855,7 @@ GameObject:
   - component: {fileID: 330585545}
   - component: {fileID: 330585544}
   - component: {fileID: 330585547}
+  - component: {fileID: 330585548}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -80862,6 +80863,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &330585548
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1b2c0940b8342f0905babc24159a7ee, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.DeathView
+  deathClip: {fileID: -203655887218126122, guid: 88ac844a8d77d414c96b687b748ce989, type: 3}
+  gameOverCanvasPrefab: {fileID: 105, guid: 240290ba154b48e1bc531824b4afb8cc, type: 3}
+  distance: 3.2
+  height: 1.2
 --- !u!81 &330585544
 AudioListener:
   m_ObjectHideFlags: 0
@@ -361346,6 +361363,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1899959971}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1899959972}
     - targetCorrespondingSourceObject: {fileID: 2031165721149936973, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 672501647}
@@ -418175,6 +418195,7 @@ MonoBehaviour:
   interactRange: 4.5
   openAngle: 88
   swingSpeed: 4.5
+  doorSound: {fileID: 0}
   playerTransform: {fileID: 0}
   doorRigRoot: {fileID: 1347847204}
 --- !u!4 &1899959970 stripped
@@ -418194,6 +418215,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb6f57546baa6ee468e68a6e449b57c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ManorShadowDistance
+--- !u!114 &1899959972
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1644069041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 955229393
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1899959969}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1001 &1900039915
 PrefabInstance:
   m_ObjectHideFlags: 0
