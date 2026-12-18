@@ -198508,6 +198508,53 @@ Transform:
   - {fileID: 787613643}
   m_Father: {fileID: 611102769}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &900286415
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 900286417}
+  - component: {fileID: 900286416}
+  m_Layer: 0
+  m_Name: SceneTrasitionManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &900286416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 900286415}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 737074fb8454dfb4ab30926528f431ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CSW_SceneTransitionManager
+  titleSceneName: CSW_TitleScene
+  runnerOverride: {fileID: 0}
+  shutdownOnlyForTest: 0
+--- !u!4 &900286417
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 900286415}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -54.25727, y: 10.34137, z: -27.15741}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &900703193
 GameObject:
   m_ObjectHideFlags: 0
@@ -400362,6 +400409,17 @@ LODGroup:
     - renderer: {fileID: 1131121777}
     - renderer: {fileID: 521306971}
   m_Enabled: 1
+--- !u!114 &1817334126 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3063256022170588779, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+  m_PrefabInstance: {fileID: 2053031338}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50f8e4c64bd2cfa478d16a57f62fc93f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CSW_GameClearUI
 --- !u!1 &1817362872 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5145702918321123140, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
@@ -453285,6 +453343,34 @@ PrefabInstance:
       propertyPath: m_AnchorMin.x
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2162661985251113099, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2162661985251113099, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2162661985251113099, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 1817334126}
+    - target: {fileID: 2162661985251113099, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2162661985251113099, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: PlayExitSequence
+      objectReference: {fileID: 0}
+    - target: {fileID: 2162661985251113099, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: CSW_GameClearUI, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 2162661985251113099, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
     - target: {fileID: 2449171610325032357, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -453368,6 +453454,34 @@ PrefabInstance:
     - target: {fileID: 2997219159454990392, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3063256022170588779, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: onExitFadeFinished.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3063256022170588779, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: onExitFadeFinished.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3063256022170588779, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: onExitFadeFinished.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 900286416}
+    - target: {fileID: 3063256022170588779, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: onExitFadeFinished.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3063256022170588779, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: onExitFadeFinished.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: ReturnToTitle
+      objectReference: {fileID: 0}
+    - target: {fileID: 3063256022170588779, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: onExitFadeFinished.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: CSW_SceneTransitionManager, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 3063256022170588779, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      propertyPath: onExitFadeFinished.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
     - target: {fileID: 3325711799428303808, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
       propertyPath: m_AnchorMax.x
@@ -505451,3 +505565,4 @@ SceneRoots:
   - {fileID: 1692011366}
   - {fileID: 1280031953}
   - {fileID: 1164232885}
+  - {fileID: 900286417}
