@@ -2,6 +2,7 @@
 using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
+using Unity.Collections;
 using UnityEngine.Animations;
 using UnityEngine.Experimental.Animations;
 using UnityEngine.Playables;
@@ -71,18 +72,96 @@ namespace KTS
 
         [SerializeField] private AnimationClip throwClip;
         [SerializeField] private AnimationClip pushClip;
+        [SerializeField] private AnimationClip slapClip;
+        [SerializeField] private AnimationClip headHitClip;
         private PlayableGraph actionGraph;
         private AnimationClipPlayable actionMotion;
         private AnimationPlayableOutput actionOutput;
         private Animator actionAnimator;
         private AnimationClip playingAction;
+        private NativeArray<TransformStreamHandle> gestureBones;
+
+        // PreviousInputs supplies the controller pose. Sample the gesture separately
+        // so even a missing root curve cannot reset the pelvis or the planted feet.
+        private struct GestureJob : IAnimationJob
+        {
+            [Unity.Collections.ReadOnly] public NativeArray<TransformStreamHandle> bones;
+
+            public void ProcessRootMotion(AnimationStream stream) { }
+
+            public void ProcessAnimation(AnimationStream stream)
+            {
+                var gesture = stream.GetInputStream(0);
+                if (!gesture.isValid) return;
+                for (int i = 0; i < bones.Length; i++)
+                {
+                    var bone = bones[i];
+                    if (bone.IsValid(stream) && bone.IsValid(gesture))
+                        bone.SetLocalRotation(stream, bone.GetLocalRotation(gesture));
+                }
+            }
+        }
+
+        private void ConnectGesture(bool headOnly)
+        {
+            var handles = new System.Collections.Generic.List<TransformStreamHandle>();
+            void Bind(HumanBodyBones id)
+            {
+                var bone = animator.GetBoneTransform(id);
+                if (bone) handles.Add(animator.BindStreamTransform(bone));
+            }
+
+            if (!headOnly)
+            {
+                Bind(HumanBodyBones.Spine);
+                Bind(HumanBodyBones.Chest);
+                Bind(HumanBodyBones.UpperChest);
+                Bind(HumanBodyBones.LeftShoulder);
+                Bind(HumanBodyBones.LeftUpperArm);
+                Bind(HumanBodyBones.LeftLowerArm);
+                Bind(HumanBodyBones.LeftHand);
+                Bind(HumanBodyBones.RightShoulder);
+                Bind(HumanBodyBones.RightUpperArm);
+                Bind(HumanBodyBones.RightLowerArm);
+                Bind(HumanBodyBones.RightHand);
+                for (int i = (int)HumanBodyBones.LeftThumbProximal; i <= (int)HumanBodyBones.RightLittleDistal; i++)
+                    Bind((HumanBodyBones)i);
+            }
+            Bind(HumanBodyBones.Neck);
+            Bind(HumanBodyBones.Head);
+            gestureBones = new NativeArray<TransformStreamHandle>(handles.ToArray(), Unity.Collections.Allocator.Persistent);
+            var overlay = AnimationScriptPlayable.Create(actionGraph, new GestureJob { bones = gestureBones }, 1);
+            overlay.SetProcessInputs(false);
+            actionGraph.Connect(actionMotion, 0, overlay, 0);
+            overlay.SetInputWeight(0, 1f);
+            actionOutput.SetSourcePlayable(overlay);
+        }
 
         // 기존 컨트롤러 위에서만 클립을 재생하고 Host의 시작 틱으로 재생 위치를 맞춘다.
         private void RenderItemAction()
         {
             float t = interaction ? interaction.ActionSeconds : -1f;
             AnimationClip clip = interaction && interaction.Throwing ? throwClip : pushClip;
-            if (!clip || t < 0f || (interaction.Pushing ? !interaction.PushReady : t >= PlayerInteraction.ThrowTime))
+            float duration = PlayerInteraction.ThrowTime;
+            bool pushing = interaction && interaction.Pushing;
+            if (interaction && !pushing && !interaction.ActionActive && !interaction.Shelter)
+            {
+                float hit = interaction.HitAge;
+                float slap = interaction.SlapAge;
+                if (hit >= 0f && hit < PlayerInteraction.HitDuration)
+                {
+                    clip = headHitClip;
+                    t = hit;
+                    duration = PlayerInteraction.HitDuration;
+                }
+                else if (!interaction.IsCarrying && slap >= 0f && slap < PlayerInteraction.SlapDuration)
+                {
+                    clip = slapClip;
+                    t = slap;
+                    duration = PlayerInteraction.SlapDuration;
+                }
+            }
+            if (!clip || t < 0f || (pushing ? !interaction.PushReady : t >= duration))
             {
                 StopItemAction();
                 return;
@@ -99,18 +178,20 @@ namespace KTS
                 actionOutput = AnimationPlayableOutput.Create(actionGraph, "Carry Action", animator);
                 actionOutput.SetAnimationStreamSource(AnimationStreamSource.PreviousInputs);
                 actionOutput.SetSortingOrder(500);
-                actionOutput.SetSourcePlayable(actionMotion);
+                if (clip == slapClip || clip == headHitClip)
+                    ConnectGesture(clip == headHitClip);
+                else
+                    actionOutput.SetSourcePlayable(actionMotion);
                 actionGraph.Play();
             }
 
-            if (interaction.Pushing)
+            if (pushing)
             {
                 // W를 놓거나 장애물을 만나면 현재 밀기 자세에서 정지한다.
                 actionMotion.SetTime(Mathf.Repeat(interaction.PushSeconds, clip.length));
                 actionOutput.SetWeight(Mathf.SmoothStep(0f, 1f, t / 0.14f));
                 return;
             }
-            float duration = PlayerInteraction.ThrowTime;
             actionMotion.SetTime(clip.length * Mathf.Clamp01(t / duration));
             actionOutput.SetWeight(Mathf.SmoothStep(0f, 1f, Mathf.Min(t / 0.1f, (duration - t) / 0.16f)));
         }
@@ -118,6 +199,7 @@ namespace KTS
         private void StopItemAction()
         {
             if (actionGraph.IsValid()) actionGraph.Destroy();
+            if (gestureBones.IsCreated) gestureBones.Dispose();
             actionAnimator = null;
             playingAction = null;
         }
