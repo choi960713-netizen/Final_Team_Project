@@ -1622,11 +1622,73 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8288161938655740802, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5915785806698732712, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6211026318668410510}
+    - targetCorrespondingSourceObject: {fileID: 1195578072591208588, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1231438445469476172}
+    - targetCorrespondingSourceObject: {fileID: 1195578072591208588, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4135345775279168494}
   m_SourcePrefab: {fileID: 100100000, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+--- !u!1 &908767015829024608 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1195578072591208588, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+  m_PrefabInstance: {fileID: 2020740902894387180}
+  m_PrefabAsset: {fileID: 0}
+--- !u!225 &1231438445469476172
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 908767015829024608}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
+--- !u!114 &4135345775279168494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 908767015829024608}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a205169fe28943865cbc87ce0e9e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CSW_TabHUD
+  holdToShow: 1
+  allowUIInteraction: 0
+  fadeTime: 0.1
+--- !u!1 &5625570962046739268 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5915785806698732712, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+  m_PrefabInstance: {fileID: 2020740902894387180}
+  m_PrefabAsset: {fileID: 0}
+--- !u!225 &6211026318668410510
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5625570962046739268}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!224 &8086235853028805879 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 7796585891602920219, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
