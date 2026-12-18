@@ -264,12 +264,29 @@ public class JMG_Ghost01Patrol : MonoBehaviour
 
         attackTimer = attackAnimationDuration;
 
-        agent.updateRotation = true;
+        // 추격 이동 완전 정지
         agent.isStopped = true;
+        agent.ResetPath();
+        agent.velocity = Vector3.zero;
+
+        // 공격 중 NavMeshAgent 회전 제어 해제
+        agent.updateRotation = false;
+
+        // 플레이어를 바라보도록 방향 정렬
+        if (player != null)
+        {
+            Vector3 direction = player.position - transform.position;
+            direction.y = 0f;
+
+            if (direction.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.LookRotation(direction);
+            }
+        }
 
         SetGhostState(ATTACK);
 
-        Debug.Log("귀신 공격 시작!");
+        Debug.Log("귀신 제자리 공격 시작!");
     }
 
     private void UpdateAttack()

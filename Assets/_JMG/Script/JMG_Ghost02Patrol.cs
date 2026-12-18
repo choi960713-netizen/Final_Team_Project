@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.AI;
 using System.Collections.Generic;
 
@@ -398,6 +398,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
             SetGhostState(IDLE);
     }
 
+
     private void StartAttack()
     {
         if (isAttacking || isRecovering || targetPlayer == null)
@@ -407,15 +408,46 @@ public class JMG_Ghost02Patrol : MonoBehaviour
         hasAppliedAttackDamage = false;
         attackTimer = attackAnimationDuration;
 
+        // 추격 경로와 이동을 완전히 정지
         agent.isStopped = true;
         agent.ResetPath();
+        agent.velocity = Vector3.zero;
+
+        // 공격 중 NavMeshAgent가 회전시키지 않도록 설정
+        agent.updateRotation = false;
+
+        // 플레이어 방향을 바라보도록 회전
+        Vector3 direction = targetPlayer.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude > 0.001f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(direction);
+
+            if (visualRoot != null)
+            {
+                // 실제 귀신 모델의 방향을 플레이어에게 맞춤
+                visualRoot.rotation = targetRotation;
+            }
+            else
+            {
+                transform.rotation = targetRotation;
+            }
+        }
+
         SetGhostState(ATTACK);
 
-        Debug.Log("메인 귀신 공격 시작!");
+        Debug.Log("메인 귀신 제자리 공격 시작!");
     }
+
+
 
     private void UpdateAttack()
     {
+        // 공격 중 이동과 자동 회전 방지
+        agent.isStopped = true;
+        agent.updateRotation = false;
+
         attackTimer -= Time.deltaTime;
         float elapsedTime = attackAnimationDuration - attackTimer;
 
@@ -427,9 +459,11 @@ public class JMG_Ghost02Patrol : MonoBehaviour
             isAttacking = false;
             isRecovering = true;
             recoveryTimer = attackRecoveryDuration;
+
             SetGhostState(COMBAT_IDLE);
         }
     }
+
 
     private void ApplyAttackDamage()
     {
