@@ -118,8 +118,75 @@ namespace KTS
             return true;
         }
 
+        private bool PosePush()
+        {
+            if (!ready || !interaction || !interaction.Object || !interaction.Object.IsValid ||
+                !interaction.GetPushHands(out var l, out var r, out var ln, out var rn)) return false;
+
+            float blend = Mathf.SmoothStep(0f, 1f, interaction.ActionSeconds / 0.14f);
+            if (blend <= 0f) return false;
+            transform.rotation = Quaternion.LookRotation(interaction.PushDirection, Vector3.up);
+            IsPosing = true;
+            SetPushWrist(leftIKTarget, l, ln, leftRotationOffset);
+            SetPushWrist(rightIKTarget, r, rn, rightRotationOffset);
+
+            // 낮은 짐에만 상체와 무릎을 보정한다. 이동 루트와 충돌체는 건드리지 않는다.
+            Vector3 goal = (leftIKTarget.position + rightIKTarget.position) * 0.5f;
+            Vector3 shoulders = (leftArm.data.root.position + rightArm.data.root.position) * 0.5f;
+            float deficit = Mathf.Max(MissingReach(leftArm), MissingReach(rightArm));
+            if (deficit > 0f)
+            {
+                Vector3 axis = Vector3.Cross(shoulders - spine.position, goal - shoulders);
+                if (axis.sqrMagnitude > 0.000001f)
+                {
+                    carrySpinePose = spine.localRotation;
+                    carryLeanApplied = true;
+                    float low = Mathf.InverseLerp(1f, 0.42f, goal.y - transform.position.y);
+                    float angle = Mathf.Min(maxSpineCorrection + 20f * low, deficit * Mathf.Rad2Deg /
+                        Mathf.Max(0.1f, Vector3.Distance(shoulders, spine.position)));
+                    spine.rotation = Quaternion.AngleAxis(angle * blend, axis.normalized) * spine.rotation;
+                }
+                deficit = Mathf.Max(MissingReach(leftArm), MissingReach(rightArm));
+                if (deficit > 0f && leftFoot && rightFoot && shoulders.y > goal.y)
+                {
+                    animatedHipPosition = hips.localPosition;
+                    stanceApplied = true;
+                    Vector3 lf = leftFoot.position, rf = rightFoot.position;
+                    float low = Mathf.InverseLerp(1f, 0.42f, goal.y - transform.position.y);
+                    hips.position += Vector3.down * (Mathf.Min(deficit, maxKneeDrop + 0.18f * low) * blend);
+                    PlantFoot(leftFoot, lf);
+                    PlantFoot(rightFoot, rf);
+                }
+            }
+            CarryArm(leftArm, -1f, blend);
+            CarryArm(rightArm, 1f, blend);
+            FlattenFingers(leftIndex, leftIKTarget.up, blend);
+            FlattenFingers(rightIndex, rightIKTarget.up, blend);
+            return true;
+        }
+
+        private void SetPushWrist(Transform target, Vector3 contact, Vector3 normal, Vector3 offset)
+        {
+            Vector3 along = normal.y > 0.6f ? interaction.PushDirection : Vector3.up;
+            Vector3 fingers = Vector3.ProjectOnPlane(along, normal).normalized;
+            Quaternion rotation = Quaternion.LookRotation(-normal, fingers) * Quaternion.Euler(offset);
+            target.SetPositionAndRotation(contact - rotation * PalmOffset, rotation);
+        }
+
+        private static void FlattenFingers(Transform joint, Vector3 along, float blend)
+        {
+            for (int i = 0; i < 3 && joint && joint.childCount > 0; i++)
+            {
+                Transform child = joint.GetChild(0);
+                Quaternion turn = Quaternion.FromToRotation(child.position - joint.position, along);
+                joint.rotation = Quaternion.Slerp(Quaternion.identity, turn, blend) * joint.rotation;
+                joint = child;
+            }
+        }
+
         private void LateUpdate()
         {
+            if (PosePush()) return;
             if (!TryGetItem(out var item))
             {
                 ResetPose();
@@ -183,6 +250,21 @@ namespace KTS
             Vector3 ln = basis.TransformDirection(left.normal), rn = basis.TransformDirection(right.normal);
             SetCarryWrist(leftIKTarget, l, ln, basis.up, -1f, leftRotationOffset);
             SetCarryWrist(rightIKTarget, r, rn, basis.up, 1f, rightRotationOffset);
+
+            if (item.Size == ItemSize.Small && interaction.Throwing && interaction.ActionActive)
+            {
+                // 양손 운반에서 왼손을 먼저 풀고 오른손은 물건이 떠나는 순간까지 따라간다.
+                float frame = Mathf.Max(0f, interaction.ActionSeconds) * 30f;
+                float support = 1f - Mathf.SmoothStep(0f, 1f, frame / 3f);
+                if (support > 0f)
+                {
+                    CarryArm(leftArm, -1f, support);
+                    CurlFingers(leftIndex, leftArm.data.tip, l, ln, float.PositiveInfinity, support);
+                }
+                CarryArm(rightArm, 1f, 1f);
+                CurlFingers(rightIndex, rightArm.data.tip, r, rn, float.PositiveInfinity, 1f);
+                return;
+            }
 
             // 소형·중형은 Snatch와 보행의 골반·다리 자세를 그대로 둔다.
             // 어깨에서 손목까지 부족한 거리만큼 상체를 제한적으로 기울인다.
@@ -442,7 +524,15 @@ namespace KTS
 
         private void OnDrawGizmosSelected()
         {
-            if (!drawContactDebug || !TryGetItem(out var item)) return;
+            if (!drawContactDebug) return;
+            if (ready && interaction && interaction.Object && interaction.Object.IsValid &&
+                interaction.GetPushHands(out var l, out var r, out _, out _))
+            {
+                DrawContact(leftArm, l);
+                DrawContact(rightArm, r);
+                return;
+            }
+            if (!TryGetItem(out var item)) return;
             if (item.Size != ItemSize.Large)
             {
                 DrawContact(leftArm, leftIKTarget.position + leftIKTarget.rotation * PalmOffset);

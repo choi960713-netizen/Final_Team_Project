@@ -46,6 +46,273 @@ namespace KTS
             }
         }
 
+        // 동작 시간은 Host 틱을 기준으로 전파한다. 실제 대상과 힘은 Host만 결정한다.
+        // Overhand Throw 원본 0~49 프레임. 오른손이 전방으로 넘어가는 11프레임에 발사한다.
+        internal const float ThrowTime = 49f / 30f;
+        internal const float ReleaseTime = 11f / 30f;
+        private const float PushStart = 0.14f;
+        [SerializeField, Min(0f)] private float throwSpeed = 8f;
+        [SerializeField, Min(0f)] private float throwLift = 2.6f;
+        [SerializeField, Min(0f)] private float mediumPushSpeed = 0.8f;
+        [SerializeField, Min(0f)] private float largePushSpeed = 0.5f;
+
+        [Networked] private int ActionTick { get; set; }
+        [Networked] private int ActionKind { get; set; }
+        private CarryableItem actionItem;
+        private TickTimer pushInputTimeout;
+        private Vector3 actionDirection;
+        [Networked] private float PushSpeed { get; set; }
+        [Networked] internal float PushSeconds { get; private set; }
+        internal bool Pushing => ActionKind == 2;
+        internal bool Throwing => ActionKind == 1;
+        internal bool ActionActive => Pushing || (Throwing && ((int)Runner.Tick - ActionTick) * Runner.DeltaTime < ThrowTime);
+        internal float ActionSeconds => ActionKind == 0 ? -1f :
+            (float)(HasStateAuthority ? Runner.LocalRenderTime : Runner.RemoteRenderTime) - ActionTick * Runner.DeltaTime;
+
+        private void StartThrow(Vector2 look)
+        {
+            var item = HeldCarryable;
+            if (!item || item.Size != ItemSize.Small || item.Carrier != Object || !item.IsCarried) return;
+            if (!float.IsFinite(look.x) || !float.IsFinite(look.y)) return;
+            actionItem = item;
+            actionDirection = Quaternion.Euler(Mathf.Clamp(look.x, -85f, 45f), look.y, 0f) * Vector3.forward;
+            ActionKind = 1;
+            ActionTick = (int)Runner.Tick;
+        }
+
+        [Header("Push Contact")]
+        [SerializeField, Range(0.39f, 0.58f)] private float pushStandOff = 0.43f;
+        [SerializeField, Min(0.1f)] private float pushApproachSpeed = 2.6f;
+        [Networked] private NetworkObject PushTarget { get; set; }
+        [Networked] private Vector3 PushAnchor { get; set; }
+        [Networked] internal Vector3 PushDirection { get; private set; }
+        [Networked] internal NetworkBool PushReady { get; private set; }
+        [Networked] private Vector3 LeftContact { get; set; }
+        [Networked] private Vector3 RightContact { get; set; }
+        [Networked] private Vector3 LeftNormal { get; set; }
+        [Networked] private Vector3 RightNormal { get; set; }
+
+        internal bool GetPushHands(out Vector3 left, out Vector3 right, out Vector3 ln, out Vector3 rn)
+        {
+            left = right = ln = rn = default;
+            if (!Pushing || !PushReady || !PushTarget || !PushTarget.IsValid) return false;
+            var basis = PushTarget.transform;
+            left = basis.TransformPoint(LeftContact);
+            right = basis.TransformPoint(RightContact);
+            ln = basis.TransformDirection(LeftNormal);
+            rn = basis.TransformDirection(RightNormal);
+            return true;
+        }
+
+        // 상자 외곽을 기준으로 접근하되 손은 쿠션, 등받이 등 실제 모델의 면을 우선한다.
+        private bool PreparePush(CarryableItem item, Vector3 view)
+        {
+            var box = item.GetComponent<BoxCollider>();
+            if (!box || !box.enabled) return false;
+            var basis = box.transform;
+            Vector3 center = basis.TransformPoint(box.center);
+            Vector3 near = box.ClosestPoint(new Vector3(transform.position.x, center.y, transform.position.z));
+            Vector3 forward = Vector3.ProjectOnPlane(near - transform.position, Vector3.up).normalized;
+            if (Vector3.Dot(view, forward) < 0.45f) return false;
+            Vector3 side = Vector3.Cross(Vector3.up, forward);
+            Vector3 half = Vector3.Scale(box.size, basis.lossyScale) * 0.5f;
+            float extent = Mathf.Abs(Vector3.Dot(side, basis.right) * half.x)
+                         + Mathf.Abs(Vector3.Dot(side, basis.forward) * half.z);
+            float width = Mathf.Min(0.19f, extent * 0.58f);
+            float limit = Mathf.Max(0f, extent - width - 0.025f);
+            float x = Mathf.Clamp(Vector3.Dot(near - center, side), -limit, limit);
+            near += side * (x - Vector3.Dot(near - center, side));
+            float y = Mathf.Min(transform.position.y + 1.19f, box.bounds.max.y - Mathf.Min(0.065f, half.y * 0.4f));
+            Vector3 origin = new Vector3(near.x, y, near.z) - forward * 0.65f;
+            var meshes = item.GetComponentsInChildren<MeshCollider>();
+            bool Sample(float sign, out RaycastHit best)
+            {
+                best = default;
+                float score = float.PositiveInfinity;
+                for (int i = 0; i < 75; i++)
+                {
+                    float lateral = (i % 5) switch
+                    {
+                        0 => width,
+                        1 => width * 0.64f,
+                        2 => width * 0.32f,
+                        3 => 0.26f,
+                        _ => 0.32f
+                    };
+                    if (lateral > extent) continue;
+                    Vector3 start = origin + side * (sign * lateral) - Vector3.up * (0.065f * (i / 5));
+                    if (start.y < transform.position.y + 0.32f) break;
+                    var ray = new Ray(start, forward);
+                    foreach (var mesh in meshes)
+                    {
+                        if (!mesh.enabled || mesh.isTrigger || !mesh.Raycast(ray, out var hit, 1.06f)) continue;
+                        float facing = Vector3.Dot(hit.normal, -forward);
+                        if (facing < 0.28f) continue;
+                        float cost = hit.distance + Mathf.Abs(width - lateral) + 0.05f * (i / 5) - facing * 0.1f;
+                        if (cost >= score) continue;
+                        score = cost;
+                        best = hit;
+                    }
+                }
+                // 낮은 탁자 또는 의자 앞쪽의 열린 공간은 윗면을 짚는다.
+                if (score == float.PositiveInfinity || best.point.y < transform.position.y + 0.64f)
+                {
+                    for (int j = 0; j < 6; j++)
+                    {
+                        float spread = width * (j % 3 == 0 ? 1f : j % 3 == 1 ? 0.64f : 0.32f);
+                        Vector3 top = near + side * (sign * spread) + forward * (j < 3 ? 0.05f : 0.12f);
+                        top.y = transform.position.y + 1.3f;
+                        foreach (var mesh in meshes)
+                        {
+                            if (!mesh.enabled || mesh.isTrigger ||
+                                !mesh.Raycast(new Ray(top, Vector3.down), out var hit, 1.1f) ||
+                                hit.normal.y < 0.6f) continue;
+                            float cost = hit.distance + 0.03f * j - 0.4f;
+                            if (cost >= score) continue;
+                            best = hit;
+                            score = cost;
+                        }
+                    }
+                }
+                if (score < float.PositiveInfinity) return true;
+                return box.Raycast(new Ray(origin + side * (sign * width), forward), out best, 1.06f);
+            }
+            if (!Sample(-1f, out var l) || !Sample(1f, out var r)) return false;
+            PushDirection = forward;
+            PushTarget = item.Object;
+            PushAnchor = basis.InverseTransformPoint(near);
+            LeftContact = basis.InverseTransformPoint(l.point);
+            RightContact = basis.InverseTransformPoint(r.point);
+            LeftNormal = basis.InverseTransformDirection(l.normal);
+            RightNormal = basis.InverseTransformDirection(r.normal);
+            return true;
+        }
+
+        private void EndPush()
+        {
+            if (actionItem && actionItem.Object && actionItem.Object.IsValid)
+                actionItem.ReleasePush(Object);
+            actionItem = null;
+            ActionKind = 0;
+            PushSpeed = 0f;
+            PushReady = false;
+            PushTarget = null;
+            PushSeconds = 0f;
+        }
+
+        // 좌클릭은 대상을 잡고, 전진 입력이 있는 틱에만 짐과 KCC를 함께 움직인다.
+        internal Vector3 ProcessPush(GameplayInput input, NetworkButtons previous, bool grounded)
+        {
+            bool held = input.Buttons.IsSet(PlayerButton.PushHeld);
+            Vector3 view = Quaternion.Euler(0f, input.LookRotation.y, 0f) * Vector3.forward;
+            if (HasStateAuthority)
+            {
+                if (!Pushing)
+                {
+                    if (!held || !grounded || HeldItem || ActionActive || Shelter || DeathView.Eliminated(this) ||
+                        !input.Buttons.WasPressed(previous, PlayerButton.ItemAction) ||
+                        !TryRaycastInteraction(input.LookRotation, out var hit)) return Vector3.zero;
+                    var item = hit.collider.GetComponentInParent<CarryableItem>();
+                    if (!item || !item.CanPush || !PreparePush(item, view) || !item.ReservePush(Object))
+                    {
+                        PushTarget = null;
+                        return Vector3.zero;
+                    }
+                    actionItem = item;
+                    ActionKind = 2;
+                    ActionTick = (int)Runner.Tick;
+                    PushSeconds = 0f;
+                }
+                if (!held || !grounded || Shelter || DeathView.Eliminated(this) ||
+                    !PushTarget || !PushTarget.IsValid || Vector3.Dot(view, PushDirection) < 0.4f ||
+                    !actionItem || !actionItem.ReservePush(Object))
+                {
+                    EndPush();
+                    return Vector3.zero;
+                }
+                pushInputTimeout = TickTimer.CreateFromSeconds(Runner, 0.2f);
+                PushSpeed = 0f;
+            }
+
+            if (!Pushing || !held || !grounded || !PushTarget || !PushTarget.IsValid) return Vector3.zero;
+            Vector3 forward = PushDirection;
+            Vector3 target = PushTarget.transform.TransformPoint(PushAnchor) - forward * pushStandOff;
+            Vector3 delta = Vector3.ProjectOnPlane(target - transform.position, Vector3.up);
+            if (delta.magnitude > (PushReady ? 0.09f : 0.035f))
+            {
+                // 짐을 당기지 않고 플레이어만 KCC로 접근한다. 막히면 자동 접근을 취소한다.
+                if (HasStateAuthority)
+                {
+                    if (PushReady)
+                    {
+                        PushReady = false;
+                        ActionTick = (int)Runner.Tick;
+                    }
+                    if (delta.magnitude > interactionDistance ||
+                        ((int)Runner.Tick - ActionTick) * Runner.DeltaTime > 1.5f)
+                    {
+                        EndPush();
+                        return Vector3.zero;
+                    }
+                }
+                return Vector3.ClampMagnitude(delta / Runner.DeltaTime, pushApproachSpeed);
+            }
+            if (HasStateAuthority && !PushReady)
+            {
+                PushReady = true;
+                ActionTick = (int)Runner.Tick;
+            }
+            if (!PushReady || input.MoveDirection.y <= 0f ||
+                ((int)Runner.Tick - ActionTick) * Runner.DeltaTime < PushStart) return Vector3.zero;
+            if (HasStateAuthority)
+            {
+                float speed = actionItem.Size == ItemSize.Medium ? mediumPushSpeed : largePushSpeed;
+                if (speed > 0f && actionItem.TryPushStep(Object, forward, speed * Runner.DeltaTime, interactionDistance))
+                {
+                    PushSpeed = speed;
+                    PushSeconds += Runner.DeltaTime;
+                }
+            }
+            return forward * PushSpeed;
+        }
+
+        public override void FixedUpdateNetwork()
+        {
+            if (!HasStateAuthority) return;
+            if (Pushing)
+            {
+                if (!actionItem || !actionItem.Object || !actionItem.Object.IsValid ||
+                    Shelter || DeathView.Eliminated(this) || pushInputTimeout.ExpiredOrNotRunning(Runner))
+                    EndPush();
+                return;
+            }
+            if (!Throwing || !actionItem) return;
+            if (!actionItem.Object || !actionItem.Object.IsValid || Shelter || DeathView.Eliminated(this))
+            {
+                actionItem = null;
+                return;
+            }
+            if (HeldItem != actionItem.Object)
+            {
+                actionItem = null;
+                ActionKind = 0;
+                return;
+            }
+
+            float elapsed = ((int)Runner.Tick - ActionTick) * Runner.DeltaTime;
+            if (!actionItem.FollowThrow(holdPoint, Mathf.Clamp01(elapsed / ReleaseTime)))
+            {
+                // 천장이나 벽에 걸리면 현재 안전한 위치에 내려놓는다.
+                actionItem.BeginDrop();
+                actionItem = null;
+                ActionKind = 0;
+                return;
+            }
+            if (elapsed < ReleaseTime) return;
+            actionItem.ThrowFrom(Object, actionDirection * throwSpeed + Vector3.up * throwLift);
+            actionItem = null;
+        }
+
         public void ProcessInput(GameplayInput input, NetworkButtons previousButtons)
         {
             if (!HasStateAuthority) return;
@@ -63,7 +330,7 @@ namespace KTS
                 }
 
                 // 대형은 CarryableItem에서 별도로 이동 처리
-                if (item.IsPickingUp) return;
+                if (item.IsPickingUp || (Throwing && actionItem == item)) return;
                 if (item.Size != ItemSize.Large)
                 {
                     if (!item.Follow(holdPoint))
@@ -76,6 +343,13 @@ namespace KTS
                         return;
                     }
                 }
+            }
+
+            if (ActionActive || DeathView.Eliminated(this)) return;
+            if (input.Buttons.WasPressed(previousButtons, PlayerButton.ItemAction))
+            {
+                StartThrow(input.LookRotation);
+                return;
             }
 
             // E키 상호작용
@@ -143,6 +417,9 @@ namespace KTS
         {
             if (!HasStateAuthority) return;
 
+            if (Pushing) EndPush();
+            actionItem = null;
+            ActionKind = 0;
             TryDrop();
         }
     }

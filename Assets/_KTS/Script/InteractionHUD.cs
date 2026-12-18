@@ -49,6 +49,14 @@ namespace KTS
                 if (interactionText) interactionText.text = playerInteraction.Shelter.CanExit ? "[E] 나가기" : "";
                 return;
             }
+            if (playerInteraction.ActionActive)
+            {
+                SetOutline(null);
+                interactionText.text = playerInteraction.Throwing ? "던지는 중" :
+                    playerInteraction.PushReady ? "[W] 밀기  [좌클릭 떼기] 종료" : "다가가는 중";
+                return;
+            }
+
             if (playerInteraction.IsCarrying)
             {
                 SetOutline(null);
@@ -65,6 +73,10 @@ namespace KTS
                         {
                             interactionText.text = "<color=#FFD966>동료 대기 중 (1/2)</color>\n[E] 잡기 취소";
                         }
+                        else if (heldItem.IsSoloDragging && !heldItem.IsPickingUp)
+                        {
+                            interactionText.text = "[S] 뒤로 끌기  [E] 내려놓기";
+                        }
                         else if (heldItem.IsCooperativeCarrying)
                         {
                             interactionText.text = "<color=#66FF99>협동 운반 중 (2/2)</color>\n[E] 내려놓기";
@@ -76,7 +88,8 @@ namespace KTS
                     }
                     else
                     {
-                        interactionText.text = "[E] 내려놓기";
+                        interactionText.text = heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp
+                            ? "[E] 내려놓기  [좌클릭] 던지기" : "[E] 내려놓기";
                     }
                 }
 
@@ -111,12 +124,12 @@ namespace KTS
                         }
                         else
                         {
-                            interactionText.text = "2인 운반 필요\n[E] 잡기";
+                            interactionText.text = "[E] 잡기  [좌클릭 유지 + W] 밀기";
                         }
                     }
                     else
                     {
-                        interactionText.text = "[E] 들기";
+                        interactionText.text = item.CanPush ? "[E] 들기  [좌클릭 유지 + W] 밀기" : "[E] 들기";
                     }
                     return;
                 }
