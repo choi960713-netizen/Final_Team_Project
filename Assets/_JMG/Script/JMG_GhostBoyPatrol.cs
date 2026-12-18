@@ -60,6 +60,14 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
     [SerializeField] private float facePlayerTurnSpeed = 540f;
     [SerializeField] private float lookDetectionAngle = 60f;
 
+    [Header("Look Away Teleport Chase")]
+    [SerializeField] private bool useTeleportChase = true;
+    [SerializeField] private float teleportChaseInterval = 0.8f;
+    [SerializeField] private float teleportChaseStepDistance = 2.5f;
+    [SerializeField] private float teleportChaseMaintainDistance = 5f;
+    [SerializeField] private float teleportChaseSampleRadius = 2f;
+    [SerializeField] private float teleportChaseHideTime = 0.15f;
+
 
     private static readonly int GhostStateHash =
         Animator.StringToHash("GhostState");
@@ -85,6 +93,10 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
     private float attackTimer;
     private float recoveryTimer;
     private float investigationTimer;
+    private float teleportChaseTimer;
+    private bool isTeleportChaseRunning;
+    private float previousLookDistance;
+    private bool hasPreviousLookDistance;
 
     private bool isWaiting;
     private bool isChasing;
@@ -164,6 +176,81 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
         MoveToWaypoint();
     }
 
+    // 같은 층의 대상이 숨으면 문 앞에서 기다린다. 출구는 비워 둔다.
+    private KTS.HidingWardrobe watched;
+    private float oldStop, nextPath, arrived;
+    private Transform peekHead;
+    private Quaternion beforePeek, afterPeek;
+    private bool posed;
+
+    private bool WatchCloset()
+    {
+        var closet = player && IsPlayerOnBoyFloor() && KTS.HidingWardrobe.Hidden(player)
+            ? player.GetComponentInParent<KTS.PlayerInteraction>().Shelter : null;
+        if (watched != closet || (oldStop > 0 && !closet))
+        {
+            if (oldStop > 0)
+            {
+                agent.stoppingDistance = oldStop;
+                oldStop = 0;
+                agent.updateRotation = true;
+                agent.isStopped = false;
+                if (!closet)
+                {
+                    if (player && IsPlayerOnBoyFloor()) StartNormalChase();
+                    else ReturnToPatrolBecausePlayerLeftFloor();
+                }
+            }
+            watched = closet;
+            arrived = nextPath = 0;
+            if (closet)
+            {
+                oldStop = agent.stoppingDistance;
+                agent.stoppingDistance = .06f;
+                isChasing = isAttacking = isRecovering = isInvestigating = false;
+                if (animator && animator.isHuman) peekHead = animator.GetBoneTransform(HumanBodyBones.Head);
+                if (!peekHead) foreach (var bone in GetComponentsInChildren<Transform>(true))
+                    if (bone.name.EndsWith("Head", System.StringComparison.OrdinalIgnoreCase)) { peekHead = bone; break; }
+            }
+        }
+        if (!closet) return false;
+        var goal = closet.transform.TransformPoint(0, 0, 1.48f);
+        if (NavMesh.SamplePosition(goal, out var hit, .48f, agent.areaMask)) goal = hit.position;
+        if (Vector3.Distance(transform.position, goal) < .22f)
+        {
+            if (arrived == 0) arrived = Time.time;
+            StopAndFacePlayer();
+        }
+        else if (Time.time >= nextPath)
+        {
+            nextPath = Time.time + .4f;
+            agent.updateRotation = true;
+            agent.isStopped = false;
+            agent.speed = chaseSpeed;
+            agent.SetDestination(goal);
+            SetGhostState(CHASE);
+        }
+        return true;
+    }
+
+    // 애니메이션 위에만 고개를 기울여 누적 회전을 방지한다.
+    private void LateUpdate()
+    {
+        if (posed && peekHead && Quaternion.Angle(peekHead.localRotation, afterPeek) < .01f)
+            peekHead.localRotation = beforePeek;
+        posed = false;
+        if (!watched || !peekHead || arrived == 0 || !watched.CanExit) return;
+        float t = Time.time - arrived;
+        float blend = Mathf.SmoothStep(0, 1, (t - .35f) / .65f);
+        beforePeek = peekHead.localRotation;
+        var tilt = Quaternion.AngleAxis(blend * (21f + 3 * Mathf.Sin(t * 1.7f)), transform.forward);
+        var lean = Quaternion.AngleAxis(8 * blend, transform.right);
+        peekHead.rotation = tilt * lean * peekHead.rotation;
+        afterPeek = peekHead.localRotation;
+        posed = true;
+    }
+
+
     private void Update()
     {
         if (isTeleporting)
@@ -172,7 +259,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
         if (player == null)
             FindPlayer();
 
-        // 플레이어가 2층을 벗어나면 추격/공격/조사를 중단하고 순찰로 복귀한다.
+        if (agent.isOnNavMesh && WatchCloset()) return;
         if (player != null &&
             !IsPlayerOnBoyFloor() &&
             (isChasing || isAttacking || isRecovering || isInvestigating))
@@ -412,6 +499,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
 
         loseTimer = 0f;
         destinationUpdateTimer = 0f;
+        teleportChaseTimer = 0f;
 
         agent.updateRotation = true;
         agent.isStopped = false;
@@ -559,15 +647,41 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
             // 다시 감지하면 추격 종료 타이머를 초기화한다.
             loseTimer = 0f;
 
-            // 귀신이 플레이어를 감지하고 있고, 플레이어도 귀신을 바라보면 정지한다.
+            // 플레이어가 귀신을 바라보는 동안에는 기본적으로 정지한다.
+            // 단, 플레이어가 계속 바라보면서 뒤로 물러나 거리가 벌어지면
+            // 귀신은 일정 간격으로 짧게 순간이동해 유지 거리를 좁힌다.
             if (useLookAwayChase && IsPlayerLookingAtGhost())
             {
                 destinationUpdateTimer = 0f;
+
+                bool movingAway = hasPreviousLookDistance &&
+                                  distance > previousLookDistance + 0.025f;
+                previousLookDistance = distance;
+                hasPreviousLookDistance = true;
+
+                if (useTeleportChase && movingAway &&
+                    distance > teleportChaseMaintainDistance + 0.25f)
+                {
+                    teleportChaseTimer -= Time.deltaTime;
+                    if (teleportChaseTimer <= 0f && !isTeleportChaseRunning)
+                    {
+                        teleportChaseTimer = Mathf.Max(0.1f, teleportChaseInterval);
+                        StartCoroutine(TeleportChaseStepRoutine());
+                    }
+                }
+                else if (!movingAway)
+                {
+                    // 가만히 바라보고 있으면 순간이동 타이머를 진행하지 않는다.
+                    teleportChaseTimer = Mathf.Max(0f, teleportChaseTimer);
+                }
+
                 StopAndFacePlayer();
                 return;
             }
 
-            // 플레이어가 시선을 돌렸거나 귀신을 바라보지 않으면 추격한다.
+            // 시선을 돌리면 기존처럼 걸어서 추격한다.
+            hasPreviousLookDistance = false;
+            teleportChaseTimer = 0f;
             agent.updateRotation = true;
 
             if (distance <= attackRange)
@@ -576,6 +690,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
                 return;
             }
 
+            // 플레이어가 귀신을 바라보지 않으면 기존처럼 걸어서 추격한다.
             agent.isStopped = false;
             agent.speed = chaseSpeed;
 
@@ -613,6 +728,119 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
             if (loseTimer >= loseWaitTime)
                 LosePlayer();
         }
+    }
+
+    // 플레이어가 귀신을 보고 있지 않을 때, 목표 거리를 유지하며 조금씩 순간이동한다.
+    private IEnumerator TeleportChaseStepRoutine()
+    {
+        if (isTeleportChaseRunning || isTeleporting || player == null ||
+            !agent.isOnNavMesh)
+            yield break;
+
+        isTeleportChaseRunning = true;
+
+        // 순간이동은 플레이어가 계속 귀신을 바라보며 물러날 때만 허용한다.
+        if (!IsPlayerLookingAtGhost())
+        {
+            isTeleportChaseRunning = false;
+            yield break;
+        }
+
+        Vector3 currentPosition = transform.position;
+        Vector3 toPlayer = player.position - currentPosition;
+        toPlayer.y = 0f;
+
+        float currentDistance = toPlayer.magnitude;
+
+        // 이미 유지 거리 안쪽이면 더 가까이 이동하지 않는다.
+        if (currentDistance <= teleportChaseMaintainDistance + 0.25f)
+        {
+            isTeleportChaseRunning = false;
+            yield break;
+        }
+
+        Vector3 direction = toPlayer.normalized;
+        float nextDistance = Mathf.Max(
+            teleportChaseMaintainDistance,
+            currentDistance - teleportChaseStepDistance);
+
+        Vector3 desiredPosition = player.position - direction * nextDistance;
+
+        if (!NavMesh.SamplePosition(
+            desiredPosition,
+            out NavMeshHit hit,
+            teleportChaseSampleRadius,
+            agent.areaMask))
+        {
+            isTeleportChaseRunning = false;
+            yield break;
+        }
+
+        // 다른 층으로 잘못 이동하는 것을 방지한다.
+        if (Mathf.Abs(hit.position.y - boyFloorHeight) > floorHeightTolerance ||
+            Mathf.Abs(hit.position.y - currentPosition.y) > floorHeightTolerance)
+        {
+            isTeleportChaseRunning = false;
+            yield break;
+        }
+
+        // 끊긴 NavMesh나 도달 불가능한 위치로 순간이동하지 않도록 확인한다.
+        NavMeshPath path = new NavMeshPath();
+        if (!agent.CalculatePath(hit.position, path) ||
+            path.status != NavMeshPathStatus.PathComplete)
+        {
+            isTeleportChaseRunning = false;
+            yield break;
+        }
+
+        // 계산된 위치가 실제로 플레이어와의 거리를 좁히는지 확인한다.
+        float resultingDistance = Vector3.Distance(hit.position, player.position);
+        if (resultingDistance >= currentDistance - 0.25f ||
+            resultingDistance < teleportChaseMaintainDistance - 0.5f)
+        {
+            isTeleportChaseRunning = false;
+            yield break;
+        }
+
+        agent.isStopped = true;
+        if (agent.hasPath)
+            agent.ResetPath();
+
+        SetGhostState(IDLE);
+        SetGhostVisible(false);
+
+        yield return new WaitForSeconds(teleportChaseHideTime);
+
+        bool warped = agent.Warp(hit.position);
+
+        SetGhostVisible(true);
+
+        if (warped)
+        {
+            agent.isStopped = true;
+            agent.updateRotation = false;
+
+            // 순간이동 직후 플레이어가 바라보고 있다면 그 자리에서 멈춰 응시한다.
+            if (player != null && IsPlayerLookingAtGhost())
+            {
+                StopAndFacePlayer();
+            }
+            else
+            {
+                SetGhostState(IDLE);
+            }
+
+            Debug.Log("소년 귀신 순간이동 추격: " + currentDistance.ToString("F1") +
+                      "m → " + resultingDistance.ToString("F1") + "m");
+        }
+        else
+        {
+            agent.isStopped = false;
+            agent.updateRotation = true;
+            Debug.LogWarning("소년 귀신 순간이동 추격 Warp 실패!");
+        }
+
+        isTeleportChaseRunning = false;
     }
 
     private void LosePlayer()
@@ -887,6 +1115,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
 
     private bool CanSeePlayer(float maxDistance)
     {
+        if (KTS.HidingWardrobe.Hidden(player)) return false;
         if (player == null)
             return false;
 
@@ -1087,7 +1316,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
 
         hasAppliedAttackDamage = true;
 
-        playerStatus.TakeDamage(1);
+        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(1);
 
         Debug.Log("귀신 공격 적중 ! 플레이어 체력 1 감소");
     }
@@ -1107,7 +1336,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
         }
 
         hasAppliedAttackDamage = true;
-        playerStatus.RPC_TakeDamage(attackDamage);
+        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.RPC_TakeDamage(attackDamage);
 
         Debug.Log("귀신 공격 적중 ! 데미지 : " + attackDamage);
     }

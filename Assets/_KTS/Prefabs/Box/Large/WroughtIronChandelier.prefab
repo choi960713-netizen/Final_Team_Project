@@ -139,16 +139,19 @@ MonoBehaviour:
   itemName: WroughtIronChandelier
   itemSize: 2
   weight: 50
-  value: 700
+  value: 780
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.65
   soloDragSpeed: 0.15
   maxDurability: 100
-  wallDamage: 5
-  safeImpactSpeed: 8
-  impactDamageMultiplier: 10
-  soloDragDamagePerMeter: 1
+  startsBroken: 0
+  minimumCondition: 35
+  maximumCondition: 100
+  wallDamage: 3
+  safeImpactSpeed: 9
+  impactDamageMultiplier: 6
+  soloDragDamagePerMeter: 0.55
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:
@@ -256,8 +259,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3150800661533994915}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.03072632, y: 0.11009340, z: 0.70247254, w: 0.70247254}
-  m_LocalPosition: {x: -0.11500000, y: 0.00000000, z: -0.03788764}
+  m_LocalRotation: {x: 0.03072632, y: 0.1100934, z: 0.70247257, w: 0.70247257}
+  m_LocalPosition: {x: -0.115, y: 0, z: -0.03788764}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -287,15 +290,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4197466980888917460}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: -0.70710678, z: 0.00000000, w: 0.70710678}
-  m_LocalPosition: {x: -0.24214000, y: -0.09050166, z: -0.00500000}
+  m_LocalRotation: {x: 0, y: -0.70710677, z: 0, w: 0.70710677}
+  m_LocalPosition: {x: -0.24214, y: -0.09050166, z: -0.005}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2651316575108590237}
   - {fileID: 8253629188150715338}
   m_Father: {fileID: 7742125908267297948}
-  m_LocalEulerAnglesHint: {x: 0.00000000, y: -90.00000000, z: 0.00000000}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!1 &4610984310263353383
 GameObject:
   m_ObjectHideFlags: 0
@@ -320,15 +323,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4610984310263353383}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000000, y: 0.70710678, z: 0.00000000, w: 0.70710678}
-  m_LocalPosition: {x: 0.24214000, y: -0.09050166, z: 0.00000000}
+  m_LocalRotation: {x: 0, y: 0.70710677, z: 0, w: 0.70710677}
+  m_LocalPosition: {x: 0.24214, y: -0.09050166, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 646219114699945482}
   - {fileID: 6218214365944829024}
   m_Father: {fileID: 7742125908267297948}
-  m_LocalEulerAnglesHint: {x: 0.00000000, y: 90.00000000, z: 0.00000000}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1 &4660028927542053962
 GameObject:
   m_ObjectHideFlags: 0
@@ -354,7 +357,7 @@ Transform:
   m_GameObject: {fileID: 4660028927542053962}
   serializedVersion: 2
   m_LocalRotation: {x: -0.01286509, y: -0.18368796, z: -0.69501555, w: 0.69501555}
-  m_LocalPosition: {x: 0.11500000, y: 0.00000000, z: -0.03612201}
+  m_LocalPosition: {x: 0.115, y: 0, z: -0.03612201}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -384,8 +387,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6564898268494225640}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.04201306, y: 0.12152104, z: 0.70123731, w: 0.70123731}
-  m_LocalPosition: {x: -0.11000000, y: 0.00000000, z: -0.03645224}
+  m_LocalRotation: {x: 0.04201306, y: 0.12152104, z: 0.7012373, w: 0.7012373}
+  m_LocalPosition: {x: -0.11, y: 0, z: -0.03645224}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -415,8 +418,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6741216596424100857}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.00099202, y: -0.19625474, z: -0.69335528, w: 0.69335528}
-  m_LocalPosition: {x: 0.11000000, y: 0.00000000, z: -0.03372991}
+  m_LocalRotation: {x: -0.00099202, y: -0.19625475, z: -0.69335526, w: 0.69335526}
+  m_LocalPosition: {x: 0.11, y: 0, z: -0.03372991}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

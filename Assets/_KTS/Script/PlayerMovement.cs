@@ -1,4 +1,4 @@
-﻿using Fusion;
+using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -133,6 +133,14 @@ namespace KTS
 
                 // 시점 및 캐릭터 회전
                 kcc.SetLookRotation(input.LookRotation);
+                if (interaction && interaction.Shelter)
+                {
+                    // 출입 중 이동은 막고 시점과 나가기 입력은 허용한다.
+                    if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.Interact))
+                        interaction.Shelter.Exit(interaction);
+                    PreviousButtons = input.Buttons;
+                    return;
+                }
 
                 // 이삿짐 운반 상태 확인
                 bool isLargeCarrying = interaction != null && interaction.IsLargeCarryActive;
@@ -283,6 +291,13 @@ namespace KTS
             if (Object == null || !HasInputAuthority) return;
             if (mainCamera == null || cameraRoot == null || inputHandler == null) return;
 
+            // 1인칭 문틈 시점. 문을 열면 가림막이 함께 걷힌다.
+            if (interaction && interaction.Shelter && interaction.Shelter.Concealed)
+            {
+                var cabinet = interaction.Shelter.transform;
+                mainCamera.transform.SetPositionAndRotation(cabinet.TransformPoint(0,1.42f,.72f), cabinet.rotation);
+                return;
+            }
             Vector2 look = inputHandler.LookRotation;
 
             // 앉기 카메라 높이 조절
@@ -296,6 +311,18 @@ namespace KTS
             mainCamera.transform.SetPositionAndRotation(cameraRoot.position, Quaternion.Euler(look.x, look.y, 0f));
         }
 
+        private void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint || !Object || !Object.IsValid || !HasInputAuthority ||
+                !interaction || !interaction.Shelter || !interaction.Shelter.Concealed) return;
+            float shut = 1f - Mathf.Clamp01(Quaternion.Angle(Quaternion.identity, interaction.Shelter.left.localRotation)/101f);
+            float w = Screen.width*.436f*shut;
+            var color=GUI.color;
+            GUI.color=new Color(.027f,.016f,.012f,1);
+            GUI.DrawTexture(new Rect(0,0,w,Screen.height),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(Screen.width-w,0,w,Screen.height),Texture2D.whiteTexture);
+            GUI.color=color;
+        }
         private Animator firstPersonModel;
         private Renderer[] fullBody;
         private ShadowCastingMode[] shadows;

@@ -226,16 +226,19 @@ MonoBehaviour:
   itemName: CeramicUrn
   itemSize: 0
   weight: 5
-  value: 100
+  value: 125
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.35
   soloDragSpeed: 0.15
   maxDurability: 100
-  wallDamage: 5
-  safeImpactSpeed: 8
-  impactDamageMultiplier: 10
-  soloDragDamagePerMeter: 1
+  startsBroken: 0
+  minimumCondition: 35
+  maximumCondition: 100
+  wallDamage: 9
+  safeImpactSpeed: 5.5
+  impactDamageMultiplier: 13
+  soloDragDamagePerMeter: 1.15
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:

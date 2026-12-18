@@ -19,6 +19,7 @@ Shader "HGD/MansionProps/StylizedLowPolyURP"
         _RimColor ("Stylized Rim Color", Color) = (0.78, 0.82, 0.94, 1)
         _RimPower ("Rim Power", Range(1.5, 8.0)) = 3.8
         _RimStrength ("Rim Strength", Range(0.0, 0.8)) = 0.20
+        [HideInInspector] _WardrobeHoverBoost ("Wardrobe hover", Float) = 0
         [HDR] _EmissionColor ("Emission Color", Color) = (0,0,0,1)
     }
 
@@ -83,6 +84,7 @@ Shader "HGD/MansionProps/StylizedLowPolyURP"
                 half   _RimPower;
                 half   _RimStrength;
                 half4  _EmissionColor;
+                float _WardrobeHoverBoost;
             CBUFFER_END
 
             Varyings vert(Attributes IN)
@@ -195,7 +197,7 @@ Shader "HGD/MansionProps/StylizedLowPolyURP"
                 color *= (0.37 + excess / (1.0 + excess / 0.48)) / max(0.37, brightest);
                 color += _EmissionColor.rgb;
                 color = MixFog(color, IN.fogFactor);
-                return half4(color, 1.0);
+                return half4(color * (1.0 + _WardrobeHoverBoost), 1.0);
             }
             ENDHLSL
         }
