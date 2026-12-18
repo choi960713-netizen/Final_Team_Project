@@ -197,16 +197,19 @@ MonoBehaviour:
   itemName: Box
   itemSize: 2
   weight: 50
-  value: 700
+  value: 360
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.65
   soloDragSpeed: 0.15
   maxDurability: 100
+  startsBroken: 0
+  minimumCondition: 35
+  maximumCondition: 100
   wallDamage: 5
-  safeImpactSpeed: 8
-  impactDamageMultiplier: 10
-  soloDragDamagePerMeter: 1
+  safeImpactSpeed: 7.5
+  impactDamageMultiplier: 9
+  soloDragDamagePerMeter: 0.8
   gravity: 20
   maxFallSpeed: 25
   obstacleMask:
@@ -257,6 +260,9 @@ MonoBehaviour:
   _IsFalling:
     RawValue: 0
   _Durability: 0
+  _IsPickingUp:
+    RawValue: 0
+  contributionStart: {fileID: 0}
 --- !u!114 &4916603405994819414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -270,6 +276,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.ItemOutline
   outlineObject: {fileID: 9221324961942985684}
+  outlineModel: {fileID: 0}
 --- !u!114 &8610530007646234638
 MonoBehaviour:
   m_ObjectHideFlags: 0

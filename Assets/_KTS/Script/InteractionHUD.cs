@@ -43,6 +43,20 @@ namespace KTS
             if (crosshair != null) crosshair.enabled = true;
 
             // 물건을 잡고 있거나 운반 중인 상태
+            if (playerInteraction.Shelter)
+            {
+                ClearUI();
+                if (interactionText) interactionText.text = playerInteraction.Shelter.CanExit ? "[E] 나가기" : "";
+                return;
+            }
+            if (playerInteraction.ActionActive)
+            {
+                SetOutline(null);
+                interactionText.text = playerInteraction.Throwing ? "던지는 중" :
+                    playerInteraction.PushReady ? "[W] 밀기  [좌클릭 떼기] 종료" : "다가가는 중";
+                return;
+            }
+
             if (playerInteraction.IsCarrying)
             {
                 SetOutline(null);
@@ -59,6 +73,10 @@ namespace KTS
                         {
                             interactionText.text = "<color=#FFD966>동료 대기 중 (1/2)</color>\n[E] 잡기 취소";
                         }
+                        else if (heldItem.IsSoloDragging && !heldItem.IsPickingUp)
+                        {
+                            interactionText.text = "[S] 뒤로 끌기  [E] 내려놓기";
+                        }
                         else if (heldItem.IsCooperativeCarrying)
                         {
                             interactionText.text = "<color=#66FF99>협동 운반 중 (2/2)</color>\n[E] 내려놓기";
@@ -70,7 +88,8 @@ namespace KTS
                     }
                     else
                     {
-                        interactionText.text = "[E] 내려놓기";
+                        interactionText.text = heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp
+                            ? "[E] 내려놓기  [좌클릭] 던지기" : "[E] 내려놓기";
                     }
                 }
 
@@ -82,6 +101,14 @@ namespace KTS
 
             if (Physics.Raycast(ray, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore))
             {
+                var wardrobe = hit.collider.GetComponentInParent<HidingWardrobe>();
+                if (wardrobe && wardrobe.InFront(playerInteraction.transform.position))
+                {
+                    SetOutline(null, wardrobe.Free ? wardrobe : null);
+                    if (itemInfoText) itemInfoText.text = "";
+                    if (interactionText) interactionText.text = wardrobe.Free ? "[E] 숨기 가능" : "사용 중";
+                    return;
+                }
                 CarryableItem item = hit.collider.GetComponentInParent<CarryableItem>();
 
                 if (item != null && item.Object != null && item.Object.IsValid && !item.IsCarried && !item.IsFalling)
@@ -97,12 +124,12 @@ namespace KTS
                         }
                         else
                         {
-                            interactionText.text = "2인 운반 필요\n[E] 잡기";
+                            interactionText.text = "[E] 잡기  [좌클릭 유지 + W] 밀기";
                         }
                     }
                     else
                     {
-                        interactionText.text = "[E] 들기";
+                        interactionText.text = item.CanPush ? "[E] 들기  [좌클릭 유지 + W] 밀기" : "[E] 들기";
                     }
                     return;
                 }
@@ -158,8 +185,39 @@ namespace KTS
                                 $"<color={durabilityColor}>내구도 : {durabilityPercent}%</color>";
         }
 
-        private void SetOutline(ItemOutline nextOutline)
+        [SerializeField, Range(0f, .3f)] private float wardrobeBrightness = .04f;
+        private HidingWardrobe focusedWardrobe;
+        private static readonly int HoverBoost = Shader.PropertyToID("_WardrobeHoverBoost");
+        private readonly System.Collections.Generic.List<MeshRenderer> wardrobeParts = new();
+        private readonly System.Collections.Generic.List<MaterialPropertyBlock> originals = new();
+        private MaterialPropertyBlock tempBlock;
+
+        // 로컬 조준 대상의 본체와 양쪽 문만 강조하고 이전 속성을 복구한다.
+        private void FocusWardrobe(HidingWardrobe next)
         {
+            if (ReferenceEquals(focusedWardrobe, next)) return;
+            for (int i = 0; i < wardrobeParts.Count; i++)
+                if (wardrobeParts[i])
+                    wardrobeParts[i].SetPropertyBlock(originals[i].isEmpty ? null : originals[i]);
+            wardrobeParts.Clear();
+            focusedWardrobe = next;
+            if (!next) return;
+            next.GetComponentsInChildren<MeshRenderer>(true, wardrobeParts);
+            tempBlock ??= new MaterialPropertyBlock();
+            for (int i = 0; i < wardrobeParts.Count; i++)
+            {
+                if (i == originals.Count) originals.Add(new MaterialPropertyBlock());
+                var part = wardrobeParts[i];
+                part.GetPropertyBlock(originals[i]);
+                part.GetPropertyBlock(tempBlock);
+                tempBlock.SetFloat(HoverBoost, wardrobeBrightness);
+                part.SetPropertyBlock(tempBlock);
+            }
+        }
+
+        private void SetOutline(ItemOutline nextOutline, HidingWardrobe wardrobe = null)
+        {
+            FocusWardrobe(wardrobe);
             if (currentOutline == nextOutline) return;
 
             if (currentOutline != null)

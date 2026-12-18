@@ -1,7 +1,8 @@
-﻿using Fusion;
+using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
 namespace KTS
 {
     [RequireComponent(typeof(SimpleKCC))]
@@ -20,7 +21,9 @@ namespace KTS
         [SerializeField] private float gravity = -20f;
 
         [Header("Crouch Settings")]
-        [SerializeField] private float crouchSpeedMultiplier = 0.5f;
+        [SerializeField, Range(0f, 1f)]
+        [Tooltip("앉아서 이동할 때 걷기 속도에 곱하는 비율입니다. 0.5는 걷기의 절반, 1은 걷기와 같은 속도입니다.")]
+        private float crouchSpeedMultiplier = 0.5f;
         [SerializeField] private float standingHeight = 1.05f;
         [SerializeField] private float crouchingHeight = 0.65f;
         [SerializeField] private float crouchCameraOffset = 0.35f;
@@ -57,19 +60,19 @@ namespace KTS
 
         private Vector3 standingCameraPosition;
         private readonly Collider[] standHits = new Collider[32];
-        private PlayerStatus status;
         private SimpleKCC kcc;
         private PlayerInputHandler inputHandler;
         private PlayerInteraction interaction;
         private Camera mainCamera;
         private PlayerAnimation playerAnimation;
+        private KTS.PlayerStatus status;
 
         private void Awake()
         {
-            status = GetComponent<PlayerStatus>();
             kcc = GetComponent<SimpleKCC>();
             interaction = GetComponent<PlayerInteraction>();
             playerAnimation = GetComponent<PlayerAnimation>();
+            status = GetComponent<KTS.PlayerStatus>();
         }
 
         public override void Spawned()
@@ -84,21 +87,10 @@ namespace KTS
                 inputHandler = Runner.GetComponent<PlayerInputHandler>();
                 mainCamera = Camera.main;
 
-                // 자신의 캐릭터만 카메라에서 숨기기
-                int localBodyLayer = LayerMask.NameToLayer("LocalPlayerBody");
-
-                if (body != null && localBodyLayer >= 0)
-                {
-                    foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>(true))
-                    {
-                        renderer.gameObject.layer = localBodyLayer;
-                    }
-
-                    if (mainCamera != null)
-                        mainCamera.cullingMask &= ~(1 << localBodyLayer);
-                }
-
-                HideLocalBody();
+                if (!firstPersonModel && body)
+                    SetFirstPersonModel(body.GetComponentInParent<Animator>());
+                RenderPipelineManager.beginCameraRendering += BeginFirstPerson;
+                RenderPipelineManager.endCameraRendering += EndFirstPerson;
 
                 if (inputHandler != null) inputHandler.LockCursor();
             }
@@ -107,7 +99,9 @@ namespace KTS
         // 현재 틱의 실제 월드 이동 의도 (협동 판정용, 속도 배율 적용 전)
         public Vector3 GetCarryMoveIntent()
         {
-            if (status.IsEliminated || !GetInput(out GameplayInput input)) return Vector3.zero;
+            if (!GetInput(out GameplayInput input))
+                return Vector3.zero;
+
             return GetWorldMoveIntent(input);
         }
 
@@ -133,20 +127,6 @@ namespace KTS
 
         public override void FixedUpdateNetwork()
         {
-            if (status.IsEliminated)
-            {
-                // [MJS 추가] 탈락 중에는 이 함수가 일찍 끝나서 넉백 감쇠가 돌지 않는다.
-                // 남은 넉백이 부활 후에 튀어나오지 않도록 호스트가 초기화한다.
-                if (HasStateAuthority)
-                    KnockbackVelocity = Vector3.zero;
-
-                if (HasStateAuthority || HasInputAuthority)
-                {
-                    IsJumpPreparing = false;
-                    kcc.Move(Vector3.zero, 0f);
-                }
-                return;
-            }
             if (GetInput(out GameplayInput input))
             {
                 //타깃 플레이어의 시선 방향 네트워크 동기화
@@ -155,6 +135,14 @@ namespace KTS
 
                 // 시점 및 캐릭터 회전
                 kcc.SetLookRotation(input.LookRotation);
+                if (interaction && interaction.Shelter)
+                {
+                    // 출입 중 이동은 막고 시점과 나가기 입력은 허용한다.
+                    if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.Interact))
+                        interaction.Shelter.Exit(interaction);
+                    PreviousButtons = input.Buttons;
+                    return;
+                }
 
                 // 이삿짐 운반 상태 확인
                 bool isLargeCarrying = interaction != null && interaction.IsLargeCarryActive;
@@ -205,8 +193,25 @@ namespace KTS
                 // 2인 운반은 Host가 결정한 공통 이동/회전 속도 사용
                 CarryableItem cooperativeItem = interaction != null ? interaction.HeldCarryable : null;
                 bool carryLocked = cooperativeItem != null && (cooperativeItem.IsRhythmActive || cooperativeItem.IsPickingUp);
-                if (carryLocked)
+                Vector3 pushVelocity = interaction
+                    ? interaction.ProcessPush(input, PreviousButtons, kcc.IsGrounded) : Vector3.zero;
+                if (interaction && interaction.Pushing)
+                {
+                    carryLocked = true;
+                    velocity = pushVelocity;
+                    isSprinting = false;
+                }
+                else if (carryLocked)
                     velocity = Vector3.zero;
+                else if (cooperativeItem != null && cooperativeItem.IsSoloDragging)
+                {
+                    // 후진 입력만 허용한다. 방향 전환은 기존 트레일러 계산에 맡긴다.
+                    float back = Mathf.Clamp01(-input.MoveDirection.y);
+                    Vector3 reverse = Quaternion.Euler(0f, input.LookRotation.y, 0f) * Vector3.back;
+                    Transform grip = cooperativeItem.GetCarrierGripPoint(Object);
+                    velocity = grip && Vector3.Dot(reverse, grip.forward) > 0f
+                        ? reverse * (back * speed) : Vector3.zero;
+                }
                 else if (cooperativeItem != null && cooperativeItem.IsCooperativeCarrying)
                     velocity = cooperativeItem.GetCooperativeVelocity(Object, moveIntent);
 
@@ -303,8 +308,15 @@ namespace KTS
         private void LateUpdate()
         {
             if (Object == null || !HasInputAuthority) return;
-            if (status.IsEliminated || mainCamera == null || cameraRoot == null || inputHandler == null) return;
+            if (mainCamera == null || cameraRoot == null || inputHandler == null) return;
 
+            // 1인칭 문틈 시점. 문을 열면 가림막이 함께 걷힌다.
+            if (interaction && interaction.Shelter && interaction.Shelter.Concealed)
+            {
+                var cabinet = interaction.Shelter.transform;
+                mainCamera.transform.SetPositionAndRotation(cabinet.TransformPoint(0,1.42f,.72f), cabinet.rotation);
+                return;
+            }
             Vector2 look = inputHandler.LookRotation;
 
             // 앉기 카메라 높이 조절
@@ -317,28 +329,107 @@ namespace KTS
 
             mainCamera.transform.SetPositionAndRotation(cameraRoot.position, Quaternion.Euler(look.x, look.y, 0f));
         }
-        // 자신의 캐릭터만 카메라에서 숨기기
-        private void HideLocalBody()
+
+        private void OnGUI()
         {
-            int layer = LayerMask.NameToLayer("LocalPlayerBody");
-
-            if (layer == -1)
-            {
-                print("LocalPlayerBody Layer가 없습니다.");
-                return;
-            }
-
-            if (body == null || Camera.main == null) return;
-
-            // 캐릭터 모델의 Renderer만 Layer 변경
-            foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>(true))
-            {
-                renderer.gameObject.layer = layer;
-            }
-
-            // 자신의 카메라에서만 해당 Layer 제외
-            Camera.main.cullingMask &= ~(1 << layer);
+            if (Event.current.type != EventType.Repaint || !Object || !Object.IsValid || !HasInputAuthority ||
+                !interaction || !interaction.Shelter || !interaction.Shelter.Concealed) return;
+            float shut = 1f - Mathf.Clamp01(Quaternion.Angle(Quaternion.identity, interaction.Shelter.left.localRotation)/101f);
+            float w = Screen.width*.436f*shut;
+            var color=GUI.color;
+            GUI.color=new Color(.027f,.016f,.012f,1);
+            GUI.DrawTexture(new Rect(0,0,w,Screen.height),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(Screen.width-w,0,w,Screen.height),Texture2D.whiteTexture);
+            GUI.color=color;
         }
+        private Animator firstPersonModel;
+        private Renderer[] fullBody;
+        private ShadowCastingMode[] shadows;
+        private readonly System.Collections.Generic.List<SkinnedMeshRenderer> hands = new();
+        private bool showingHands;
+
+        internal void SetFirstPersonModel(Animator model)
+        {
+            if (firstPersonModel == model) return;
+            ClearFirstPerson();
+            if (!model) return;
+            firstPersonModel = model;
+            fullBody = model.GetComponentsInChildren<Renderer>(true);
+            shadows = new ShadowCastingMode[fullBody.Length];
+            var library = Resources.Load<FirstPersonHands>("KTSFirstPersonHands");
+            foreach (var renderer in fullBody)
+            {
+                if (!library || renderer is not SkinnedMeshRenderer source || !source.sharedMesh) continue;
+                Mesh mesh = library.Find(source.sharedMesh);
+                if (!mesh) continue;
+                var go = new GameObject("FirstPersonHands");
+                go.layer = source.gameObject.layer;
+                go.transform.SetParent(source.transform, false);
+                var hand = go.AddComponent<SkinnedMeshRenderer>();
+                hand.enabled = false;
+                hand.sharedMesh = mesh;
+                hand.bones = source.bones;
+                hand.rootBone = source.rootBone;
+                hand.localBounds = source.localBounds;
+                hand.sharedMaterials = source.sharedMaterials;
+                hand.shadowCastingMode = ShadowCastingMode.Off;
+                hands.Add(hand);
+            }
+            if (hands.Count == 0)
+                Debug.LogWarning("손 메시가 없습니다. Tools/KTS/Rebuild First Person Hands를 실행하세요.", model);
+        }
+
+        // 로컬 카메라에서만 전신 대신 같은 애니메이션과 IK를 사용하는 손을 표시한다.
+        private void BeginFirstPerson(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != mainCamera || !firstPersonModel || showingHands || !isActiveAndEnabled ||
+                !Object || !Object.IsValid || !HasInputAuthority || status.IsEliminated) return;
+
+            showingHands = true;
+            for (int i = 0; i < fullBody.Length; i++)
+            {
+                var part = fullBody[i];
+                if (!part) continue;
+                shadows[i] = part.shadowCastingMode;
+                part.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            }
+            foreach (var hand in hands)
+                if (hand) hand.enabled = true;
+        }
+
+        private void EndFirstPerson(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == mainCamera) RestoreBody();
+        }
+
+        private void RestoreBody()
+        {
+            if (!showingHands) return;
+            showingHands = false;
+            foreach (var hand in hands)
+                if (hand) hand.enabled = false;
+            for (int i = 0; i < fullBody.Length; i++)
+                if (fullBody[i]) fullBody[i].shadowCastingMode = shadows[i];
+        }
+
+        private void ClearFirstPerson()
+        {
+            RestoreBody();
+            foreach (var hand in hands)
+                if (hand) Destroy(hand.gameObject);
+            hands.Clear();
+            firstPersonModel = null;
+            fullBody = null;
+            shadows = null;
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            RenderPipelineManager.beginCameraRendering -= BeginFirstPerson;
+            RenderPipelineManager.endCameraRendering -= EndFirstPerson;
+            ClearFirstPerson();
+        }
+
         // 일어설 공간이 있는지 확인
         private bool CanStandUp()
         {
