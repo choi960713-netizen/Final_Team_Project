@@ -280,6 +280,9 @@ namespace KTS
 
         public override void Spawned()
         {
+            throwVelocity = Vector3.zero;
+            pushLock = TickTimer.None;
+            pusher = null;
             originalPosition = transform.position;
             originalRotation = transform.rotation;
 
@@ -315,6 +318,7 @@ namespace KTS
         public bool TryPickup(NetworkObject player)
         {
             if (!HasStateAuthority || IsPickingUp || IsFalling || player == null || !player.IsValid) return false;
+            if (!pushLock.ExpiredOrNotRunning(Runner)) return false;
 
             // 대형 이삿짐 협동 운반
             if (itemSize == ItemSize.Large)
@@ -931,6 +935,110 @@ namespace KTS
         }
 
         // 운반 중 이동 및 충돌 검사
+        // 밀기는 운반이나 낙하로 기록하지 않는다. Host가 틱마다 물리 공간을 검사한다.
+        private NetworkObject pusher;
+        private TickTimer pushLock;
+        private Vector3 throwVelocity;
+        internal bool CanPush => itemSize != ItemSize.Small && !IsCarried && !IsPickingUp &&
+            !IsFalling && !IsRhythmActive && !Carrier && !SecondCarrier;
+
+        internal bool ReservePush(NetworkObject player)
+        {
+            if (!HasStateAuthority || !CanPush || (pusher != player && !pushLock.ExpiredOrNotRunning(Runner))) return false;
+            pusher = player;
+            pushLock = TickTimer.CreateFromSeconds(Runner, 0.25f);
+            return true;
+        }
+
+        internal void ReleasePush(NetworkObject player)
+        {
+            if (!HasStateAuthority || player != pusher) return;
+            pusher = null;
+            pushLock = TickTimer.None;
+        }
+
+        internal bool TryPushStep(NetworkObject player, Vector3 direction, float distance, float reach)
+        {
+            if (!HasStateAuthority || !CanPush || player != pusher || pushLock.ExpiredOrNotRunning(Runner)) return false;
+            Physics.SyncTransforms();
+            Vector3 origin = player.transform.position + Vector3.up;
+            if ((itemCollider.ClosestPoint(origin) - origin).sqrMagnitude > reach * reach) return false;
+
+            Quaternion rotation = transform.rotation;
+            Vector3 center = GetCenter(transform.position, rotation);
+            Vector3 half = GetHalfSize();
+            Vector3 next = center + direction * distance;
+            float bottom = center.y - GetVerticalExtent(rotation);
+            if (!TryGetDragGround(next, bottom, out float floor) || Mathf.Abs(floor - bottom) > 0.08f)
+                return false;
+
+            // 벽, 다른 짐, 다른 플레이어를 관통하지 않도록 검사한다.
+            var scene = gameObject.scene.GetPhysicsScene();
+            Vector3 skin = Vector3.up * Skin;
+            int count = scene.BoxCast(center + skin, half, direction, obstacleHits, rotation,
+                distance + Skin, obstacleMask, QueryTriggerInteraction.Ignore);
+            if (count >= obstacleHits.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = obstacleHits[i];
+                if (!hit.collider || hit.collider.transform.IsChildOf(transform)) continue;
+                if (hit.collider.GetComponentInParent<PlayerMovement>()?.Object == player) continue;
+                if (hit.normal.y >= 0.65f) continue;
+                // 시작 시 이미 맞닿은 면에서 멀어지는 경우만 예외로 둔다.
+                if (hit.distance <= 0f && Separating(hit.collider, direction)) continue;
+                return false;
+            }
+
+            Vector3 offset = direction * distance + Vector3.up * (floor - bottom);
+            count = scene.OverlapBox(center + offset, half, poseHits, rotation, obstacleMask, QueryTriggerInteraction.Ignore);
+            if (count >= poseHits.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                Collider other = poseHits[i];
+                if (!other || other.transform.IsChildOf(transform)) continue;
+                if (other.GetComponentInParent<PlayerMovement>()?.Object == player) continue;
+                if (!Separating(other, direction)) return false;
+            }
+            transform.position += offset;
+            return true;
+        }
+
+        private bool Separating(Collider other, Vector3 direction)
+        {
+            return Physics.ComputePenetration(itemCollider, transform.position, transform.rotation,
+                other, other.transform.position, other.transform.rotation, out Vector3 away, out _) &&
+                Vector3.Dot(away, direction) > 0.01f;
+        }
+
+        internal void ThrowFrom(NetworkObject player, Vector3 velocity)
+        {
+            if (!HasStateAuthority || itemSize != ItemSize.Small || !IsCarried || IsPickingUp || Carrier != player) return;
+            BeginDrop();
+            throwVelocity = velocity;
+        }
+
+        private void AdvanceThrow(float dt)
+        {
+            throwVelocity.y = Mathf.Max(-maxFallSpeed, throwVelocity.y - gravity * dt);
+            Vector3 delta = throwVelocity * dt;
+            if (delta.sqrMagnitude < 0.00000001f) return;
+            Physics.SyncTransforms();
+            Quaternion rotation = transform.rotation;
+            Vector3 center = GetCenter(transform.position, rotation);
+            if (FindObstacle(center, GetHalfSize(), delta.normalized, rotation, delta.magnitude + Skin, out var hit))
+            {
+                transform.position += delta.normalized * Mathf.Max(0f, hit.distance - Skin);
+                bool landed = hit.normal.y >= 0.6f && throwVelocity.y <= 0f;
+                if (landed) HandleImpact(throwVelocity.magnitude);
+                else ApplyDamage(wallDamage);
+                FallSpeed = landed ? 0f : Mathf.Max(0f, -throwVelocity.y);
+                IsFalling = !landed;
+                throwVelocity = Vector3.zero;
+            }
+            else transform.position += delta;
+            if (transform.position.y < -20f) ResetToOriginalPosition();
+        }
+
         // 소형 및 중형 이삿짐 이동
         public bool Follow(Transform holdPoint)
         {
@@ -1065,6 +1173,11 @@ namespace KTS
             UpdateLargeCarry();
 
             if (!IsFalling) return;
+            if (throwVelocity != Vector3.zero)
+            {
+                AdvanceThrow(Runner.DeltaTime);
+                return;
+            }
 
             float deltaTime = Runner.DeltaTime;
 
@@ -1190,6 +1303,9 @@ namespace KTS
             IsFalling = false;
             FallSpeed = 0f;
 
+            throwVelocity = Vector3.zero;
+            pushLock = TickTimer.None;
+            pusher = null;
             transform.SetPositionAndRotation(originalPosition, originalRotation);
 
             UpdateCollider();

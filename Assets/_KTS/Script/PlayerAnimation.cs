@@ -2,6 +2,9 @@
 using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Experimental.Animations;
+using UnityEngine.Playables;
 
 namespace KTS
 {
@@ -55,6 +58,61 @@ namespace KTS
         // ★ 점프 준비 파라미터
         private static readonly int JumpPreparingHash = Animator.StringToHash("IsJumpPreparing");
 
+        [SerializeField] private AnimationClip throwClip;
+        [SerializeField] private AnimationClip pushClip;
+        private PlayableGraph actionGraph;
+        private AnimationClipPlayable actionMotion;
+        private AnimationPlayableOutput actionOutput;
+        private Animator actionAnimator;
+        private AnimationClip playingAction;
+
+        // 기존 컨트롤러 위에서만 클립을 재생하고 Host의 시작 틱으로 재생 위치를 맞춘다.
+        private void RenderItemAction()
+        {
+            float t = interaction ? interaction.ActionSeconds : -1f;
+            AnimationClip clip = interaction && interaction.Throwing ? throwClip : pushClip;
+            if (!clip || t < 0f || (interaction.Pushing ? !interaction.PushReady : t >= PlayerInteraction.ThrowTime))
+            {
+                StopItemAction();
+                return;
+            }
+
+            if (!actionGraph.IsValid() || actionAnimator != animator || playingAction != clip)
+            {
+                StopItemAction();
+                actionAnimator = animator;
+                playingAction = clip;
+                actionGraph = PlayableGraph.Create("Carry Action");
+                actionMotion = AnimationClipPlayable.Create(actionGraph, clip);
+                actionMotion.SetSpeed(0);
+                actionOutput = AnimationPlayableOutput.Create(actionGraph, "Carry Action", animator);
+                actionOutput.SetAnimationStreamSource(AnimationStreamSource.PreviousInputs);
+                actionOutput.SetSortingOrder(500);
+                actionOutput.SetSourcePlayable(actionMotion);
+                actionGraph.Play();
+            }
+
+            if (interaction.Pushing)
+            {
+                // W를 놓거나 장애물을 만나면 현재 밀기 자세에서 정지한다.
+                actionMotion.SetTime(Mathf.Repeat(interaction.PushSeconds, clip.length));
+                actionOutput.SetWeight(Mathf.SmoothStep(0f, 1f, t / 0.14f));
+                return;
+            }
+            float duration = PlayerInteraction.ThrowTime;
+            actionMotion.SetTime(clip.length * Mathf.Clamp01(t / duration));
+            actionOutput.SetWeight(Mathf.SmoothStep(0f, 1f, Mathf.Min(t / 0.1f, (duration - t) / 0.16f)));
+        }
+
+        private void StopItemAction()
+        {
+            if (actionGraph.IsValid()) actionGraph.Destroy();
+            actionAnimator = null;
+            playingAction = null;
+        }
+
+        private void OnDisable() => StopItemAction();
+
         public override void Spawned()
         {
             // ★ 이동 스크립트 가져오기
@@ -104,7 +162,12 @@ namespace KTS
         // 각 플레이어 화면에서 애니메이션 재생
         public override void Render()
         {
-            if (animator == null || DeathView.Eliminated(this)) return;
+            if (animator == null || DeathView.Eliminated(this))
+            {
+                StopItemAction();
+                return;
+            }
+            RenderItemAction();
 
             // 운반 중 모델만 짐 쪽을 향하므로 하체 Blend Tree의 이동 방향도 모델 기준으로 변환한다.
             Vector2 direction = AnimDirection;
