@@ -21,7 +21,7 @@ namespace KTS
             }
         }
 
-        private readonly Queue<(int number, int money, int count, Score[] scores, int local)> pending = new();
+        private readonly Queue<(int number, int money, int count, int points, int percent, int bonus, Score[] scores, int local)> pending = new();
         private static DeliveryScoreboard active;
         internal static bool IsOpen => active != null;
         private int lastNumber;
@@ -38,14 +38,14 @@ namespace KTS
         private static readonly Color32 Line = new(66, 79, 73, 255);
         private static readonly Color32 Ink = new(27, 34, 32, 255);
 
-        internal void Enqueue(int number, int money, int count, int[] rows, int local)
+        internal void Enqueue(int number, int money, int count, int points, int percent, int bonus, int[] rows, int local)
         {
             if (number <= lastNumber || rows == null || rows.Length % 3 != 0) return;
             lastNumber = number;
             var scores = new List<Score>();
             for (int i = 0; i < rows.Length; i += 3)
                 scores.Add(new Score(rows[i], rows[i + 1], rows[i + 2]));
-            pending.Enqueue((number, money, count, scores.OrderByDescending(s => s.Total).ThenBy(s => s.id).ToArray(), local));
+            pending.Enqueue((number, money, count, points, percent, bonus, scores.OrderByDescending(s => s.Total).ThenBy(s => s.id).ToArray(), local));
         }
 
         internal void ShowNext(TMP_FontAsset source)
@@ -76,9 +76,12 @@ namespace KTS
             Label("배송 완료", 32, 24, 736, 44, 34, Gold, TextAlignmentOptions.Center);
             Label($"수상한 이삿짐 센터   /   제{report.number}차 배송 보고서", 32, 72, 736, 30, 19, Muted, TextAlignmentOptions.Center);
             Rule(122);
-            Label("팀 배송 수익", 32, 140, 350, 28, 18, Muted);
+            string revenueLabel = report.percent > 0
+                ? $"팀 배송 수익  (+{report.percent}%  {report.bonus:N0}원 포함)"
+                : "팀 배송 수익";
+            Label(revenueLabel, 32, 140, 350, 28, 18, Muted);
             Label($"{report.money:N0}원", 32, 171, 350, 42, 30, Mint);
-            Label("배송한 이삿짐", 420, 140, 348, 28, 18, Muted);
+            Label($"배송한 이삿짐  ({report.points}점)", 420, 140, 348, 28, 18, Muted);
             Label($"{report.count:N0}개", 420, 171, 348, 42, 30, White);
             Rule(230);
 

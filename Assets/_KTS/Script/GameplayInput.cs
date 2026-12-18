@@ -10,7 +10,9 @@ namespace KTS
         Interact,
         Crouch,
         DispatchTruck,
-        Rhythm
+        Rhythm,
+        ItemAction,
+        PushHeld
     }
 
     public struct GameplayInput : INetworkInput

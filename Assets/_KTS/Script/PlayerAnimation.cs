@@ -2,6 +2,10 @@
 using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
+using Unity.Collections;
+using UnityEngine.Animations;
+using UnityEngine.Experimental.Animations;
+using UnityEngine.Playables;
 
 namespace KTS
 {
@@ -14,6 +18,10 @@ namespace KTS
         [SerializeField] private float dampTime = 0.1f;
         [SerializeField] private float idleThreshold = 0.1f;
         [SerializeField] private PlayerMovement movement;
+
+        [Header("Locomotion Playback")]
+        [SerializeField, Min(0.01f)] private float walkAnimationMultiplier = 0.55f;
+        [SerializeField, Min(0.01f)] private float runAnimationMultiplier = 1f;
 
         [Header("Carry Lower Body")]
         [SerializeField] private float carryLowerBodyBlendSpeed = 12f;
@@ -31,6 +39,17 @@ namespace KTS
         private Animator checkedAnimator;
         private RuntimeAnimatorController checkedController;
         private bool hasCarryMode;
+        private bool hasCrouchPlayback;
+        private bool hasLocomotionPlayback;
+        private bool hasCarryPlayback;
+        private bool hasCarryLegPlayback;
+        private static readonly int CarryPlaybackHash = Animator.StringToHash("CarryPlayback");
+        private static readonly int CarryLegPlaybackHash = Animator.StringToHash("CarryLegPlayback");
+        [Networked] private float CarryHorizontalSpeed { get; set; }
+        private static readonly int LocomotionPlaybackHash = Animator.StringToHash("LocomotionPlayback");
+        [Networked] private float LocomotionPlayback { get; set; }
+        private static readonly int CrouchPlaybackHash = Animator.StringToHash("CrouchPlayback");
+        [Networked] private float CrouchPlayback { get; set; }
         private int pickupLayer = -1;
         private int carryJumpLayer = -1;
         private const float ArmReleaseTime = 0.1f;
@@ -55,6 +74,142 @@ namespace KTS
         // ★ 점프 준비 파라미터
         private static readonly int JumpPreparingHash = Animator.StringToHash("IsJumpPreparing");
 
+        [SerializeField] private AnimationClip throwClip;
+        [SerializeField] private AnimationClip pushClip;
+        [SerializeField] private AnimationClip slapClip;
+        [SerializeField] private AnimationClip headHitClip;
+        private PlayableGraph actionGraph;
+        private AnimationClipPlayable actionMotion;
+        private AnimationPlayableOutput actionOutput;
+        private Animator actionAnimator;
+        private AnimationClip playingAction;
+        private NativeArray<TransformStreamHandle> gestureBones;
+
+        // PreviousInputs supplies the controller pose. Sample the gesture separately
+        // so even a missing root curve cannot reset the pelvis or the planted feet.
+        private struct GestureJob : IAnimationJob
+        {
+            [Unity.Collections.ReadOnly] public NativeArray<TransformStreamHandle> bones;
+
+            public void ProcessRootMotion(AnimationStream stream) { }
+
+            public void ProcessAnimation(AnimationStream stream)
+            {
+                var gesture = stream.GetInputStream(0);
+                if (!gesture.isValid) return;
+                for (int i = 0; i < bones.Length; i++)
+                {
+                    var bone = bones[i];
+                    if (bone.IsValid(stream) && bone.IsValid(gesture))
+                        bone.SetLocalRotation(stream, bone.GetLocalRotation(gesture));
+                }
+            }
+        }
+
+        private void ConnectGesture(bool headOnly)
+        {
+            var handles = new System.Collections.Generic.List<TransformStreamHandle>();
+            void Bind(HumanBodyBones id)
+            {
+                var bone = animator.GetBoneTransform(id);
+                if (bone) handles.Add(animator.BindStreamTransform(bone));
+            }
+
+            if (!headOnly)
+            {
+                Bind(HumanBodyBones.Spine);
+                Bind(HumanBodyBones.Chest);
+                Bind(HumanBodyBones.UpperChest);
+                Bind(HumanBodyBones.LeftShoulder);
+                Bind(HumanBodyBones.LeftUpperArm);
+                Bind(HumanBodyBones.LeftLowerArm);
+                Bind(HumanBodyBones.LeftHand);
+                Bind(HumanBodyBones.RightShoulder);
+                Bind(HumanBodyBones.RightUpperArm);
+                Bind(HumanBodyBones.RightLowerArm);
+                Bind(HumanBodyBones.RightHand);
+                for (int i = (int)HumanBodyBones.LeftThumbProximal; i <= (int)HumanBodyBones.RightLittleDistal; i++)
+                    Bind((HumanBodyBones)i);
+            }
+            Bind(HumanBodyBones.Neck);
+            Bind(HumanBodyBones.Head);
+            gestureBones = new NativeArray<TransformStreamHandle>(handles.ToArray(), Unity.Collections.Allocator.Persistent);
+            var overlay = AnimationScriptPlayable.Create(actionGraph, new GestureJob { bones = gestureBones }, 1);
+            overlay.SetProcessInputs(false);
+            actionGraph.Connect(actionMotion, 0, overlay, 0);
+            overlay.SetInputWeight(0, 1f);
+            actionOutput.SetSourcePlayable(overlay);
+        }
+
+        // 기존 컨트롤러 위에서만 클립을 재생하고 Host의 시작 틱으로 재생 위치를 맞춘다.
+        private void RenderItemAction()
+        {
+            float t = interaction ? interaction.ActionSeconds : -1f;
+            AnimationClip clip = interaction && interaction.Throwing ? throwClip : pushClip;
+            float duration = PlayerInteraction.ThrowTime;
+            bool pushing = interaction && interaction.Pushing;
+            if (interaction && !pushing && !interaction.ActionActive && !interaction.Shelter)
+            {
+                float hit = interaction.HitAge;
+                float slap = interaction.SlapAge;
+                if (hit >= 0f && hit < PlayerInteraction.HitDuration)
+                {
+                    clip = headHitClip;
+                    t = hit;
+                    duration = PlayerInteraction.HitDuration;
+                }
+                else if (!interaction.IsCarrying && slap >= 0f && slap < PlayerInteraction.SlapDuration)
+                {
+                    clip = slapClip;
+                    t = slap;
+                    duration = PlayerInteraction.SlapDuration;
+                }
+            }
+            if (!clip || t < 0f || (pushing ? !interaction.PushReady : t >= duration))
+            {
+                StopItemAction();
+                return;
+            }
+
+            if (!actionGraph.IsValid() || actionAnimator != animator || playingAction != clip)
+            {
+                StopItemAction();
+                actionAnimator = animator;
+                playingAction = clip;
+                actionGraph = PlayableGraph.Create("Carry Action");
+                actionMotion = AnimationClipPlayable.Create(actionGraph, clip);
+                actionMotion.SetSpeed(0);
+                actionOutput = AnimationPlayableOutput.Create(actionGraph, "Carry Action", animator);
+                actionOutput.SetAnimationStreamSource(AnimationStreamSource.PreviousInputs);
+                actionOutput.SetSortingOrder(500);
+                if (clip == slapClip || clip == headHitClip)
+                    ConnectGesture(clip == headHitClip);
+                else
+                    actionOutput.SetSourcePlayable(actionMotion);
+                actionGraph.Play();
+            }
+
+            if (pushing)
+            {
+                // W를 놓거나 장애물을 만나면 현재 밀기 자세에서 정지한다.
+                actionMotion.SetTime(Mathf.Repeat(interaction.PushSeconds, clip.length));
+                actionOutput.SetWeight(Mathf.SmoothStep(0f, 1f, t / 0.14f));
+                return;
+            }
+            actionMotion.SetTime(clip.length * Mathf.Clamp01(t / duration));
+            actionOutput.SetWeight(Mathf.SmoothStep(0f, 1f, Mathf.Min(t / 0.1f, (duration - t) / 0.16f)));
+        }
+
+        private void StopItemAction()
+        {
+            if (actionGraph.IsValid()) actionGraph.Destroy();
+            if (gestureBones.IsCreated) gestureBones.Dispose();
+            actionAnimator = null;
+            playingAction = null;
+        }
+
+        private void OnDisable() => StopItemAction();
+
         public override void Spawned()
         {
             // ★ 이동 스크립트 가져오기
@@ -70,6 +225,17 @@ namespace KTS
             }
         }
 
+        // 접지 구간에서 측정한 전후좌우 클립 속도(m/s)에 기존 Blend Tree 배율을 반영한다.
+        private float GetLocomotionPlayback(Vector2 direction, float speed, float runWeight)
+        {
+            float lateral = direction.x * direction.x;
+            float walk = Mathf.Lerp((direction.y < 0f ? 1.02f : 0.84f) * 2f, 1.65f, lateral);
+            float run = Mathf.Lerp((direction.y < 0f ? 2.23f : 3.85f) * 1.4f, 3.62f, lateral);
+            float referenceSpeed = Mathf.Lerp(walk, run, runWeight);
+            float multiplier = Mathf.Lerp(walkAnimationMultiplier, runAnimationMultiplier, runWeight);
+            return Mathf.Clamp(speed / referenceSpeed, 0.05f, 3.5f) * multiplier;
+        }
+
         // 네트워크 애니메이션 상태 저장
         public void UpdateAnimationState(SimpleKCC kcc, bool isSprinting, float targetSpeed, bool isCarrying)
         {
@@ -81,6 +247,21 @@ namespace KTS
             Vector2 horizontalVelocity = new Vector2(localVelocity.x, localVelocity.z);
 
             float horizontalSpeed = horizontalVelocity.magnitude;
+            bool crouchMoving = playerMovement != null && playerMovement.IsCrouching &&
+                horizontalSpeed >= idleThreshold && horizontalSpeed > 0.001f;
+            CarryHorizontalSpeed = isCarrying && kcc.IsGrounded && horizontalSpeed >= idleThreshold
+                ? horizontalSpeed : 0f;
+            LocomotionPlayback = 1f;
+            CrouchPlayback = 1f;
+            if (crouchMoving)
+            {
+                // Player01 기준 각 클립의 접지 구간에서 측정한 발의 수평 속도(m/s).
+                // 전후진은 같은 클립을 쓰며, 대각선은 방향별 속도를 보간한다.
+                float sideways = horizontalVelocity.x / horizontalSpeed;
+                float lateralSpeed = sideways < 0f ? 0.95f : 1.05f;
+                float clipSpeed = Mathf.Lerp(1.31f, lateralSpeed, sideways * sideways);
+                CrouchPlayback = Mathf.Clamp(horizontalSpeed / clipSpeed, 0.05f, 3.5f);
+            }
 
             if (horizontalSpeed < idleThreshold)
             {
@@ -92,7 +273,15 @@ namespace KTS
                 float speedRatio = Mathf.Clamp01(horizontalSpeed / Mathf.Max(targetSpeed, 0.01f));
                 float blendSpeed = speedRatio * (isSprinting ? 2f : 1f);
 
-                AnimDirection = horizontalVelocity.normalized * blendSpeed;
+                Vector2 direction = horizontalVelocity.normalized;
+                float treeSpeed = crouchMoving ? 1f : blendSpeed;
+                if (!crouchMoving && !isCarrying && kcc.IsGrounded)
+                {
+                    // 이동 중에는 정지 모션을 섞어 보폭과 재생 속도가 동시에 줄어들지 않게 한다.
+                    treeSpeed = Mathf.Max(1f, blendSpeed);
+                    LocomotionPlayback = GetLocomotionPlayback(direction, horizontalSpeed, treeSpeed - 1f);
+                }
+                AnimDirection = direction * treeSpeed;
                 AnimSpeed = blendSpeed;
             }
 
@@ -104,7 +293,12 @@ namespace KTS
         // 각 플레이어 화면에서 애니메이션 재생
         public override void Render()
         {
-            if (animator == null || DeathView.Eliminated(this)) return;
+            if (animator == null || DeathView.Eliminated(this))
+            {
+                StopItemAction();
+                return;
+            }
+            RenderItemAction();
 
             // 운반 중 모델만 짐 쪽을 향하므로 하체 Blend Tree의 이동 방향도 모델 기준으로 변환한다.
             Vector2 direction = AnimDirection;
@@ -115,16 +309,46 @@ namespace KTS
                 direction = new Vector2(local.x, local.z);
             }
 
+            UpdateCarryMode();
+            UpdatePickup();
+            float moveSpeed = AnimSpeed;
+            if (hasCarryPlayback && hasCarryLegPlayback)
+            {
+                float bodyRate = 1f;
+                float legRate = 1f;
+                float speed = CarryHorizontalSpeed;
+                if (AnimCarrying && AnimGrounded && !playingPickup && speed > 0.001f)
+                {
+                    // 이동 중 Idle 혼합과 재생 배율로 보폭이 두 번 줄어들지 않게 한다.
+                    moveSpeed = Mathf.Max(1f, moveSpeed);
+                    Vector2 heading = direction.normalized;
+                    direction = heading * moveSpeed;
+
+                    // 원본 클립의 접지 구간 기준 속도(m/s). 협동 운반 트리에는 달리기가 없다.
+                    float run = hasCarryMode && animator.GetFloat(CarryModeHash) == 2f
+                        ? 0f : Mathf.Clamp01(moveSpeed - 1f);
+                    float forward = Mathf.Lerp(0.94f, 3.0f, run);
+                    float longitudinal = heading.y < 0f ? Mathf.Lerp(1.02f, 2.23f, run) : forward;
+                    float legSpeed = Mathf.Lerp(longitudinal, Mathf.Lerp(1.65f, 3.62f, run), heading.x * heading.x);
+                    bodyRate = Mathf.Clamp(speed / forward, 0.05f, 4f);
+                    legRate = Mathf.Clamp(speed / legSpeed, 0.05f, 4f);
+                }
+                animator.SetFloat(CarryPlaybackHash, bodyRate);
+                animator.SetFloat(CarryLegPlaybackHash, legRate);
+            }
+
             animator.SetFloat(MoveXHash, direction.x, dampTime, Time.deltaTime);
             animator.SetFloat(MoveYHash, direction.y, dampTime, Time.deltaTime);
-            animator.SetFloat(MoveSpeedHash, AnimSpeed, dampTime, Time.deltaTime);
+            animator.SetFloat(MoveSpeedHash, moveSpeed, dampTime, Time.deltaTime);
 
             animator.SetFloat(VerticalSpeedHash, AnimVerticalSpeed);
             animator.SetBool(GroundedHash, AnimGrounded);
             animator.SetBool(CarryingHash, AnimCarrying);
             animator.SetBool("IsCrouching", playerMovement != null && playerMovement.IsCrouching);
-            UpdateCarryMode();
-            UpdatePickup();
+            if (hasLocomotionPlayback)
+                animator.SetFloat(LocomotionPlaybackHash, LocomotionPlayback > 0f ? LocomotionPlayback : 1f);
+            if (hasCrouchPlayback)
+                animator.SetFloat(CrouchPlaybackHash, CrouchPlayback > 0f ? CrouchPlayback : 1f);
             // ★ 네트워크 점프 준비 상태 확인
             bool isJumpPreparing = playerMovement != null && playerMovement.IsJumpPreparing;
 
@@ -146,11 +370,18 @@ namespace KTS
                 playingPickup = false;
                 checkedController = animator.runtimeAnimatorController;
                 hasCarryMode = false;
+                hasCrouchPlayback = false;
+                hasLocomotionPlayback = false;
+                hasCarryPlayback = false;
+                hasCarryLegPlayback = false;
                 foreach (AnimatorControllerParameter parameter in animator.parameters)
                 {
-                    if (parameter.nameHash != CarryModeHash || parameter.type != AnimatorControllerParameterType.Float) continue;
-                    hasCarryMode = true;
-                    break;
+                    if (parameter.type != AnimatorControllerParameterType.Float) continue;
+                    if (parameter.nameHash == CarryModeHash) hasCarryMode = true;
+                    if (parameter.nameHash == CrouchPlaybackHash) hasCrouchPlayback = true;
+                    if (parameter.nameHash == LocomotionPlaybackHash) hasLocomotionPlayback = true;
+                    if (parameter.nameHash == CarryPlaybackHash) hasCarryPlayback = true;
+                    if (parameter.nameHash == CarryLegPlaybackHash) hasCarryLegPlayback = true;
                 }
             }
 

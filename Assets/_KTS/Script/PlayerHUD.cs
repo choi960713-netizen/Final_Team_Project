@@ -1,8 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using Fusion;
-using Photon.Voice.Fusion;
 
 namespace KTS
 {
@@ -24,15 +22,6 @@ namespace KTS
         [SerializeField] private Image durabilityFill;
         [SerializeField] private Image protectionFill;
         [SerializeField] private float durabilityDisplayTime = 2f;
-
-        [Header("VoicePanel")]
-        [SerializeField] private GameObject voicePanel;
-        [SerializeField] private GameObject[] playerRows = new GameObject[4];
-        [SerializeField] private TMP_Text[] playerNames = new TMP_Text[4];
-        [SerializeField] private Image[] voiceIcons = new Image[4];
-
-        [SerializeField] private Color speakingColor = new Color32(100, 255, 130, 255);
-        [SerializeField] private Color silentColor = new Color32(130, 130, 130, 255);
 
         private CarryableItem previousItem;
         private float previousDurability;
@@ -63,12 +52,10 @@ namespace KTS
 
             SetPanel(healthPanel, showHUD);
             SetPanel(flashPanel, showHUD && player.Flashlight != null);
-            SetPanel(voicePanel, showHUD);
 
             UpdateHealth(player);
             UpdateFlash(player);
             UpdateDurability(player);
-            UpdateVoice(player);
         }
 
         // 체력 UI 갱신
@@ -143,56 +130,12 @@ namespace KTS
             SetPanel(durabilityPanel, showUI);
         }
 
-        // 파티 플레이어 및 음성채팅 상태 갱신
-        private void UpdateVoice(PlayerStatus player)
-        {
-            int index = 0;
-
-            foreach (PlayerRef member in player.Runner.ActivePlayers)
-            {
-                if (index >= playerRows.Length) break;
-
-                SetPanel(playerRows[index], true);
-
-                bool isLocal = member == player.Runner.LocalPlayer;
-                bool isSpeaking = false;
-
-                // 플레이어 이름 표시
-                if (index < playerNames.Length && playerNames[index] != null)
-                {
-                    playerNames[index].text = isLocal
-                        ? $"Player {member.PlayerId} (나)"
-                        : $"Player {member.PlayerId}";
-                }
-
-                // 실제 음성채팅 상태 확인
-                if (player.Runner.TryGetPlayerObject(member, out NetworkObject playerObject))
-                {
-                    VoiceNetworkObject voice = playerObject.GetComponent<VoiceNetworkObject>();
-
-                    if (voice != null)
-                        isSpeaking = isLocal ? voice.IsRecording : voice.IsSpeaking;
-                }
-
-                // 발화 중이면 초록색 표시
-                if (index < voiceIcons.Length && voiceIcons[index] != null)
-                    voiceIcons[index].color = isSpeaking ? speakingColor : silentColor;
-
-                index++;
-            }
-
-            // 접속하지 않은 플레이어 슬롯 숨기기
-            for (int i = index; i < playerRows.Length; i++)
-                SetPanel(playerRows[i], false);
-        }
-
         // 모든 패널 숨기기
         private void HideAllPanels()
         {
             SetPanel(healthPanel, false);
             SetPanel(flashPanel, false);
             SetPanel(durabilityPanel, false);
-            SetPanel(voicePanel, false);
         }
 
         // UI 활성화 및 비활성화
