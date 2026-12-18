@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!43 &-5344151312531521604
+--- !u!43 &-7184353260798514895
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -682,7 +682,30 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
---- !u!43 &-2841351561300592351
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e22026306d234d94baa797e6ffe82ed9, type: 3}
+  m_Name: KTSFirstPersonHands
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.FirstPersonHands
+  sources:
+  - {fileID: 1435668345976130894, guid: e38d3a1dae4741f498f0ac4e21f9ebcd, type: 3}
+  - {fileID: -4501485136877227752, guid: 2f6f9120dd197bb459262accaa7033ef, type: 3}
+  - {fileID: 6022685892455179064, guid: d9db7ffcb1080c94699b1b46d9ab6dcd, type: 3}
+  - {fileID: -1985825366951612555, guid: d74d98d708c671d489393b92c525de73, type: 3}
+  hands:
+  - {fileID: 5462082673910335457}
+  - {fileID: 2739866759910523991}
+  - {fileID: 7083580832984987079}
+  - {fileID: -7184353260798514895}
+  version: 1-4ee0779049d96f62f8741184ba95d338
+--- !u!43 &2739866759910523991
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1364,30 +1387,7 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e22026306d234d94baa797e6ffe82ed9, type: 3}
-  m_Name: KTSFirstPersonHands
-  m_EditorClassIdentifier: Assembly-CSharp::KTS.FirstPersonHands
-  sources:
-  - {fileID: 1435668345976130894, guid: e38d3a1dae4741f498f0ac4e21f9ebcd, type: 3}
-  - {fileID: -4501485136877227752, guid: 2f6f9120dd197bb459262accaa7033ef, type: 3}
-  - {fileID: 6022685892455179064, guid: d9db7ffcb1080c94699b1b46d9ab6dcd, type: 3}
-  - {fileID: -1985825366951612555, guid: d74d98d708c671d489393b92c525de73, type: 3}
-  hands:
-  - {fileID: 557978330703366}
-  - {fileID: -2841351561300592351}
-  - {fileID: 2049266721166254657}
-  - {fileID: -5344151312531521604}
-  version: 1-d2d77a80173dabca0995c2918ff2fe60
---- !u!43 &557978330703366
+--- !u!43 &5462082673910335457
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2069,7 +2069,7 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
---- !u!43 &2049266721166254657
+--- !u!43 &7083580832984987079
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

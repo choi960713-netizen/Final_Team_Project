@@ -49,6 +49,10 @@ namespace KTS
                 return;
             }
 
+            gameplayInput.Buttons.Set(PlayerButton.PushHeld, mouse.leftButton.isPressed);
+            if (mouse.leftButton.wasPressedThisFrame)
+                gameplayInput.Buttons.Set(PlayerButton.ItemAction, true);
+
             // 트럭 출발 입력
             if (Keyboard.current.fKey.wasPressedThisFrame)
                 gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, true);
@@ -100,6 +104,7 @@ namespace KTS
             GameplayInput input = gameplayInput;
 
             // 버튼 입력 초기화
+            gameplayInput.Buttons.Set(PlayerButton.ItemAction, false);
             resetJump = true;
             resetInteract = true;
 

@@ -21,7 +21,9 @@ namespace KTS
         [SerializeField] private float gravity = -20f;
 
         [Header("Crouch Settings")]
-        [SerializeField] private float crouchSpeedMultiplier = 0.5f;
+        [SerializeField, Range(0f, 1f)]
+        [Tooltip("앉아서 이동할 때 걷기 속도에 곱하는 비율입니다. 0.5는 걷기의 절반, 1은 걷기와 같은 속도입니다.")]
+        private float crouchSpeedMultiplier = 0.5f;
         [SerializeField] private float standingHeight = 1.05f;
         [SerializeField] private float crouchingHeight = 0.65f;
         [SerializeField] private float crouchCameraOffset = 0.35f;
@@ -191,8 +193,25 @@ namespace KTS
                 // 2인 운반은 Host가 결정한 공통 이동/회전 속도 사용
                 CarryableItem cooperativeItem = interaction != null ? interaction.HeldCarryable : null;
                 bool carryLocked = cooperativeItem != null && (cooperativeItem.IsRhythmActive || cooperativeItem.IsPickingUp);
-                if (carryLocked)
+                Vector3 pushVelocity = interaction
+                    ? interaction.ProcessPush(input, PreviousButtons, kcc.IsGrounded) : Vector3.zero;
+                if (interaction && interaction.Pushing)
+                {
+                    carryLocked = true;
+                    velocity = pushVelocity;
+                    isSprinting = false;
+                }
+                else if (carryLocked)
                     velocity = Vector3.zero;
+                else if (cooperativeItem != null && cooperativeItem.IsSoloDragging)
+                {
+                    // 후진 입력만 허용한다. 방향 전환은 기존 트레일러 계산에 맡긴다.
+                    float back = Mathf.Clamp01(-input.MoveDirection.y);
+                    Vector3 reverse = Quaternion.Euler(0f, input.LookRotation.y, 0f) * Vector3.back;
+                    Transform grip = cooperativeItem.GetCarrierGripPoint(Object);
+                    velocity = grip && Vector3.Dot(reverse, grip.forward) > 0f
+                        ? reverse * (back * speed) : Vector3.zero;
+                }
                 else if (cooperativeItem != null && cooperativeItem.IsCooperativeCarrying)
                     velocity = cooperativeItem.GetCooperativeVelocity(Object, moveIntent);
 

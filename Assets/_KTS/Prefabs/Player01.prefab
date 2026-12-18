@@ -1907,7 +1907,7 @@ MonoBehaviour:
   sprintSpeed: 6
   jumpHeight: 1.5
   gravity: -20
-  crouchSpeedMultiplier: 1.5
+  crouchSpeedMultiplier: 0.4
   standingHeight: 1.05
   crouchingHeight: 0.65
   crouchCameraOffset: 0.35
@@ -1954,6 +1954,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac5dc6f9e33b8dd44a59e7298ba26e0d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.PlayerAnimation
+  throwClip: {fileID: -203655887218126122, guid: 2839f59a8bbc59e48b64125d0dfa1e96, type: 3}
+  pushClip: {fileID: -203655887218126122, guid: 12f88595950d1d942a5d342e40c2fbed, type: 3}
   animator: {fileID: 8773715337442641646}
   dampTime: 0.01
   idleThreshold: 0.1
