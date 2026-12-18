@@ -179,7 +179,6 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
 
         teleportTimer = teleportInterval;
 
-        FindPlayer();
         MoveToWaypoint();
     }
 
@@ -190,6 +189,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
     private Quaternion beforePeek, afterPeek;
     private bool posed;
     private bool trackWhileStopped;
+    private float nextScan;
 
     private bool WatchCloset()
     {
@@ -269,8 +269,17 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
         if (isTeleporting || isTeleportChaseRunning)
             return;
 
-        if (player == null)
-            FindPlayer();
+        // Keep the current target through a chase, a hiding sequence or a swing.
+        // Acquire again when patrolling or investigating, independent of tag order.
+        if (!isAttacking && !isRecovering && !watched && !isChasing)
+        {
+            player = null;
+            if (Time.time >= nextScan)
+            {
+                nextScan = Time.time + 0.1f;
+                player = FindVisiblePlayer();
+            }
+        }
 
         if (agent.isOnNavMesh && WatchCloset()) return;
         if (player != null &&
@@ -295,32 +304,10 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
             return;
         }
 
-        // 플레이어 시야 확인
-        if (player != null)
+        if (!isChasing && player)
         {
-            float distance = Vector3.Distance(
-                transform.position,
-                player.position
-            );
-
-            float verticalDifference = Mathf.Abs(
-                transform.position.y - player.position.y
-            );
-
-            bool canSee =
-                IsPlayerOnBoyFloor() &&
-                verticalDifference <= maxVerticalDifference &&
-                distance <= detectionRange &&
-                CanSeePlayer(detectionRange);
-
-            // 일반 플레이어 감지
-            if (!isChasing &&
-                !isInvestigating &&
-                canSee)
-            {
-                StartNormalChase();
-                return;
-            }
+            StartNormalChase();
+            return;
         }
 
         // 추격
@@ -393,71 +380,9 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
     // 귀신 콜라이더가 레이캐스트에 반드시 맞아야 하는 방식은 사용하지 않는다.
     private bool CanPlayerSeeGhost()
     {
-        if (player == null)
-            return false;
-
-        KTS.PlayerMovement playerMovement =
-            player.GetComponentInParent<KTS.PlayerMovement>();
-
-        if (playerMovement == null)
-            return false;
-
-        // Player 태그가 붙은 오브젝트가 자식일 수 있으므로
-        // 실제 PlayerMovement가 붙은 루트를 기준으로 플레이어 콜라이더를 제외한다.
-        Transform playerRoot = playerMovement.transform;
-
-        Vector3 origin =
-            player.position + Vector3.up * playerHeight;
-
-        Vector3 target =
-            transform.position + Vector3.up * eyeHeight;
-
-        Vector3 direction = target - origin;
-        float distance = direction.magnitude;
-
-        if (distance <= 0.01f)
-            return true;
-
-        RaycastHit[] hits = Physics.RaycastAll(
-            origin,
-            direction.normalized,
-            distance,
-            ~0,
-            QueryTriggerInteraction.Ignore
-        );
-
-        // 가까운 장애물부터 검사한다.
-        System.Array.Sort(
-            hits,
-            (a, b) => a.distance.CompareTo(b.distance)
-        );
-
-        foreach (RaycastHit hit in hits)
-        {
-            Transform hitTransform = hit.collider.transform;
-
-            // 플레이어 자신의 콜라이더는 무시한다.
-            if (hitTransform == playerRoot ||
-                hitTransform.IsChildOf(playerRoot) ||
-                hitTransform == player ||
-                hitTransform.IsChildOf(player))
-            {
-                continue;
-            }
-
-            // 소년귀신 본체 또는 자식 콜라이더는 장애물로 취급하지 않는다.
-            if (hitTransform == transform ||
-                hitTransform.IsChildOf(transform))
-            {
-                continue;
-            }
-
-            // 플레이어와 귀신 사이에 다른 콜라이더가 있으면 시야가 차단된 상태다.
-            return false;
-        }
-
-        // 귀신 콜라이더가 없어도 중간에 장애물이 없다면 보이는 것으로 판정한다.
-        return true;
+        return player && GhostSight.Clear(transform, player,
+            player.position + Vector3.up * playerHeight,
+            transform.position + Vector3.up * eyeHeight);
     }
 
     // 플레이어가 귀신을 바라보면 이동을 멈추고 플레이어 쪽으로 몸을 돌린다.
@@ -642,7 +567,7 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
 
     private void UpdateChase()
     {
-        if (player != null && !IsPlayerOnBoyFloor())
+        if (player != null && (!IsPlayerOnBoyFloor() || !GhostSight.Available(player)))
         {
             ReturnToPatrolBecausePlayerLeftFloor();
             return;
@@ -963,6 +888,8 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
 
     private Transform GetTeleportWaypoint()
     {
+        taggedPlayers.Clear();
+        GameObject.FindGameObjectsWithTag("Player", taggedPlayers);
         for (int i = 0; i < 50; i++)
         {
             int index = Random.Range(0, waypoints.Length);
@@ -972,10 +899,17 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
                 continue;
 
             // 플레이어와 너무 가까운 위치 제외
-            if (player != null &&
-                Vector3.Distance(candidate.position, player.position)
-                < teleportMinPlayerDistance)
-                continue;
+            bool tooClose = false;
+            foreach (var obj in taggedPlayers)
+            {
+                if (obj && (candidate.position - obj.transform.position).sqrMagnitude <
+                    teleportMinPlayerDistance * teleportMinPlayerDistance)
+                {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) continue;
 
             // 실제 NavMesh 위에 있는지 확인
             if (!NavMesh.SamplePosition(
@@ -1092,28 +1026,6 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
     {
         investigationTimer -= Time.deltaTime;
 
-        if (player != null)
-        {
-            float distance = Vector3.Distance(
-                transform.position,
-                player.position
-            );
-
-            float verticalDifference = Mathf.Abs(
-                transform.position.y - player.position.y
-            );
-
-            if (IsPlayerOnBoyFloor() &&
-                verticalDifference <= maxVerticalDifference &&
-                distance <= detectionRange &&
-                CanSeePlayer(detectionRange))
-            {
-                isInvestigating = false;
-                StartNormalChase();
-                return;
-            }
-        }
-
         if (!agent.pathPending &&
             agent.remainingDistance <= agent.stoppingDistance + 0.2f)
         {
@@ -1136,53 +1048,15 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
     // PLAYER DETECTION
     // =================================
 
-    private bool CanSeePlayer(float maxDistance)
+    private bool CanSeePlayer(float maxDistance) => CanSeePlayer(player, maxDistance);
+
+    private bool CanSeePlayer(Transform targetPlayer, float maxDistance)
     {
-        if (KTS.HidingWardrobe.Hidden(player)) return false;
-        if (player == null)
-            return false;
-
-        Vector3 origin =
-            transform.position + Vector3.up * eyeHeight;
-
-        Vector3 target =
-            player.position + Vector3.up * playerHeight;
-
-        Vector3 direction = target - origin;
-        float distance = direction.magnitude;
-
-        if (distance > maxDistance)
-            return false;
-
-        RaycastHit[] hits = Physics.RaycastAll(
-            origin,
-            direction.normalized,
-            distance,
-            ~0,
-            QueryTriggerInteraction.Ignore
-        );
-
-        System.Array.Sort(
-            hits,
-            (a, b) => a.distance.CompareTo(b.distance)
-        );
-
-        foreach (RaycastHit hit in hits)
-        {
-            Transform hitTransform = hit.transform;
-
-            if (hitTransform == transform ||
-                hitTransform.IsChildOf(transform))
-                continue;
-
-            if (hitTransform == player ||
-                hitTransform.IsChildOf(player))
-                return true;
-
-            return false;
-        }
-
-        return true;
+        if (!GhostSight.Available(targetPlayer)) return false;
+        Vector3 origin = transform.position + Vector3.up * eyeHeight;
+        Vector3 target = targetPlayer.position + Vector3.up * playerHeight;
+        return (target - origin).sqrMagnitude <= maxDistance * maxDistance &&
+               GhostSight.Clear(transform, targetPlayer, origin, target);
     }
 
     // =================================
@@ -1292,21 +1166,24 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
     // PLAYER SEARCH
     // =================================
 
-    private void FindPlayer()
+    private Transform FindVisiblePlayer()
     {
         taggedPlayers.Clear();
         GameObject.FindGameObjectsWithTag("Player", taggedPlayers);
-
+        Transform closest = null;
+        float best = detectionRange * detectionRange;
         foreach (GameObject obj in taggedPlayers)
         {
-            if (!obj.activeInHierarchy)
+            if (!obj || !obj.activeInHierarchy) continue;
+            Transform candidate = obj.transform;
+            Vector3 delta = candidate.position - transform.position;
+            if (delta.sqrMagnitude > best || Mathf.Abs(delta.y) > maxVerticalDifference ||
+                !IsPositionOnBoyFloor(candidate.position) || !CanSeePlayer(candidate, detectionRange))
                 continue;
-
-            player = obj.transform;
-            return;
+            closest = candidate;
+            best = delta.sqrMagnitude;
         }
-
-        player = null;
+        return closest;
     }
 
     public void SetPlayer(Transform newPlayer)
@@ -1320,47 +1197,19 @@ public class JMG_GhostBoyPatrol : MonoBehaviour
         waypoints = newWaypoints;
     }
 
-    public void OnAttackAnimationHit()
-    {
-        if (!isAttacking || hasAppliedAttackDamage)
-            return;
-
-        if (player == null)
-            return;
-
-        KTS.PlayerStatus playerStatus =
-            player.GetComponentInParent<KTS.PlayerStatus>();
-
-        if (playerStatus == null)
-        {
-            Debug.LogWarning("플레이어 PlayerStatus를 찾지 못했습니다.");
-            return;
-        }
-
-        hasAppliedAttackDamage = true;
-
-        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(1);
-
-        Debug.Log("귀신 공격 적중 ! 플레이어 체력 1 감소");
-    }
+    public void OnAttackAnimationHit() => ApplyAttackDamage();
 
     private void ApplyAttackDamage()
     {
-        if (player == null)
-            return;
-
-        KTS.PlayerStatus playerStatus =
-            player.GetComponent<KTS.PlayerStatus>();
-
-        if (playerStatus == null)
-        {
-            Debug.LogWarning("PlayerStatus를 찾을 수 없습니다.");
-            return;
-        }
-
+        if (!isAttacking || hasAppliedAttackDamage) return;
+        // A missed swing is consumed too, even if the target comes back later.
         hasAppliedAttackDamage = true;
-        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(attackDamage);
+        if (!player || !IsPlayerOnBoyFloor() || !GhostSight.Available(player)) return;
+        Vector3 delta = player.position - transform.position;
+        if (delta.sqrMagnitude > attackRange * attackRange || Mathf.Abs(delta.y) > maxVerticalDifference ||
+            !CanSeePlayer(float.PositiveInfinity)) return;
 
-        Debug.Log("귀신 공격 적중 ! 데미지 : " + attackDamage);
+        var status = player.GetComponentInParent<KTS.PlayerStatus>();
+        if (status) status.TakeDamage(attackDamage);
     }
 }

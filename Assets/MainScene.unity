@@ -5,11 +5,11 @@ OcclusionCullingSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_OcclusionBakeSettings:
-    smallestOccluder: 5
-    smallestHole: 0.25
+    smallestOccluder: 2
+    smallestHole: 0.2
     backfaceThreshold: 100
-  m_SceneGUID: 00000000000000000000000000000000
-  m_OcclusionCullingData: {fileID: 0}
+  m_SceneGUID: f12ec84c0b9cd314392846b476502c58
+  m_OcclusionCullingData: {fileID: 36300000, guid: 242723fbe4ad56e449d798e6280bd989, type: 2}
 --- !u!104 &2
 RenderSettings:
   m_ObjectHideFlags: 0
@@ -121349,7 +121349,6 @@ MonoBehaviour:
   playerHeight: 1
   maxVerticalDifference: 3
   chaseSpeed: 6.2
-  loseRange: 14
   loseWaitTime: 2
   attackRange: 2
   attackAnimationDuration: 1
@@ -360520,6 +360519,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: -9069535259781616478, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
+      objectReference: {fileID: 0}
     - target: {fileID: -8831601060272791479, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
       value: 0
@@ -360724,6 +360727,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: -6042804544786958132, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
+      objectReference: {fileID: 0}
     - target: {fileID: -5839558774677214712, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_LocalScale.x
       value: 3.3000002
@@ -360863,6 +360870,10 @@ PrefabInstance:
     - target: {fileID: -3450654545978789113, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3442668969293666458, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
       objectReference: {fileID: 0}
     - target: {fileID: -3440372619188170750, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
@@ -361056,6 +361067,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: -33695276051679363, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
+      objectReference: {fileID: 0}
     - target: {fileID: 62203194734392234, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
       value: 0
@@ -361087,6 +361102,10 @@ PrefabInstance:
     - target: {fileID: 586179570764203634, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_Layer
       value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 586179570764203634, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
       objectReference: {fileID: 0}
     - target: {fileID: 608464807016202815, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
@@ -361188,6 +361207,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 2291749442612496249, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
+      objectReference: {fileID: 0}
     - target: {fileID: 2433896826290311438, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
       value: 0
@@ -361220,9 +361243,17 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 3422176820033710854, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
+      objectReference: {fileID: 0}
     - target: {fileID: 3586304943958271091, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_Layer
       value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3586304943958271091, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
       objectReference: {fileID: 0}
     - target: {fileID: 3764081756420440760, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
@@ -361268,6 +361299,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 4860331873917769432, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
+      objectReference: {fileID: 0}
     - target: {fileID: 4871568821757482043, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
       value: 0
@@ -361287,6 +361322,10 @@ PrefabInstance:
     - target: {fileID: 5207293402077065764, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5210249529951860604, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 18
       objectReference: {fileID: 0}
     - target: {fileID: 5286375922398395520, guid: 57d30e3b09bbecc4f80da411719fc9e6, type: 3}
       propertyPath: m_CastShadows
@@ -395331,7 +395370,6 @@ MonoBehaviour:
   maxVerticalDifference: 4
   chaseSpeed: 5.9
   loseRange: 14
-  loseWaitTime: 1.5
   attackRange: 2.5
   attackAnimationDuration: 1
   attackRecoveryDuration: 1.5

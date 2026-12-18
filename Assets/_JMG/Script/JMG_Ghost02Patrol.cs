@@ -155,7 +155,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
         }
 
         // 메인홀 안에 남아 있는 플레이어 중 귀신과 가장 가까운 플레이어를 추격한다.
-        targetPlayer = GetClosestPlayer(playersInMainHall);
+        if (!isAttacking) targetPlayer = GetClosestPlayer(playersInMainHall);
 
         if (isReturningHome)
             hasRequestedDestination = false;
@@ -213,7 +213,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
         foreach (GameObject playerObject in taggedPlayers)
         {
-            if (playerObject == null || !playerObject.activeInHierarchy || KTS.HidingWardrobe.Hidden(playerObject.transform))
+            if (playerObject == null || !playerObject.activeInHierarchy || !GhostSight.Available(playerObject.transform))
                 continue;
 
             // 플레이어의 모든 활성 Collider를 메인홀 로컬 좌표로 투영한다.
@@ -419,7 +419,9 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
     private void ApplyAttackDamage()
     {
-        if (targetPlayer == null)
+        if (!isAttacking || hasAppliedAttackDamage) return;
+        hasAppliedAttackDamage = true;
+        if (!GhostSight.Available(targetPlayer))
             return;
 
         float distance = Vector3.Distance(transform.position, targetPlayer.position);
@@ -427,7 +429,9 @@ public class JMG_Ghost02Patrol : MonoBehaviour
 
         // 공격 판정 시점에도 대상이 메인홀 안에 있고 공격 범위 안에 있어야 한다.
         if (!mainHallArea.bounds.Contains(targetPlayer.position + Vector3.up * playerPositionHeightOffset) ||
-            distance > attackRange || verticalDifference > maxVerticalDifference)
+            distance > attackRange || verticalDifference > maxVerticalDifference ||
+            !GhostSight.Clear(transform, targetPlayer, transform.position + Vector3.up,
+                targetPlayer.position + Vector3.up))
             return;
 
         KTS.PlayerStatus playerStatus = targetPlayer.GetComponentInParent<KTS.PlayerStatus>();
@@ -437,7 +441,7 @@ public class JMG_Ghost02Patrol : MonoBehaviour
             return;
         }
 
-        hasAppliedAttackDamage = true;
+
         if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(attackDamage);
         Debug.Log("메인 귀신 공격 적중! 데미지: " + attackDamage);
     }

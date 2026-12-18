@@ -128,3 +128,41 @@ public sealed class GhostNetworkSync : NetworkBehaviour
             if (visual) visual.enabled = true;
     }
 }
+
+// Main-thread, synchronous queries. RaycastNonAlloc returns unordered hits;
+// retry a full buffer so a nearby wall cannot be lost to truncation.
+internal static class GhostSight
+{
+    private static RaycastHit[] hits = new RaycastHit[16];
+
+    internal static bool Available(Transform target)
+    {
+        if (!target || !target.gameObject.activeInHierarchy) return false;
+        var status = target.GetComponentInParent<KTS.PlayerStatus>();
+        return (!status || !status.IsEliminated) && !KTS.HidingWardrobe.Hidden(target);
+    }
+
+    internal static bool Clear(Transform ghost, Transform player, Vector3 from, Vector3 to)
+    {
+        Vector3 delta = to - from;
+        float distance = delta.magnitude;
+        if (distance < 0.001f) return true;
+        var scene = ghost.gameObject.scene.GetPhysicsScene();
+        int count;
+        while (true)
+        {
+            count = scene.Raycast(from, delta / distance, hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            if (count < hits.Length) break;
+            System.Array.Resize(ref hits, hits.Length * 2);
+        }
+
+        var movement = player.GetComponentInParent<KTS.PlayerMovement>();
+        Transform root = movement ? movement.transform : player;
+        for (int i = 0; i < count; i++)
+        {
+            Transform obstacle = hits[i].collider.transform;
+            if (!obstacle.IsChildOf(ghost) && !obstacle.IsChildOf(root)) return false;
+        }
+        return true;
+    }
+}

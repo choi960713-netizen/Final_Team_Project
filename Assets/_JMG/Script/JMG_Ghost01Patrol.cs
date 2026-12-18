@@ -178,7 +178,7 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         if (isTeleporting)
             return;
 
-        if (player == null)
+        if (!player && !isAttacking && !isRecovering && !isChasing)
             FindPlayer();
 
         // 공격 애니메이션 재생
@@ -394,7 +394,7 @@ public class JMG_Ghost01Patrol : MonoBehaviour
 
     private void UpdateChase()
     {
-        if (player == null)
+        if (!GhostSight.Available(player))
         {
             LosePlayer();
             return;
@@ -583,6 +583,8 @@ public class JMG_Ghost01Patrol : MonoBehaviour
 
     private Transform GetTeleportWaypoint()
     {
+        taggedPlayers.Clear();
+        GameObject.FindGameObjectsWithTag("Player", taggedPlayers);
         for (int i = 0; i < 50; i++)
         {
             int index = Random.Range(0, waypoints.Length);
@@ -592,10 +594,17 @@ public class JMG_Ghost01Patrol : MonoBehaviour
                 continue;
 
             // 플레이어와 너무 가까운 위치 제외
-            if (player != null &&
-                Vector3.Distance(candidate.position, player.position)
-                < teleportMinPlayerDistance)
-                continue;
+            bool tooClose = false;
+            foreach (var obj in taggedPlayers)
+            {
+                if (obj && (candidate.position - obj.transform.position).sqrMagnitude <
+                    teleportMinPlayerDistance * teleportMinPlayerDistance)
+                {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) continue;
 
             // 실제 NavMesh 위에 있는지 확인
             if (!NavMesh.SamplePosition(
@@ -725,51 +734,11 @@ public class JMG_Ghost01Patrol : MonoBehaviour
 
     private bool CanSeePlayer(Transform targetPlayer, float maxDistance)
     {
-        if (KTS.HidingWardrobe.Hidden(targetPlayer)) return false;
-        if (targetPlayer == null)
-            return false;
-
-        Vector3 origin =
-            transform.position + Vector3.up * eyeHeight;
-
-        Vector3 target =
-            targetPlayer.position + Vector3.up * playerHeight;
-
-        Vector3 direction = target - origin;
-        float distance = direction.magnitude;
-
-        if (distance > maxDistance)
-            return false;
-
-        RaycastHit[] hits = Physics.RaycastAll(
-            origin,
-            direction.normalized,
-            distance,
-            ~0,
-            QueryTriggerInteraction.Ignore
-        );
-
-        System.Array.Sort(
-            hits,
-            (a, b) => a.distance.CompareTo(b.distance)
-        );
-
-        foreach (RaycastHit hit in hits)
-        {
-            Transform hitTransform = hit.transform;
-
-            if (hitTransform == transform ||
-                hitTransform.IsChildOf(transform))
-                continue;
-
-            if (hitTransform == targetPlayer ||
-                hitTransform.IsChildOf(targetPlayer))
-                return true;
-
-            return false;
-        }
-
-        return true;
+        if (!GhostSight.Available(targetPlayer)) return false;
+        Vector3 origin = transform.position + Vector3.up * eyeHeight;
+        Vector3 target = targetPlayer.position + Vector3.up * playerHeight;
+        return (target - origin).sqrMagnitude <= maxDistance * maxDistance &&
+               GhostSight.Clear(transform, targetPlayer, origin, target);
     }
 
     // 멀티플레이용: 활성화된 모든 Player 태그 오브젝트를 검사하고,
@@ -1127,47 +1096,19 @@ public class JMG_Ghost01Patrol : MonoBehaviour
         waypoints = newWaypoints;
     }
 
-    public void OnAttackAnimationHit()
-    {
-        if (!isAttacking || hasAppliedAttackDamage)
-            return;
-
-        if (player == null)
-            return;
-
-        KTS.PlayerStatus playerStatus =
-            player.GetComponentInParent<KTS.PlayerStatus>();
-
-        if (playerStatus == null)
-        {
-            Debug.LogWarning("플레이어 PlayerStatus를 찾지 못했습니다.");
-            return;
-        }
-
-        hasAppliedAttackDamage = true;
-
-        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(1);
-
-        Debug.Log("귀신 공격 적중 ! 플레이어 체력 1 감소");
-    }
+    public void OnAttackAnimationHit() => ApplyAttackDamage();
 
     private void ApplyAttackDamage()
     {
-        if (player == null)
-            return;
-
-        KTS.PlayerStatus playerStatus =
-            player.GetComponent<KTS.PlayerStatus>();
-
-        if (playerStatus == null)
-        {
-            Debug.LogWarning("PlayerStatus를 찾을 수 없습니다.");
-            return;
-        }
-
+        if (!isAttacking || hasAppliedAttackDamage) return;
+        // A missed swing is consumed too, even if the target comes back later.
         hasAppliedAttackDamage = true;
-        if (!KTS.HidingWardrobe.Hidden(playerStatus.transform)) playerStatus.TakeDamage(attackDamage);
+        if (!player || !GhostSight.Available(player)) return;
+        Vector3 delta = player.position - transform.position;
+        if (delta.sqrMagnitude > attackRange * attackRange || Mathf.Abs(delta.y) > maxVerticalDifference ||
+            !CanSeePlayer(float.PositiveInfinity)) return;
 
-        Debug.Log("귀신 공격 적중 ! 데미지 : " + attackDamage);
+        var status = player.GetComponentInParent<KTS.PlayerStatus>();
+        if (status) status.TakeDamage(attackDamage);
     }
 }
