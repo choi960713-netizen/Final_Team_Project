@@ -27,6 +27,12 @@ namespace MJS
         [Header("Shop Items")]
         [SerializeField] private ShopItem[] items;
 
+        [Header("Finish Stage")]
+        [SerializeField] private StageProgress stageProgress;
+        [SerializeField] private Collider finishButtonCollider;
+        [SerializeField] private Image finishButtonImage;
+        private const int FinishButtonIndex = -2;
+
         [Header("Aim")]
         [SerializeField] private float aimDistance = 3f;     // 조준해서 버튼을 인식하는 최대 거리
         [SerializeField] private LayerMask shopMask;         // 버튼 콜라이더 전용 레이어
@@ -64,11 +70,19 @@ namespace MJS
             // 2) 조준 대상이 바뀌었으면 하이라이트를 갱신한다.
             SetHovered(aimedIndex);
 
-            // 3) 아무것도 안 보고 있으면 끝.
-            if (aimedIndex < 0) return;
+            // 3) 아무것도 안 보고 있으면 끝. -2는 퇴근 버튼.
+            if (aimedIndex == -1) return;
 
             // 4) 왼쪽 클릭이 "이번 프레임에 눌렸는지" 확인한다. (누르고 있는 것이 아니라 누른 순간)
             if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
+
+            // 퇴근 버튼은 구매가 아닌 스테이지 종료 요청
+            if (aimedIndex == FinishButtonIndex)
+            {
+                if (stageProgress != null)
+                    stageProgress.RequestStageClear();
+                return;
+            }
 
             ShopItem item = items[aimedIndex];
 
@@ -94,7 +108,7 @@ namespace MJS
             if (EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen) return -1;
 
             Camera cam = Camera.main;
-            if (cam == null || items == null) return -1;
+            if (cam == null) return -1;
 
             // 카메라 위치에서 정면(화면 정중앙)으로 가는 레이
             Vector3 origin = cam.transform.position;
@@ -105,6 +119,14 @@ namespace MJS
             if (!gameObject.scene.GetPhysicsScene().Raycast(
                     origin, direction, out RaycastHit hit, aimDistance, shopMask, QueryTriggerInteraction.Collide))
                 return -1;
+
+            // 퇴근 버튼도 구매 버튼과 동일한 레이 및 거리 제한을 사용한다.
+            if (finishButtonCollider != null && hit.collider == finishButtonCollider
+                && stageProgress != null && stageProgress.Object != null
+                && stageProgress.Object.IsValid && !stageProgress.StageCleared)
+                return FinishButtonIndex;
+
+            if (items == null) return -1;
 
             // 맞은 콜라이더가 items 중 어느 버튼의 것인지 찾는다.
             for (int i = 0; i < items.Length; i++)
@@ -122,13 +144,25 @@ namespace MJS
             if (hoveredIndex == newIndex) return;
 
             // 이전에 조준하던 버튼은 원래 색으로
-            if (hoveredIndex >= 0 && hoveredIndex < items.Length && items[hoveredIndex].buttonImage != null)
+            if (hoveredIndex == FinishButtonIndex)
+            {
+                if (finishButtonImage != null)
+                    finishButtonImage.color = normalColor;
+            }
+            else if (items != null && hoveredIndex >= 0 && hoveredIndex < items.Length
+                && items[hoveredIndex] != null && items[hoveredIndex].buttonImage != null)
                 items[hoveredIndex].buttonImage.color = normalColor;
 
             hoveredIndex = newIndex;
 
             // 새로 조준한 버튼은 하이라이트 색으로
-            if (hoveredIndex >= 0 && items[hoveredIndex].buttonImage != null)
+            if (hoveredIndex == FinishButtonIndex)
+            {
+                if (finishButtonImage != null)
+                    finishButtonImage.color = hoverColor;
+            }
+            else if (items != null && hoveredIndex >= 0 && hoveredIndex < items.Length
+                && items[hoveredIndex] != null && items[hoveredIndex].buttonImage != null)
                 items[hoveredIndex].buttonImage.color = hoverColor;
         }
 
