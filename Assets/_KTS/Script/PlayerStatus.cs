@@ -57,8 +57,31 @@ namespace KTS
             ExperienceChanged?.Invoke(this);
         }
 
+        [Networked] internal NetworkBool RestartReady { get; private set; }
+
+        internal static bool AllDead(NetworkRunner runner, out int votes, out int total)
+        {
+            votes = total = 0;
+            foreach (var id in runner.ActivePlayers)
+            {
+                if (!runner.TryGetPlayerObject(id, out var obj) || !obj || !obj.IsValid ||
+                    !obj.TryGetComponent(out PlayerStatus player) || !player.IsEliminated)
+                    return false;
+                total++;
+                if (player.RestartReady) votes++;
+            }
+            return total > 0;
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        internal void RPC_RequestRestart()
+        {
+            if (!RestartReady && IsEliminated && AllDead(Runner, out _, out _))
+                RestartReady = true;
+        }
+
         public bool IsDead => Health <= 0;
-        public bool IsEliminated => DeathView.Enabled && Object != null && Object.IsValid && MaxHealth > 0 && IsDead;
+        public bool IsEliminated => Object != null && Object.IsValid && MaxHealth > 0 && IsDead;
         [Networked] private int DeathTick { get; set; }
         internal float DeathTime => Mathf.Max(0, (int)Runner.Tick - DeathTick) * Runner.DeltaTime;
         private DeathPose pose;
@@ -77,7 +100,7 @@ namespace KTS
         [ContextMenu("KTS/Test Death (Host)")]
         private void RequestTestDeath()
         {
-            if (Application.isPlaying && DeathView.Enabled && Object != null && Object.IsValid && HasStateAuthority)
+            if (Application.isPlaying && Object != null && Object.IsValid && HasStateAuthority)
                 testDeath = true;
         }
 #endif
@@ -88,10 +111,12 @@ namespace KTS
             if (testDeath)
             {
                 testDeath = false;
-                if (DeathView.Enabled && HasStateAuthority) TakeDamage(Health);
+                if (HasStateAuthority) TakeDamage(Health);
             }
 #endif
             if (IsEliminated) Eliminate();
+            if (HasStateAuthority && RestartReady && !AllDead(Runner, out _, out _))
+                RestartReady = false;
         }
 
         // 플레이어 초기화
@@ -107,6 +132,7 @@ namespace KTS
                 MaxHealth = Mathf.Clamp(startingMaxHealth, 1, healthLimit);
                 Health = MaxHealth;
                 DeathTick = 0;
+                RestartReady = false;
             }
 
             if (HasInputAuthority)

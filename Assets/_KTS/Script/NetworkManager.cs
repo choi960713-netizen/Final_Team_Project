@@ -95,8 +95,24 @@ namespace KTS
 #endif
         }
 
+        private void Awake()
+        {
+            // A Single scene reload creates a fresh scene bootstrap. Keep the connected runner.
+            foreach (var active in NetworkRunner.Instances)
+            {
+                if (!active || !active.IsRunning || active.gameObject == gameObject ||
+                    !active.TryGetComponent(out NetworkPlayerSpawner current)) continue;
+                current.UseSpawnPoint(GetComponent<NetworkPlayerSpawner>());
+                gameObject.SetActive(false);
+                Destroy(gameObject);
+                return;
+            }
+        }
+
         private void Update()
         {
+            if (!IsQuitting && runner && runner.IsRunning && runner.IsServer)
+                GetComponent<NetworkPlayerSpawner>().CheckRestart(runner);
             if (IsQuitting || GameOptionManager.IsOpen || Keyboard.current == null || isStarting || runner != null) return;
 
             if (Keyboard.current.f1Key.wasPressedThisFrame) StartGame(GameMode.Host);
@@ -117,6 +133,7 @@ namespace KTS
                 return;
             }
 
+            DontDestroyOnLoad(gameObject);
             runner = gameObject.AddComponent<NetworkRunner>();
 
             // Photon Voice 클라이언트 생성

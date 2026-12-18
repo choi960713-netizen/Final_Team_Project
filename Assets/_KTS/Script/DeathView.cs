@@ -1,35 +1,40 @@
 using Fusion;
-using TMPro;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Animations.Rigging;
 using UnityEngine.Playables;
-using UnityEngine.UI;
 
 namespace KTS
 {
-    // 테스트 씬의 카메라에만 연결한다. 생존자의 화면은 기존 PlayerMovement가 담당한다.
+    // The camera presents death and spectating. PlayerStatus owns elimination.
     [DefaultExecutionOrder(1000), RequireComponent(typeof(Camera))]
     public sealed class DeathView : MonoBehaviour
     {
         [SerializeField] private AnimationClip deathClip;
-        [SerializeField] private TMP_FontAsset font;
+        [SerializeField] private GameOverCanvas gameOverCanvasPrefab;
         [SerializeField, Min(1f)] private float distance = 3.2f;
         [SerializeField, Min(0.5f)] private float height = 1.2f;
         private static DeathView instance;
-        internal static bool Enabled => instance != null;
-        internal static AnimationClip Clip => instance.deathClip;
+        internal static AnimationClip Clip => instance ? instance.deathClip : null;
         internal static bool LocalDead => PlayerStatus.Local != null && PlayerStatus.Local.IsEliminated;
         internal static bool Eliminated(Component player) =>
-            Enabled && player.TryGetComponent(out PlayerStatus status) && status.IsEliminated;
+            player.TryGetComponent(out PlayerStatus status) && status.IsEliminated;
 
         private Camera view;
         private int savedMask;
         private bool watching;
         private PlayerStatus target;
-        private Canvas overlay;
-        private Image shade;
-        private TextMeshProUGUI label;
+        private GameOverCanvas overlay;
+        private bool showingRestart;
+
+        private void ShowRestart(bool show)
+        {
+            if (!show && !showingRestart) return;
+            showingRestart = show;
+            if (GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen) return;
+            Cursor.lockState = show ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = show;
+        }
         private readonly RaycastHit[] hits = new RaycastHit[32];
 
         private void OnEnable()
@@ -49,6 +54,7 @@ namespace KTS
         private void ResetView()
         {
             if (!watching) return;
+            ShowRestart(false);
             if (view) view.cullingMask = savedMask;
             if (overlay) overlay.gameObject.SetActive(false);
             target = null;
@@ -70,11 +76,13 @@ namespace KTS
                 int layer = LayerMask.NameToLayer("LocalPlayerBody");
                 if (layer >= 0) view.cullingMask |= 1 << layer;
                 watching = true;
-                if (!overlay) BuildOverlay();
+                if (!overlay && gameOverCanvasPrefab) overlay = Instantiate(gameOverCanvasPrefab);
+                if (!overlay) Debug.LogError("GameOverCanvas 프리팹을 연결하세요.", this);
             }
 
             // 접속 중인 플레이어의 상태가 도착하기 전에는 전멸로 판정하지 않는다.
             PlayerStatus survivor = null;
+            int votes = 0, total = 0;
             bool pending = false;
             float duration = deathClip ? deathClip.length : 0f;
             float youngest = local.DeathTime;
@@ -86,6 +94,8 @@ namespace KTS
                     pending = true;
                     continue;
                 }
+                total++;
+                if (player.RestartReady) votes++;
                 if (player.IsEliminated) youngest = Mathf.Min(youngest, player.DeathTime);
                 else if (survivor == null || player == target) survivor = player;
             }
@@ -95,14 +105,11 @@ namespace KTS
             if (!dying && survivor) target = survivor;
             else if (dying || !target || !target.Object || !target.Object.IsValid) target = local;
             Follow(target, target.IsEliminated);
-            overlay.gameObject.SetActive(!dying && !GameOptionManager.IsOpen && !DeliveryScoreboard.IsOpen);
-            shade.color = new Color(0, 0, 0, gameOver ? .76f : .66f);
-            var rect = shade.rectTransform;
-            rect.anchorMin = gameOver ? Vector2.zero : new Vector2(.27f, .84f);
-            rect.anchorMax = gameOver ? Vector2.one : new Vector2(.73f, .925f);
-            label.fontSizeMax = gameOver ? 56 : 30;
-            label.text = gameOver ? "게임 오버\n<size=46%>모든 플레이어가 사망했습니다.</size>\n<size=34%>ESC   옵션</size>"
-                : survivor ? $"관전 중   ·   Player {survivor.Object.InputAuthority.PlayerId}" : "관전 중";
+            if (!overlay) return;
+            bool visible = !dying && !GameOptionManager.IsOpen && !DeliveryScoreboard.IsOpen;
+            ShowRestart(gameOver);
+            if (visible) overlay.Display(gameOver, survivor, votes, total, local.RestartReady);
+            overlay.gameObject.SetActive(visible);
         }
 
         private void Follow(PlayerStatus player, bool dead)
@@ -121,33 +128,6 @@ namespace KTS
                 length = Mathf.Min(length, Mathf.Max(.1f, hits[i].distance - .08f));
             }
             transform.SetPositionAndRotation(pivot + direction * length, Quaternion.LookRotation(-direction));
-        }
-
-        private void BuildOverlay()
-        {
-            var root = new GameObject("Death UI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-            overlay = root.GetComponent<Canvas>();
-            overlay.renderMode = RenderMode.ScreenSpaceOverlay;
-            overlay.sortingOrder = 190;
-            var scaler = root.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = .5f;
-            shade = new GameObject("Panel", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            shade.rectTransform.SetParent(root.transform, false);
-            shade.rectTransform.sizeDelta = Vector2.zero;
-            shade.raycastTarget = false;
-            label = new GameObject("Status", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-            label.rectTransform.SetParent(shade.transform, false);
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.sizeDelta = Vector2.zero;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = new Color32(239, 217, 171, 255);
-            if (font) label.font = font;
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 14;
-            label.raycastTarget = false;
         }
     }
 
