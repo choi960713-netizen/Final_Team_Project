@@ -1010,6 +1010,26 @@ namespace KTS
                 Vector3.Dot(away, direction) > 0.01f;
         }
 
+        // 손을 들어 올리는 동안만 HoldPoint 대신 어깨 위를 지나는 경로를 쓴다.
+        // 렌더 본을 물리 입력으로 사용하지 않고 Host가 동일한 충돌 검사를 수행한다.
+        internal bool FollowThrow(Transform hold, float phase)
+        {
+            if (!HasStateAuthority || !IsCarried || itemSize != ItemSize.Small || !hold) return false;
+            float windup = Mathf.SmoothStep(0f, 1f, phase * 11f / 8f);
+            float swing = Mathf.Clamp01((phase * 11f - 8f) / 3f);
+            Vector3 half = GetHalfSize() + Vector3.one * Skin;
+            float gripX = CarryContacts.TryGet(itemName, out _, out var right)
+                ? Mathf.Abs(right.point.x * transform.lossyScale.x) : half.x;
+            // 폭이 넓은 짐은 손목이 지나치게 멀어지지 않도록 몸 앞쪽으로 들어 올린다.
+            float wide = Mathf.InverseLerp(0.1f, 0.3f, half.x);
+            float forward = Mathf.Lerp(0.12f + wide * (half.z + 0.12f),
+                Mathf.Max(0.51f, half.z + 0.39f), swing * swing);
+            float side = Mathf.Lerp(0.48f, 0.36f, swing) - Mathf.Min(gripX, 0.28f);
+            float rise = 0.78f - 0.12f * swing * swing;
+            Vector3 offset = new Vector3(side, rise, forward - hold.localPosition.z);
+            return TryMoveTo(hold.position + hold.rotation * (offset * windup), hold.rotation);
+        }
+
         internal void ThrowFrom(NetworkObject player, Vector3 velocity)
         {
             if (!HasStateAuthority || itemSize != ItemSize.Small || !IsCarried || IsPickingUp || Carrier != player) return;

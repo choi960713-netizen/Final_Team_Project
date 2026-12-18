@@ -21,7 +21,9 @@ namespace KTS
         [SerializeField] private float gravity = -20f;
 
         [Header("Crouch Settings")]
-        [SerializeField] private float crouchSpeedMultiplier = 0.5f;
+        [SerializeField, Range(0f, 1f)]
+        [Tooltip("앉아서 이동할 때 걷기 속도에 곱하는 비율입니다. 0.5는 걷기의 절반, 1은 걷기와 같은 속도입니다.")]
+        private float crouchSpeedMultiplier = 0.5f;
         [SerializeField] private float standingHeight = 1.05f;
         [SerializeField] private float crouchingHeight = 0.65f;
         [SerializeField] private float crouchCameraOffset = 0.35f;

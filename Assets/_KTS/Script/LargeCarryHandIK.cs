@@ -251,6 +251,21 @@ namespace KTS
             SetCarryWrist(leftIKTarget, l, ln, basis.up, -1f, leftRotationOffset);
             SetCarryWrist(rightIKTarget, r, rn, basis.up, 1f, rightRotationOffset);
 
+            if (item.Size == ItemSize.Small && interaction.Throwing && interaction.ActionActive)
+            {
+                // 양손 운반에서 왼손을 먼저 풀고 오른손은 물건이 떠나는 순간까지 따라간다.
+                float frame = Mathf.Max(0f, interaction.ActionSeconds) * 30f;
+                float support = 1f - Mathf.SmoothStep(0f, 1f, frame / 3f);
+                if (support > 0f)
+                {
+                    CarryArm(leftArm, -1f, support);
+                    CurlFingers(leftIndex, leftArm.data.tip, l, ln, float.PositiveInfinity, support);
+                }
+                CarryArm(rightArm, 1f, 1f);
+                CurlFingers(rightIndex, rightArm.data.tip, r, rn, float.PositiveInfinity, 1f);
+                return;
+            }
+
             // 소형·중형은 Snatch와 보행의 골반·다리 자세를 그대로 둔다.
             // 어깨에서 손목까지 부족한 거리만큼 상체를 제한적으로 기울인다.
             float shortage = Mathf.Max(MissingReach(leftArm), MissingReach(rightArm));

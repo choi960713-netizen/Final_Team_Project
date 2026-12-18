@@ -47,8 +47,9 @@ namespace KTS
         }
 
         // 동작 시간은 Host 틱을 기준으로 전파한다. 실제 대상과 힘은 Host만 결정한다.
-        internal const float ThrowTime = 0.95f;
-        internal const float ReleaseTime = 0.43f;
+        // Overhand Throw 원본 0~49 프레임. 오른손이 전방으로 넘어가는 11프레임에 발사한다.
+        internal const float ThrowTime = 49f / 30f;
+        internal const float ReleaseTime = 11f / 30f;
         private const float PushStart = 0.14f;
         [SerializeField, Min(0f)] private float throwSpeed = 8f;
         [SerializeField, Min(0f)] private float throwLift = 2.6f;
@@ -291,9 +292,24 @@ namespace KTS
                 actionItem = null;
                 return;
             }
-            if (((int)Runner.Tick - ActionTick) * Runner.DeltaTime < ReleaseTime) return;
-            if (HeldItem == actionItem.Object)
-                actionItem.ThrowFrom(Object, actionDirection * throwSpeed + Vector3.up * throwLift);
+            if (HeldItem != actionItem.Object)
+            {
+                actionItem = null;
+                ActionKind = 0;
+                return;
+            }
+
+            float elapsed = ((int)Runner.Tick - ActionTick) * Runner.DeltaTime;
+            if (!actionItem.FollowThrow(holdPoint, Mathf.Clamp01(elapsed / ReleaseTime)))
+            {
+                // 천장이나 벽에 걸리면 현재 안전한 위치에 내려놓는다.
+                actionItem.BeginDrop();
+                actionItem = null;
+                ActionKind = 0;
+                return;
+            }
+            if (elapsed < ReleaseTime) return;
+            actionItem.ThrowFrom(Object, actionDirection * throwSpeed + Vector3.up * throwLift);
             actionItem = null;
         }
 
@@ -314,7 +330,7 @@ namespace KTS
                 }
 
                 // 대형은 CarryableItem에서 별도로 이동 처리
-                if (item.IsPickingUp) return;
+                if (item.IsPickingUp || (Throwing && actionItem == item)) return;
                 if (item.Size != ItemSize.Large)
                 {
                     if (!item.Follow(holdPoint))

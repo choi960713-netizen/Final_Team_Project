@@ -32,6 +32,14 @@ namespace KTS
         private float returnDistance;
         [SerializeField, Min(0.01f)] private float wheelRadius = 0.4f;
 
+        [Header("Cargo Bonus")]
+        [SerializeField, Min(1)] private int firstBonusPoints = 10;
+        [SerializeField, Range(3, 5)] private int firstBonusPercent = 3;
+        [SerializeField, Min(1)] private int secondBonusPoints = 15;
+        [SerializeField, Range(3, 5)] private int secondBonusPercent = 4;
+        [SerializeField, Min(1)] private int thirdBonusPoints = 20;
+        [SerializeField, Range(3, 5)] private int thirdBonusPercent = 5;
+
         [Header("Delivery Settings")]
         [SerializeField] private float dispatchDistance = 3f;
         [SerializeField, Tooltip("트럭이 화면 밖에 머무르는 배송 대기 시간")] private float returnSeconds = 5f;
@@ -86,7 +94,7 @@ namespace KTS
         private readonly DeliveryScoreboard scoreboard = new();
 
         // 저장용 식별자는 Host에 남기고 이번 배송의 지급액만 전송한다.
-        private void SendReport(DeliveryExperience.Shipment shipment, int money, int count)
+        private void SendReport(DeliveryExperience.Shipment shipment, int money, int count, int points, int percent, int bonus)
         {
             var rows = new List<int>();
             foreach (var player in Runner.ActivePlayers)
@@ -98,13 +106,13 @@ namespace KTS
                 rows.Add(award.team);
                 rows.Add(award.personal);
             }
-            RPC_DeliveryReport(DeliveryCount, money, count, rows.ToArray());
+            RPC_DeliveryReport(DeliveryCount, money, count, points, percent, bonus, rows.ToArray());
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All, Channel = RpcChannel.Reliable)]
-        private void RPC_DeliveryReport(int number, int money, int count, int[] rows)
+        private void RPC_DeliveryReport(int number, int money, int count, int points, int percent, int bonus, int[] rows)
         {
-            scoreboard.Enqueue(number, money, count, rows, Runner.LocalPlayer.PlayerId);
+            scoreboard.Enqueue(number, money, count, points, percent, bonus, rows, Runner.LocalPlayer.PlayerId);
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState) => scoreboard.Clear();
@@ -253,7 +261,23 @@ namespace KTS
 
             // 배송 정보 저장
             int deliveredCount = CargoCount;
-            int earnedMoney = CargoValue;
+            // 출발 직전 중복 제거된 적재 목록에만 최고 보너스 한 번 적용.
+            int points = 0;
+            foreach (var cargo in loadedItems)
+            {
+                points += cargo.Size switch
+                {
+                    ItemSize.Small => 1,
+                    ItemSize.Medium => 2,
+                    ItemSize.Large => 3,
+                    _ => 0
+                };
+            }
+            int percent = points >= firstBonusPoints ? firstBonusPercent : 0;
+            if (points >= secondBonusPoints) percent = Mathf.Max(percent, secondBonusPercent);
+            if (points >= thirdBonusPoints) percent = Mathf.Max(percent, thirdBonusPercent);
+            int bonus = (int)((long)CargoValue * percent / 100);
+            int earnedMoney = CargoValue + bonus;
             int previousMoney = TeamMoney;
 
             // 중복 배송 방지
@@ -291,7 +315,7 @@ namespace KTS
             print($"배송 성공 : {deliveredCount}개 / 수익 : {earnedMoney:N0}원");
             print($"현재 팀 수익 : {TeamMoney:N0}원");
 
-            SendReport(shipment, earnedMoney, deliveredCount);
+            SendReport(shipment, earnedMoney, deliveredCount, points, percent, bonus);
             return true;
         }
 
