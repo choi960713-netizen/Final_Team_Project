@@ -9,6 +9,7 @@ namespace MJS
     {
         [Header("Clips")]
         [SerializeField] private AudioClip[] clips;                      // footstep_a, footstep_b ...
+        [SerializeField] private AudioClip[] mansionClips;
         [SerializeField, Range(0f, 0.2f)] private float pitchRange = 0.07f;
 
         [Header("Speed (PlayerMovement 값과 맞출 것)")]
@@ -70,6 +71,7 @@ namespace MJS
             if (!initialized)
             {
                 lastPos = pos;
+                timer = maxInterval;
                 initialized = true;
                 return;
             }
@@ -90,19 +92,14 @@ namespace MJS
             // 보간 때문에 프레임마다 속도가 들쭉날쭉한 것을 부드럽게 보정
             smoothSpeed = Mathf.Lerp(smoothSpeed, rawSpeed, 1f - Mathf.Exp(-smoothing * dt));
 
-            // 멈춰 있거나 공중이면 걸음 소리 없음
-            if (smoothSpeed < minSpeed || !IsGrounded())
-            {
-                timer = maxInterval;                   // 다시 움직이면 첫 걸음이 바로 나게
-                return;
-            }
+            // 계단 모서리에서 접지가 잠깐 끊겨도 마지막 발걸음부터의 경과 시간을 유지한다.
+            timer = Mathf.Min(timer + dt, maxInterval);
+            if (smoothSpeed < minSpeed) return;
 
-            timer += dt;
-
-            if (timer >= GetStepInterval(smoothSpeed))
+            if (timer >= GetStepInterval(smoothSpeed) && TryGetGround(out var ground))
             {
                 timer = 0f;
-                PlayStep(smoothSpeed);
+                PlayStep(smoothSpeed, ground.collider);
             }
         }
 
@@ -126,28 +123,40 @@ namespace MJS
             return Mathf.Clamp(interval, minInterval, maxInterval);
         }
 
-        private bool IsGrounded()
+        private bool TryGetGround(out RaycastHit ground)
         {
             Vector3 origin = transform.position + Vector3.up * 0.1f;
 
             // 이 프로젝트의 다른 코드처럼 오브젝트가 속한 씬의 물리 씬을 쓴다.
             return gameObject.scene.GetPhysicsScene().Raycast(
-                origin, Vector3.down, groundCheckDistance + 0.1f, groundMask, QueryTriggerInteraction.Ignore);
+                origin, Vector3.down, out ground, groundCheckDistance + 0.1f, groundMask, QueryTriggerInteraction.Ignore);
         }
 
-        private void PlayStep(float speed)
+        private AudioClip[] GetStepClips(Collider ground)
         {
-            if (clips == null || clips.Length == 0) return;
+            // 발을 디딘 플레이어의 바닥을 기준으로 실내와 실외를 구분한다.
+            if (mansionClips != null && mansionClips.Length > 0 &&
+                ground.GetComponentInParent<MansionDoorInteract>())
+                return mansionClips;
+
+            return clips;
+        }
+
+        private void PlayStep(float speed, Collider ground)
+        {
+            var sounds = GetStepClips(ground);
+            if (sounds == null || sounds.Length == 0) return;
 
             int index;
-            do { index = Random.Range(0, clips.Length); }
-            while (clips.Length > 1 && index == lastIndex);   // 같은 소리 연속 방지
+            do { index = Random.Range(0, sounds.Length); }
+            while (sounds.Length > 1 && index == lastIndex);   // 같은 소리 연속 방지
             lastIndex = index;
 
-            float volume = Mathf.Lerp(minVolume, 1f, Mathf.Clamp01(speed / fullVolumeSpeed));
+            float speedRatio = Mathf.Clamp01(speed / Mathf.Max(fullVolumeSpeed, 0.01f));
+            float volume = Mathf.Lerp(minVolume, 1f, speedRatio * speedRatio);
 
             source.pitch = 1f + Random.Range(-pitchRange, pitchRange);
-            source.PlayOneShot(clips[index], volume);
+            source.PlayOneShot(sounds[index], volume);
         }
     }
 }

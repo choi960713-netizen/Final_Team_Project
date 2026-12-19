@@ -6,9 +6,6 @@ namespace KTS
 {
     public class PlayerInputHandler : MonoBehaviour
     {
-        [Header("Mouse Settings")]
-        [SerializeField] private float mouseSensitivity = 0.15f;
-
         private GameplayInput gameplayInput;
         private bool resetJump;
         private bool resetInteract;
