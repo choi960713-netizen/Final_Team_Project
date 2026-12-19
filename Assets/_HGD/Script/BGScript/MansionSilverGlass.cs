@@ -8,7 +8,10 @@ public sealed class MansionSilverGlass : MonoBehaviour
 {
     public Vector3 point, normal;
     public int slot;
-    Camera reflection;
+    // Captures run serially. Only the rendered images need to be unique per mirror.
+    static Camera reflection;
+    static RenderTexture spareNear, spareFar;
+    static int warmupStep;
     RenderTexture target;
     Renderer surface;
     MaterialPropertyBlock props;
@@ -18,7 +21,7 @@ public sealed class MansionSilverGlass : MonoBehaviour
     static readonly System.Collections.Generic.List<MansionSilverGlass> mirrors = new();
     static int frame=-1, cursor;
     static readonly Unity.Profiling.ProfilerMarker capture = new("Mansion.MirrorCapture");
-    UniversalRenderPipeline.SingleCameraRequest request = new();
+    static readonly UniversalRenderPipeline.SingleCameraRequest request = new();
     float next, lastSeen;
     void OnEnable()
     {
@@ -39,15 +42,108 @@ public sealed class MansionSilverGlass : MonoBehaviour
             if (cursor>=mirrors.Count) cursor=0;
             var mirror=mirrors[cursor++];
             if (!mirror || Time.unscaledTime<mirror.next) continue;
-            if (mirror.TryCapture(source)) break;
+            if (mirror.TryCapture(source)) return;
+        }
+        // Use idle capture slots during scene startup, one resolution per frame.
+        if (warmupStep < 2 && Application.isPlaying)
+        {
+            bool low = warmupStep++ == 0;
+            var buffer = Acquire(low);
+            try
+            {
+                PrepareCamera(source, buffer);
+                reflection.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
+                reflection.ResetWorldToCameraMatrix();
+                reflection.ResetCullingMatrix();
+                reflection.ResetProjectionMatrix();
+                Submit(buffer);
+            }
+            finally { Recycle(buffer); }
         }
     }
+
+    static RenderTexture Acquire(bool low)
+    {
+        ref RenderTexture spare = ref (low ? ref spareFar : ref spareNear);
+        var buffer = spare;
+        spare = null;
+        if (!buffer)
+        {
+            buffer = new RenderTexture(low ? 320 : 640, low ? 192 : 384, 24, RenderTextureFormat.DefaultHDR)
+            {
+                hideFlags = HideFlags.HideAndDontSave,
+                wrapMode = TextureWrapMode.Clamp
+            };
+        }
+        if (!buffer.IsCreated()) buffer.Create();
+        return buffer;
+    }
+
+    static void DisposeBuffer(RenderTexture buffer)
+    {
+        if (!buffer) return;
+        buffer.Release();
+        if (Application.isPlaying) Destroy(buffer);
+        else DestroyImmediate(buffer);
+    }
+
+    static void Recycle(RenderTexture buffer)
+    {
+        if (!buffer) return;
+        ref RenderTexture spare = ref (buffer.width == 320 ? ref spareFar : ref spareNear);
+        if (spare || mirrors.Count == 0) DisposeBuffer(buffer);
+        else spare = buffer;
+    }
+
+    static void Submit(RenderTexture buffer)
+    {
+        busy = true;
+        try
+        {
+            request.destination = buffer;
+            using (capture.Auto()) RenderPipeline.SubmitRenderRequest(reflection, request);
+        }
+        finally
+        {
+            request.destination = null;
+            reflection.targetTexture = null;
+            busy = false;
+        }
+    }
+
     public void RenderFor(Camera source)
     {
         if (busy || !source || source == reflection) return;
         GeometryUtility.CalculateFrustumPlanes(source, planes);
         TryCapture(source);
     }
+    static void PrepareCamera(Camera source, RenderTexture buffer)
+    {
+        if(!reflection)
+        {
+            var go=new GameObject("Silvered glass capture",typeof(Camera));
+            go.hideFlags=HideFlags.HideAndDontSave;
+            reflection=go.GetComponent<Camera>();
+            reflection.enabled=false;
+            var data=reflection.GetUniversalAdditionalCameraData();
+            // URP 카메라의 XR 렌더링과 부가 패스를 끈다.
+            data.allowXRRendering=false;
+            data.requiresDepthTexture=false;
+            data.requiresColorTexture=false;
+            data.renderShadows=false;
+            data.renderPostProcessing=false;
+        }
+        // 반사 시 좌우를 한 번 더 뒤집어 일반 카메라와 같은 면 방향을 유지한다.
+        reflection.CopyFrom(source);
+        // 자기 몸을 숨기는 1인칭 설정은 거울에 적용하지 않는다.
+        int bodyLayer=LayerMask.NameToLayer("LocalPlayerBody");
+        if(bodyLayer>=0) reflection.cullingMask |= 1 << bodyLayer;
+        reflection.enabled=false;
+        reflection.allowMSAA=false;
+        reflection.useOcclusionCulling=false;
+        reflection.targetTexture=buffer;
+    }
+
     bool TryCapture(Camera source)
     {
         if (!surface) surface=GetComponentInChildren<MeshRenderer>();
@@ -63,40 +159,12 @@ public sealed class MansionSilverGlass : MonoBehaviour
         }
         lastSeen=Time.unscaledTime;
         next=lastSeen+(distance<4?.041f:distance<7?.10f:.2f);
-        if(!reflection)
-        {
-            var go=new GameObject("Silvered glass capture",typeof(Camera));
-            go.hideFlags=HideFlags.HideAndDontSave;
-            reflection=go.GetComponent<Camera>();
-            reflection.enabled=false;
-            var data=reflection.GetUniversalAdditionalCameraData();
-            // URP 카메라의 XR 렌더링과 부가 패스를 끈다.
-            data.allowXRRendering=false;
-            data.requiresDepthTexture=false;
-            data.requiresColorTexture=false;
-            data.renderShadows=false;
-            data.renderPostProcessing=false;
-            props=new MaterialPropertyBlock();
-        }
         // 가까이에서만 고해상도 반사를 사용하고 거리 경계에서는 버퍼를 유지한다.
         bool low=distance>(target && target.width==320 ? 5.6f : 6.6f);
         if(target && target.width!=(low?320:640)) Release();
-        if(!target)
-        {
-            target=new RenderTexture(low?320:640,low?192:384,24,RenderTextureFormat.DefaultHDR);
-            target.hideFlags=HideFlags.HideAndDontSave;
-            target.wrapMode=TextureWrapMode.Clamp;
-            target.Create();
-        }
-        // 반사 시 좌우를 한 번 더 뒤집어 일반 카메라와 같은 면 방향을 유지한다.
-        reflection.CopyFrom(source);
-        // 자기 몸을 숨기는 1인칭 설정은 거울에 적용하지 않는다.
-        int bodyLayer=LayerMask.NameToLayer("LocalPlayerBody");
-        if(bodyLayer>=0) reflection.cullingMask |= 1 << bodyLayer;
-        reflection.enabled=false;
-        reflection.allowMSAA=false;
-        reflection.useOcclusionCulling=false;
-        reflection.targetTexture=target;
+        if (!target) target = Acquire(low);
+        if (props == null) props = new MaterialPropertyBlock();
+        PrepareCamera(source, target);
         reflection.transform.SetPositionAndRotation(p+Vector3.Reflect(view,n),
             Quaternion.LookRotation(Vector3.Reflect(source.transform.forward,n),Vector3.Reflect(source.transform.up,n)));
         reflection.ResetWorldToCameraMatrix();
@@ -109,15 +177,13 @@ public sealed class MansionSilverGlass : MonoBehaviour
         var q=v.MultiplyPoint(p+n*.018f);
         var a=v.MultiplyVector(n);
         reflection.projectionMatrix=reflection.CalculateObliqueMatrix(new Vector4(a.x,a.y,a.z,-Vector3.Dot(a,q)));
-        busy=true;
         bool old=surface.forceRenderingOff;
         try
         {
             surface.forceRenderingOff=true;
-            request.destination=target;
-            using(capture.Auto()) RenderPipeline.SubmitRenderRequest(reflection,request);
+            Submit(target);
         }
-        finally {surface.forceRenderingOff=old; busy=false;}
+        finally {surface.forceRenderingOff=old;}
         surface.GetPropertyBlock(props,slot);
         props.SetTexture("_SilverView",target);
         props.SetMatrix("_SilverVP",reflection.projectionMatrix*v);
@@ -130,17 +196,26 @@ public sealed class MansionSilverGlass : MonoBehaviour
     {
         if(surface && activeMap) surface.SetPropertyBlock(null,slot);
         activeMap=false;
-        request.destination=null;
-        if(reflection) reflection.targetTexture=null;
-        if(target){target.Release();if(Application.isPlaying) Destroy(target);else DestroyImmediate(target);target=null;}
+        Recycle(target);
+        target = null;
     }
+
     void OnDisable()
     {
         mirrors.Remove(this);
         Release();
-        if(reflection){if(Application.isPlaying) Destroy(reflection.gameObject);else DestroyImmediate(reflection.gameObject);}
+        if (mirrors.Count != 0) return;
+
+        DisposeBuffer(spareNear);
+        DisposeBuffer(spareFar);
+        spareNear = spareFar = null;
+        warmupStep = cursor = 0;
+        frame = -1;
+        if (reflection)
+        {
+            if (Application.isPlaying) Destroy(reflection.gameObject);
+            else DestroyImmediate(reflection.gameObject);
+            reflection = null;
+        }
     }
 }
-
-
-
