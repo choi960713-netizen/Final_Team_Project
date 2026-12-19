@@ -421,7 +421,10 @@ namespace KTS
 
             // E키 상호작용
             if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
-            bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit);
+            bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit, 4.5f);
+            if (hitSomething && hit.collider.GetComponentInParent<MansionDoorInteract>() is MansionDoorInteract mansion &&
+                mansion.TryToggle(this, hit)) return;
+            hitSomething = hitSomething && hit.distance <= interactionDistance;
             if (hitSomething && !HeldItem && hit.collider.GetComponentInParent<HidingWardrobe>() is HidingWardrobe wardrobe)
             {
                 wardrobe.Enter(this);
@@ -434,13 +437,13 @@ namespace KTS
                 TryPickup(hit.collider);
         }
 
-        private bool TryRaycastInteraction(Vector2 lookRotation, out RaycastHit hit)
+        private bool TryRaycastInteraction(Vector2 lookRotation, out RaycastHit hit, float minimumRange = 0f)
         {
             Vector3 origin = cameraRoot.position;
             Vector3 direction = Quaternion.Euler(lookRotation.x, lookRotation.y, 0f) * Vector3.forward;
             Physics.SyncTransforms();
             return gameObject.scene.GetPhysicsScene().Raycast(origin, direction, out hit,
-                interactionDistance, interactionMask, QueryTriggerInteraction.Ignore);
+                Mathf.Max(interactionDistance, minimumRange), interactionMask, QueryTriggerInteraction.Ignore);
         }
 
         // 물건 들기

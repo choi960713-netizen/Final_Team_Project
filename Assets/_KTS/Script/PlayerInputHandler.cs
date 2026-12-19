@@ -6,9 +6,6 @@ namespace KTS
 {
     public class PlayerInputHandler : MonoBehaviour
     {
-        [Header("Mouse Settings")]
-        [SerializeField] private float mouseSensitivity = 0.15f;
-
         private GameplayInput gameplayInput;
         private bool resetJump;
         private bool resetInteract;
@@ -113,6 +110,12 @@ namespace KTS
             gameplayInput.Buttons.Set(PlayerButton.Rhythm, Keyboard.current != null && Keyboard.current.rKey.isPressed);
 
             return input;
+        }
+
+        internal void ResetForScene()
+        {
+            gameplayInput = default;
+            resetJump = resetInteract = false;
         }
 
         public void LockCursor()

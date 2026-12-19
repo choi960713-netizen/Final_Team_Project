@@ -4,9 +4,19 @@ namespace MJS
 {
     public class DoorSound : MonoBehaviour
     {
+        [System.Serializable]
+        private struct DoorPair
+        {
+            public AudioClip open;
+            public AudioClip close;
+        }
+
         [Header("Clips")]
-        [SerializeField] private AudioClip openClip;    // door_creak_3
-        [SerializeField] private AudioClip closeClip;   // 없으면 닫을 땐 소리 없음 (테스트 땐 같은 파일 넣어도 됨)
+        [SerializeField] private AudioClip openClip;
+        [SerializeField] private AudioClip closeClip;
+        [SerializeField] private DoorPair[] variations = System.Array.Empty<DoorPair>();
+        public int SetCount => 1 + variations.Length;
+
         [SerializeField, Range(0f, 1f)] private float volume = 1f;
 
         [Header("3D Sound")]
@@ -34,6 +44,24 @@ namespace MJS
             lastTime = Time.time;
             lastPos = position;
 
+            PlayClip(clip, position);
+        }
+
+        // MansionDoorInteract already combines both leaves into a single event.
+        public void PlayGroup(bool open, Vector3 position, int set)
+        {
+            AudioClip clip = null;
+            if (set > 0 && set < SetCount)
+            {
+                var pair = variations[set - 1];
+                clip = open ? pair.open : pair.close;
+            }
+            if (!clip) clip = open ? openClip : closeClip;
+            if (clip) PlayClip(clip, position);
+        }
+
+        private void PlayClip(AudioClip clip, Vector3 position)
+        {
             // 문 위치에 임시 오브젝트를 만들어 3D로 재생하고, 끝나면 지운다.
             GameObject go = new GameObject("DoorSound_OneShot");
             go.transform.position = position;

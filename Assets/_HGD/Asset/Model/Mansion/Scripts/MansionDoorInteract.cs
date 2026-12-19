@@ -41,9 +41,13 @@ public class MansionDoorInteract : NetworkBehaviour
 
     private readonly List<Leaf> _leaves = new List<Leaf>();
     private readonly List<List<int>> _groups = new List<List<int>>();
+    private Vector3[] _soundCenters;
+    private int[] _soundSets;
     private bool[] _groupOpen = new bool[0];
     private int[] _offline = new int[0];
 
+    private readonly Dictionary<Transform, int> _doorGroups = new Dictionary<Transform, int>();
+    private TickTimer[] _toggleLocks;
     private bool _built;
     private bool _spawned;
     private bool _soundReady;
@@ -74,6 +78,7 @@ public class MansionDoorInteract : NetworkBehaviour
     public override void Spawned()
     {
         Build();
+        _toggleLocks = new TickTimer[_groups.Count];
         _spawned = true;
         SnapToState();   // 늦게 들어와도 현재 문 상태에서 바로 시작 (소리 없음)
         Debug.Log($"[Door] Spawned. leaves={_leaves.Count}, authority={HasStateAuthority}");
@@ -168,14 +173,50 @@ public class MansionDoorInteract : NetworkBehaviour
                 keyToGroup[key] = g;
                 _groups.Add(new List<int>());
             }
+            _doorGroups.Add(leaf.bone, g);
             leaf.group = g;
             _groups[g].Add(_leaves.Count);
             _leaves.Add(leaf);
         }
 
+        AssignDoorSounds();
         _groupOpen = new bool[_groups.Count];
         _offline = new int[_leaves.Count];
         Debug.Log($"[Door] rigRoot={doorRigRoot.name}, leaves={_leaves.Count}, groups={_groups.Count}");
+    }
+
+    private void AssignDoorSounds()
+    {
+        _soundSets = new int[_groups.Count];
+        _soundCenters = new Vector3[_groups.Count];
+        int count = doorSound ? doorSound.SetCount : 1;
+        var nearest = new float[count];
+
+        // Groups are sorted by bone name on every peer. Prefer the sound whose
+        // nearest previous use is farthest from this doorway.
+        for (int group = 0; group < _groups.Count; group++)
+        {
+            Vector3 center = Vector3.zero;
+            foreach (int index in _groups[group])
+            {
+                var leaf = _leaves[index];
+                center += leaf.bone.position + leaf.closedArm;
+            }
+            center /= _groups[group].Count;
+            _soundCenters[group] = transform.InverseTransformPoint(center);
+
+            System.Array.Fill(nearest, float.PositiveInfinity);
+            for (int other = 0; other < group; other++)
+            {
+                int set = _soundSets[other];
+                float distanceSq = (center - transform.TransformPoint(_soundCenters[other])).sqrMagnitude;
+                nearest[set] = Mathf.Min(nearest[set], distanceSq);
+            }
+            int best = 0;
+            for (int set = 1; set < count; set++)
+                if (nearest[set] > nearest[best]) best = set;
+            _soundSets[group] = best;
+        }
     }
 
     // ───────────────────────── 상태 읽기/쓰기 ─────────────────────────
@@ -229,16 +270,24 @@ public class MansionDoorInteract : NetworkBehaviour
         if (nearest < 0) return;
 
         int group = _leaves[nearest].group;
-        if (_spawned) RPC_RequestToggle(group, player);   // 호스트에 요청
-        else ApplyToggle(group, player);                  // 오프라인 테스트
+        ApplyToggle(group, player);
     }
 
-    // 요청자가 누구든 호스트(StateAuthority)에서만 실행된다.
-    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    private void RPC_RequestToggle(int group, Vector3 player)
+    // PlayerInteraction supplies the first hit from the host's simulation of the E input.
+    public bool TryToggle(KTS.PlayerInteraction player, RaycastHit hit)
     {
-        if (group < 0 || group >= _groups.Count) return;
-        ApplyToggle(group, player);
+        if (!_spawned || !HasStateAuthority || player.Runner != Runner ||
+            !player.HasStateAuthority || player.Shelter || hit.distance > interactRange ||
+            !_doorGroups.TryGetValue(hit.collider.transform, out int group))
+            return false;
+
+        // Simultaneous requests for a double door must not cancel one another.
+        if (_toggleLocks[group].ExpiredOrNotRunning(Runner))
+        {
+            ApplyToggle(group, player.transform.position);
+            _toggleLocks[group] = TickTimer.CreateFromSeconds(Runner, 1f / Mathf.Max(0.1f, swingSpeed));
+        }
+        return true;
     }
 
     // 열려 있으면 닫고, 닫혀 있으면 요청자 반대편으로 연다.
@@ -264,13 +313,14 @@ public class MansionDoorInteract : NetworkBehaviour
 
     private void Update()
     {
+        if (_spawned) return;
         if (playerTransform == null && Camera.main != null)
             playerTransform = Camera.main.transform;
 
         if (playerTransform != null && WasInteractPressed())
             InteractAt(playerTransform.position);
 
-        if (!_spawned) Tick(Time.deltaTime);   // 오프라인일 때만. 네트워크일 때는 Render()가 처리
+        Tick(Time.deltaTime);
     }
 
     private void Tick(float delta)
@@ -286,8 +336,7 @@ public class MansionDoorInteract : NetworkBehaviour
 
             if (_soundReady && doorSound != null)
             {
-                var bone = _leaves[_groups[g][0]].bone;
-                if (bone) doorSound.Play(open, bone.position);
+                doorSound.PlayGroup(open, transform.TransformPoint(_soundCenters[g]), _soundSets[g]);
             }
         }
 

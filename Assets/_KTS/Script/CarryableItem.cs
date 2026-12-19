@@ -119,8 +119,8 @@ namespace KTS
         public bool IsCooperativeCarrying => itemSize == ItemSize.Large && IsCarried && Carrier != null && SecondCarrier != null && !IsRhythmActive && !IsPickingUp;
         public bool IsSoloDragging => itemSize == ItemSize.Large && IsCarried && Carrier != null && SecondCarrier == null;
         private readonly RaycastHit[] groundHits = new RaycastHit[64];
-        private readonly RaycastHit[] obstacleHits = new RaycastHit[128];
-        private readonly Collider[] poseHits = new Collider[128];
+        private RaycastHit[] obstacleHits = new RaycastHit[128];
+        private Collider[] poseHits = new Collider[128];
         private BoxCollider itemCollider;
         private MeshCollider[] modelColliders;
         private bool[] restoreModelCollider;
@@ -1085,11 +1085,13 @@ namespace KTS
             Vector3 halfSize = GetHalfSize();
 
             // 이동 경로의 장애물 검사
-            if (distance > 0.001f && FindObstacle(currentCenter, halfSize, movement.normalized, transform.rotation, distance, out _))
+            bool wallsOnly = itemSize == ItemSize.Small && IsCarried;
+            if (distance > 0.001f && FindObstacle(currentCenter, halfSize, movement.normalized, transform.rotation,
+                distance, out _, wallsOnly: wallsOnly))
                 return false;
 
             // 최종 위치의 장애물 검사
-            if (!CanPlaceAt(position, rotation)) return false;
+            if (!CanPlaceAt(position, rotation, wallsOnly)) return false;
 
             transform.SetPositionAndRotation(position, rotation);
 
@@ -1097,13 +1099,18 @@ namespace KTS
         }
 
         // 최종 자세에 장애물이 겹치는지 확인
-        private bool CanPlaceAt(Vector3 position, Quaternion rotation)
+        private bool CanPlaceAt(Vector3 position, Quaternion rotation, bool wallsOnly = false)
         {
             int count = gameObject.scene.GetPhysicsScene().OverlapBox(GetCenter(position, rotation), GetHalfSize(), poseHits, rotation, obstacleMask, QueryTriggerInteraction.Ignore);
+            while (wallsOnly && count == poseHits.Length)
+            {
+                System.Array.Resize(ref poseHits, poseHits.Length * 2);
+                count = gameObject.scene.GetPhysicsScene().OverlapBox(GetCenter(position, rotation), GetHalfSize(), poseHits, rotation, obstacleMask, QueryTriggerInteraction.Ignore);
+            }
             if (count >= poseHits.Length) return false;
             for (int i = 0; i < count; i++)
             {
-                if (IsObstacle(poseHits[i])) return false;
+                if (IsObstacle(poseHits[i], wallsOnly)) return false;
             }
             return true;
         }
@@ -1278,11 +1285,16 @@ namespace KTS
         }
 
         // 이동 경로의 가장 가까운 장애물 탐색
-        private bool FindObstacle(Vector3 center, Vector3 halfSize, Vector3 direction, Quaternion rotation, float distance, out RaycastHit closestHit, bool ignoreFloor = false)
+        private bool FindObstacle(Vector3 center, Vector3 halfSize, Vector3 direction, Quaternion rotation, float distance, out RaycastHit closestHit, bool ignoreFloor = false, bool wallsOnly = false)
         {
             closestHit = default;
 
             int count = gameObject.scene.GetPhysicsScene().BoxCast(center, halfSize, direction, obstacleHits, rotation, distance, obstacleMask, QueryTriggerInteraction.Ignore);
+            while (wallsOnly && count == obstacleHits.Length)
+            {
+                System.Array.Resize(ref obstacleHits, obstacleHits.Length * 2);
+                count = gameObject.scene.GetPhysicsScene().BoxCast(center, halfSize, direction, obstacleHits, rotation, distance, obstacleMask, QueryTriggerInteraction.Ignore);
+            }
 
             float nearestDistance = float.PositiveInfinity;
             bool found = false;
@@ -1290,7 +1302,7 @@ namespace KTS
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = obstacleHits[i];
-                if (!IsObstacle(hit.collider)) continue;
+                if (!IsObstacle(hit.collider, wallsOnly)) continue;
                 if (ignoreFloor && hit.normal.y >= 0.6f) continue;
                 if (hit.distance >= nearestDistance) continue;
 
@@ -1303,13 +1315,27 @@ namespace KTS
         }
 
         // 자기 자신의 Collider 및 플레이어 제외
-        private bool IsObstacle(Collider obstacle)
+        private bool IsObstacle(Collider obstacle, bool wallsOnly = false)
         {
             if (obstacle == null) return false;
             if (obstacle.transform == transform || obstacle.transform.IsChildOf(transform)) return false;
             if (obstacle.GetComponentInParent<PlayerMovement>() != null) return false;
+            if (!wallsOnly) return true;
+            if (obstacle.GetComponentInParent<CarryableItem>() != null) return false;
 
-            return true;
+            // NavMeshWall also contains props. Match the mansion's structural meshes instead.
+            if (IsWallName(obstacle.name)) return true;
+            return obstacle is MeshCollider mesh && mesh.sharedMesh && IsWallName(mesh.sharedMesh.name);
+        }
+
+        private static bool IsWallName(string name)
+        {
+            const System.StringComparison cmp = System.StringComparison.OrdinalIgnoreCase;
+            return name.Equals("Wall", cmp) || name.StartsWith("Wall (", cmp) ||
+                   name.StartsWith("Wall_", cmp) || name.StartsWith("Walls___", cmp) ||
+                   name.EndsWith("_exterior_walls", cmp) || name.EndsWith("_side_walls", cmp) ||
+                   name.StartsWith("Grand_Hall___upper_walls", cmp) ||
+                   name.EndsWith("_StoneWall", cmp) || name.EndsWith("_BoundaryCollider", cmp);
         }
 
         // 초기 위치 복구

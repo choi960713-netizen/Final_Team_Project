@@ -90,6 +90,7 @@ namespace KTS
         private struct GestureJob : IAnimationJob
         {
             [Unity.Collections.ReadOnly] public NativeArray<TransformStreamHandle> bones;
+            public TransformStreamHandle gazeAnchor;
 
             public void ProcessRootMotion(AnimationStream stream) { }
 
@@ -97,12 +98,16 @@ namespace KTS
             {
                 var gesture = stream.GetInputStream(0);
                 if (!gesture.isValid) return;
+                // Keep the controller's gaze even when the slap twists the spine.
+                bool preserveGaze = gazeAnchor.IsValid(stream);
+                Quaternion gaze = preserveGaze ? gazeAnchor.GetRotation(stream) : Quaternion.identity;
                 for (int i = 0; i < bones.Length; i++)
                 {
                     var bone = bones[i];
                     if (bone.IsValid(stream) && bone.IsValid(gesture))
                         bone.SetLocalRotation(stream, bone.GetLocalRotation(gesture));
                 }
+                if (preserveGaze) gazeAnchor.SetRotation(stream, gaze);
             }
         }
 
@@ -131,10 +136,19 @@ namespace KTS
                 for (int i = (int)HumanBodyBones.LeftThumbProximal; i <= (int)HumanBodyBones.RightLittleDistal; i++)
                     Bind((HumanBodyBones)i);
             }
-            Bind(HumanBodyBones.Neck);
-            Bind(HumanBodyBones.Head);
+            TransformStreamHandle gazeAnchor = default;
+            if (headOnly)
+            {
+                Bind(HumanBodyBones.Neck);
+                Bind(HumanBodyBones.Head);
+            }
+            else
+            {
+                var anchor = animator.GetBoneTransform(HumanBodyBones.Head);
+                if (anchor) gazeAnchor = animator.BindStreamTransform(anchor);
+            }
             gestureBones = new NativeArray<TransformStreamHandle>(handles.ToArray(), Unity.Collections.Allocator.Persistent);
-            var overlay = AnimationScriptPlayable.Create(actionGraph, new GestureJob { bones = gestureBones }, 1);
+            var overlay = AnimationScriptPlayable.Create(actionGraph, new GestureJob { bones = gestureBones, gazeAnchor = gazeAnchor }, 1);
             overlay.SetProcessInputs(false);
             actionGraph.Connect(actionMotion, 0, overlay, 0);
             overlay.SetInputWeight(0, 1f);
@@ -225,15 +239,61 @@ namespace KTS
             }
         }
 
-        // 접지 구간에서 측정한 전후좌우 클립 속도(m/s)에 기존 Blend Tree 배율을 반영한다.
+        private static readonly int LocomotionStateHash = Animator.StringToHash("Base Layer.Locomotion");
+        private static readonly int CrouchStateHash = Animator.StringToHash("Base Layer.Crouch");
+        private float diagonalYaw;
+
+        // Strafe clips also step forward. Use a single signed stride for diagonals
+        // and turn the legs, so backward travel cannot blend with forward footwork.
+        private static float DiagonalWeight(Vector2 heading)
+        {
+            float side = Mathf.Abs(heading.x);
+            float longitudinal = Mathf.Abs(heading.y);
+            return Mathf.SmoothStep(0f, 1f, Mathf.Min(side, longitudinal) / 0.65f);
+        }
+
         private float GetLocomotionPlayback(Vector2 direction, float speed, float runWeight)
         {
             float lateral = direction.x * direction.x;
-            float walk = Mathf.Lerp((direction.y < 0f ? 1.02f : 0.84f) * 2f, 1.65f, lateral);
-            float run = Mathf.Lerp((direction.y < 0f ? 2.23f : 3.85f) * 1.4f, 3.62f, lateral);
-            float referenceSpeed = Mathf.Lerp(walk, run, runWeight);
-            float multiplier = Mathf.Lerp(walkAnimationMultiplier, runAnimationMultiplier, runWeight);
-            return Mathf.Clamp(speed / referenceSpeed, 0.05f, 3.5f) * multiplier;
+            bool backward = direction.y < 0f;
+            float run = Mathf.Lerp((backward ? 3.2f : 3.35f) * 1.4f, 3.62f, lateral);
+            float walk = Mathf.Lerp(backward ? 2.04f : 1.68f, 1.68f, lateral);
+            float walkRate = Mathf.Clamp(speed / walk, 0.05f, 3.5f) * walkAnimationMultiplier;
+            float runRate = Mathf.Clamp(speed / run, 0.05f, 3.5f) * runAnimationMultiplier;
+            float diagonalSpeed = Mathf.Lerp(backward ? 2.04f : 1.68f,
+                (backward ? 3.2f : 3.35f) * 1.4f, runWeight);
+            return Mathf.Lerp(Mathf.Lerp(walkRate, runRate, runWeight),
+                Mathf.Clamp(speed / diagonalSpeed, 0.05f, 3.5f)*0.8f, DiagonalWeight(direction));
+        }
+
+        private static float AlignLegs(ref Vector2 direction)
+        {
+            float weight = DiagonalWeight(direction.normalized);
+            if (weight <= 0f) return 0f;
+            float sign = Mathf.Sign(direction.y);
+            float angle = Mathf.Atan2(direction.x * sign, Mathf.Abs(direction.y));
+            float remaining = angle * (1f - weight);
+            direction = new Vector2(Mathf.Sin(remaining), Mathf.Cos(remaining)) * (sign * direction.magnitude);
+            return angle * Mathf.Rad2Deg * weight;
+        }
+
+        private void LateUpdate()
+        {
+            if (!animator || !animator.isActiveAndEnabled || !animator.isHuman ||
+                Mathf.Abs(diagonalYaw) < 0.01f)
+                return;
+            int state = animator.GetCurrentAnimatorStateInfo(0).fullPathHash;
+            if (state != LocomotionStateHash && state != CrouchStateHash)
+                return;
+
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            Transform spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+            if (!hips || !spine) return;
+            Quaternion upperBody = spine.rotation;
+            hips.rotation = Quaternion.AngleAxis(diagonalYaw, transform.up) * hips.rotation;
+            // Crouched diagonal backsteps turn the torso with the hips.
+            if (state == LocomotionStateHash)
+                spine.rotation = upperBody;
         }
 
         // 네트워크 애니메이션 상태 저장
@@ -257,7 +317,10 @@ namespace KTS
             {
                 // Player01 기준 각 클립의 접지 구간에서 측정한 발의 수평 속도(m/s).
                 // 전후진은 같은 클립을 쓰며, 대각선은 방향별 속도를 보간한다.
-                float sideways = horizontalVelocity.x / horizontalSpeed;
+                Vector2 clipDirection = horizontalVelocity / horizontalSpeed;
+                if (clipDirection.y < 0f && !isCarrying && kcc.IsGrounded)
+                    AlignLegs(ref clipDirection);
+                float sideways = clipDirection.x;
                 float lateralSpeed = sideways < 0f ? 0.95f : 1.05f;
                 float clipSpeed = Mathf.Lerp(1.31f, lateralSpeed, sideways * sideways);
                 CrouchPlayback = Mathf.Clamp(horizontalSpeed / clipSpeed, 0.05f, 3.5f);
@@ -293,6 +356,7 @@ namespace KTS
         // 각 플레이어 화면에서 애니메이션 재생
         public override void Render()
         {
+            diagonalYaw = 0f;
             if (animator == null || DeathView.Eliminated(this))
             {
                 StopItemAction();
@@ -302,6 +366,11 @@ namespace KTS
 
             // 운반 중 모델만 짐 쪽을 향하므로 하체 Blend Tree의 이동 방향도 모델 기준으로 변환한다.
             Vector2 direction = AnimDirection;
+            if (AnimGrounded && !AnimCarrying && animator.isHuman && direction.sqrMagnitude > 0.01f &&
+                (playerMovement == null || !playerMovement.IsCrouching || direction.y < 0f))
+            {
+                diagonalYaw = AlignLegs(ref direction);
+            }
             if (animator.TryGetComponent<LargeCarryHandIK>(out var handIK) && handIK.IsPosing)
             {
                 Vector3 world = transform.rotation * new Vector3(direction.x, 0f, direction.y);
