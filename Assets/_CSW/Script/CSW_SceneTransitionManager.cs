@@ -23,6 +23,8 @@ public class CSW_SceneTransitionManager : MonoBehaviour
     [Header("Diagnostics")]
     [Tooltip("체크 시 Fusion 종료까지만 시험하고 타이틀 씬을 불러오지 않습니다.")]
     [SerializeField] private bool shutdownOnlyForTest = true;
+    [Tooltip("체크 시 메인 씬 이동과 페이드만 실행합니다. Fusion은 F3으로 수동 시작합니다.")]
+    [SerializeField] private bool sceneLoadOnlyForTest = true;
 
     private bool isReturning;
     public bool IsReturning => isReturning;
@@ -62,17 +64,20 @@ public class CSW_SceneTransitionManager : MonoBehaviour
         enteringManager = this;
         isReturning = true;
         DontDestroyOnLoad(gameObject);
-        StartCoroutine(EnterSingleRoutine(destination));
+        Debug.Log($"[SceneTransition] 진입 1. 싱글 시작 요청: {destination}, SceneLoadOnlyForTest={sceneLoadOnlyForTest}");
+        StartCoroutine(EnterSingleRoutine(destination, sceneLoadOnlyForTest));
     }
 
-    private IEnumerator EnterSingleRoutine(string destination)
+    private IEnumerator EnterSingleRoutine(string destination, bool testOnly)
     {
         // 메뉴 이벤트가 종료된 후 전환 실행
         CanvasGroup overlay = CreateFadeOverlay();
+        Debug.Log("[SceneTransition] 진입 2. 페이드 아웃 시작");
         yield return Fade(overlay, 0f, 1f, enterFadeTime);
+        Debug.Log("[SceneTransition] 진입 3. 페이드 아웃 완료");
 
         Time.timeScale = 1f;
-        Debug.Log($"[SceneTransition] 메인 씬 로드 시작: {destination}");
+        Debug.Log($"[SceneTransition] 진입 4. 메인 씬 로드 시작: {destination}");
 
         AsyncOperation load = null;
         try
@@ -93,8 +98,20 @@ public class CSW_SceneTransitionManager : MonoBehaviour
             yield break;
         }
 
+        Debug.Log("[SceneTransition] 진입 5. LoadSceneAsync 호출 반환, 로드 완료 대기");
         yield return load;
+        Debug.Log($"[SceneTransition] 진입 6. 메인 씬 로드 완료: {SceneManager.GetActiveScene().name}");
         yield return null;
+        Debug.Log("[SceneTransition] 진입 7. 씬 로드 이후 다음 프레임 도달");
+
+        if (testOnly)
+        {
+            Debug.Log("[SceneTransition] TEST: Fusion 자동 시작 생략");
+            yield return Fade(overlay, 1f, 0f, revealFadeTime);
+            Debug.Log("[SceneTransition] TEST 완료: 페이드 인 완료. F3으로 싱글 모드를 수동 시작하세요.");
+            Destroy(gameObject);
+            yield break;
+        }
 
         // 새 씬에 배치된 팀원의 NetworkManager만 사용한다.
         Scene scene = SceneManager.GetActiveScene();
@@ -135,6 +152,7 @@ public class CSW_SceneTransitionManager : MonoBehaviour
         }
 
         yield return Fade(overlay, 1f, 0f, revealFadeTime);
+        Debug.Log("[SceneTransition] 진입 완료: 페이드 인 완료");
         Destroy(gameObject);
     }
 

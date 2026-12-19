@@ -198684,7 +198684,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CSW_SceneTransitionManager
   titleSceneName: CSW_TitleScene
   runnerOverride: {fileID: 0}
+  mainSceneName: 
+  enterFadeTime: 0.8
+  revealFadeTime: 0.8
   shutdownOnlyForTest: 0
+  sceneLoadOnlyForTest: 0
 --- !u!4 &900286417
 Transform:
   m_ObjectHideFlags: 0
@@ -280230,6 +280234,10 @@ PrefabInstance:
       propertyPath: truck
       value: 
       objectReference: {fileID: 5286811467809939649}
+    - target: {fileID: 2172454329554258487, guid: 304b39273fa4c75488ea17104f33b988, type: 3}
+      propertyPath: clearPanel
+      value: 
+      objectReference: {fileID: 2053031339}
     - target: {fileID: 3610822622473963190, guid: 304b39273fa4c75488ea17104f33b988, type: 3}
       propertyPath: truck
       value: 
@@ -400740,7 +400748,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3063256022170588779, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
   m_PrefabInstance: {fileID: 2053031338}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 2053031339}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 50f8e4c64bd2cfa478d16a57f62fc93f, type: 3}
@@ -454191,6 +454199,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+--- !u!1 &2053031339 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4132479640188769430, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+  m_PrefabInstance: {fileID: 2053031338}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &2053031343 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5617605594808569978, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
