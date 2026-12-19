@@ -75,12 +75,12 @@ public class CSW_TitlePenController : MonoBehaviour
             checkButtons.Length == 0)
             return;
 
-        if (isPressing)
+        if (isPressing || CSW_SceneTransitionManager.IsEnteringGame)
             return;
 
         HandleKeyboard();
 
-        if (isPressing)
+        if (isPressing || CSW_SceneTransitionManager.IsEnteringGame)
             return;
 
         MovePen();
@@ -132,6 +132,7 @@ public class CSW_TitlePenController : MonoBehaviour
     public void SelectMenu(int index)
     {
         if (isPressing ||
+            CSW_SceneTransitionManager.IsEnteringGame ||
             checkButtons == null ||
             index < 0 ||
             index >= checkButtons.Length)
@@ -233,6 +234,7 @@ public class CSW_TitlePenController : MonoBehaviour
     public void ConfirmMenu(int index)
     {
         if (isPressing ||
+            CSW_SceneTransitionManager.IsEnteringGame ||
             checkButtons == null ||
             index < 0 ||
             index >= checkButtons.Length)
