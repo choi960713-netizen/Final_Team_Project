@@ -182,16 +182,23 @@ namespace KTS
                 }
                 CarryableItem item = hit.collider.GetComponentInParent<CarryableItem>();
 
-                if (item != null && item.Object != null && item.Object.IsValid && !item.IsCarried && !item.IsFalling)
+                if (item != null && item.Object != null && item.Object.IsValid && !item.IsFalling &&
+                    (item.Size == ItemSize.Large ? item.HasLargeSlot : !item.IsCarried))
                 {
                     SetOutline(item.GetComponent<ItemOutline>());
                     ShowItemInfo(item);
 
                     if (item.Size == ItemSize.Large)
                     {
-                        if (item.IsWaitingForPartner)
+                        if (!item.CanGrip(playerInteraction.Object, out var face, out _))
                         {
-                            interactionText.text = "<color=#66FF99>동료가 기다리는 중 (1/2)</color>\n[E] 운반 합류";
+                            interactionText.text = face == LargeCarryGrip.GripEnd.None
+                                ? (item.Carrier ? "가까이 이동 후 [E] 운반 합류" : "가까이 이동 후 [E] 잡기")
+                                : "동료와 조금 떨어진 후 [E] 운반 합류";
+                        }
+                        else if (item.Carrier != null)
+                        {
+                            interactionText.text = "<color=#66FF99>동료 운반 중 (1/2)</color>\n[E] 운반 합류";
                         }
                         else
                         {

@@ -109,6 +109,9 @@ namespace KTS
         public float RhythmWindow => RhythmWindowTicks * Runner.DeltaTime;
 
         [Networked] private int FirstGripEnd { get; set; }
+        [Networked] private int SecondGripEnd { get; set; }
+        [Networked] private float FirstGripAlong { get; set; }
+        [Networked] private float SecondGripAlong { get; set; }
         [Networked] private Quaternion SoloBaseRotation { get; set; }
         [Networked] private Vector3 SoloAnchorOffset { get; set; }
         [Networked] private Vector3 SoloPreviousPlayerPosition { get; set; }
@@ -268,16 +271,7 @@ namespace KTS
             if (Object == null || !Object.IsValid || player == null || !player.IsValid) return false;
             if (itemSize != ItemSize.Large || largeCarryGrip == null || !IsCarried) return false;
 
-            LargeCarryGrip.GripEnd first = (LargeCarryGrip.GripEnd)FirstGripEnd;
-            if (first != LargeCarryGrip.GripEnd.A && first != LargeCarryGrip.GripEnd.B) return false;
-
-            LargeCarryGrip.GripEnd end;
-            if (player == Carrier) end = first;
-            else if (player == SecondCarrier)
-                end = first == LargeCarryGrip.GripEnd.A ? LargeCarryGrip.GripEnd.B : LargeCarryGrip.GripEnd.A;
-            else return false;
-
-            Transform grab = largeCarryGrip.GetGrabPoint(end);
+            Transform grab = GetCarrierGripPoint(player);
             if (grab == null) return false;
 
             leftHand = grab.Find("LeftHandTarget");
@@ -362,24 +356,37 @@ namespace KTS
             return true;
         }
         // 대형 이삿짐 양쪽 잡기 및 혼자 끌기
+        internal bool HasLargeSlot => itemSize == ItemSize.Large && largeCarryGrip && !IsFalling &&
+            !IsPickingUp && !IsRhythmActive && SecondCarrier == null && (!IsCarried || IsSoloDragging);
+
+        internal bool CanGrip(NetworkObject player, out LargeCarryGrip.GripEnd end, out float along)
+        {
+            end = LargeCarryGrip.GripEnd.None;
+            along = 0f;
+            if (!HasLargeSlot || !player || Carrier == player || !pushLock.ExpiredOrNotRunning(Runner)) return false;
+            Quaternion level = Carrier ? SoloBaseRotation : LevelRotation();
+            end = largeCarryGrip.Select(itemCollider, player.transform.position, level, out along);
+            if (end == LargeCarryGrip.GripEnd.None) return false;
+            if (!Carrier) return true;
+            return Carrier.IsValid && IsNearItem(Carrier) &&
+                (FirstGripEnd != (int)end || Mathf.Abs(FirstGripAlong - along) >= 0.65f);
+        }
+
+        private Quaternion LevelRotation()
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+            return forward.sqrMagnitude > 0.001f ? Quaternion.LookRotation(forward, Vector3.up) : originalRotation;
+        }
+
         private bool TryPickupLarge(NetworkObject player)
         {
-            if (largeCarryGrip == null || Carrier == player || SecondCarrier == player || SecondCarrier != null) return false;
-            if (IsCarried && !IsSoloDragging) return false;
-
-            LargeCarryGrip.GripEnd gripEnd = largeCarryGrip.GetGripEnd(player.transform.position);
-            if (gripEnd == LargeCarryGrip.GripEnd.None)
-            {
-                print("이삿짐의 양쪽 끝에서만 잡을 수 있습니다.");
-                return false;
-            }
+            if (!CanGrip(player, out var gripEnd, out float along)) return false;
 
             if (Carrier == null)
             {
-                // 잡은 면의 아래쪽을 플레이어 위치에 연결
                 FirstGripEnd = (int)gripEnd;
-                Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
-                SoloBaseRotation = forward.sqrMagnitude > 0.001f ? Quaternion.LookRotation(forward, Vector3.up) : originalRotation;
+                FirstGripAlong = along;
+                SoloBaseRotation = LevelRotation();
 
                 if (!GetSoloBottomPoints(out Vector3 heldBottom, out _))
                 {
@@ -418,19 +425,9 @@ namespace KTS
                 return true;
             }
 
-            if (FirstGripEnd == (int)gripEnd)
-            {
-                print("반대쪽에서 이삿짐을 잡아주세요.");
-                return false;
-            }
-
-            if (!Carrier.IsValid || !IsNearItem(Carrier))
-            {
-                BeginDrop();
-                return false;
-            }
-
-            // 두 번째 운반자가 반대쪽을 잡으면 먼저 리듬 시작 (아직 들어 올리지 않음)
+            // 합류한 면과 위치를 리듬 시작 전에 고정한다.
+            SecondGripEnd = (int)gripEnd;
+            SecondGripAlong = along;
             SecondCarrier = player;
             StartSeparation = player.transform.position - Carrier.transform.position;
             StartRhythm(false);
@@ -603,15 +600,7 @@ namespace KTS
             heldBottom = freeBottom = Vector3.zero;
             if (largeCarryGrip == null || FirstGripEnd == 0) return false;
             LargeCarryGrip.GripEnd end = (LargeCarryGrip.GripEnd)FirstGripEnd;
-            Transform held = largeCarryGrip.GetGrabPoint(end);
-            Transform free = largeCarryGrip.GetGrabPoint(end == LargeCarryGrip.GripEnd.A ? LargeCarryGrip.GripEnd.B : LargeCarryGrip.GripEnd.A);
-            if (held == null || free == null) return false;
-
-            Vector3 axis = transform.InverseTransformPoint(held.position) - transform.InverseTransformPoint(free.position);
-            if (Mathf.Abs(axis.x) + Mathf.Abs(axis.z) < 0.001f) return false;
-            Vector3 offset = Mathf.Abs(axis.x) >= Mathf.Abs(axis.z)
-                ? Vector3.right * Mathf.Sign(axis.x) * itemCollider.size.x * 0.5f
-                : Vector3.forward * Mathf.Sign(axis.z) * itemCollider.size.z * 0.5f;
+            Vector3 offset = Vector3.Scale(largeCarryGrip.Normal(end), itemCollider.size) * 0.5f;
             Vector3 bottom = itemCollider.center - Vector3.up * itemCollider.size.y * 0.5f;
             heldBottom = Vector3.Scale(bottom + offset, transform.lossyScale);
             freeBottom = Vector3.Scale(bottom - offset, transform.lossyScale);
@@ -775,9 +764,10 @@ namespace KTS
         public Transform GetCarrierGripPoint(NetworkObject player)
         {
             if (largeCarryGrip == null || player == null || !IsCarried || FirstGripEnd == 0) return null;
-            LargeCarryGrip.GripEnd end = (LargeCarryGrip.GripEnd)FirstGripEnd;
-            if (player == Carrier) return largeCarryGrip.GetGrabPoint(end);
-            if (player == SecondCarrier) return largeCarryGrip.GetGrabPoint(end == LargeCarryGrip.GripEnd.A ? LargeCarryGrip.GripEnd.B : LargeCarryGrip.GripEnd.A);
+            if (player == Carrier)
+                return largeCarryGrip.Contact(itemCollider, (LargeCarryGrip.GripEnd)FirstGripEnd, FirstGripAlong, false);
+            if (player == SecondCarrier && SecondGripEnd != 0)
+                return largeCarryGrip.Contact(itemCollider, (LargeCarryGrip.GripEnd)SecondGripEnd, SecondGripAlong, true);
             return null;
         }
 
@@ -1244,7 +1234,8 @@ namespace KTS
             RhythmSecondStartPosition = Vector3.zero;
             RhythmFirstHit = false;
             RhythmSecondHit = false;
-            FirstGripEnd = 0;
+            FirstGripEnd = SecondGripEnd = 0;
+            FirstGripAlong = SecondGripAlong = 0f;
             SoloAnchorOffset = Vector3.zero;
             SoloBaseRotation = Quaternion.identity;
             SoloPreviousPlayerPosition = Vector3.zero;
