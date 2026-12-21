@@ -508,6 +508,13 @@ namespace KTS
                 wardrobe.Enter(this);
                 return;
             }
+            if (hitSomething && HeldCarryable is CarryableItem small && small.Size == ItemSize.Small &&
+                hit.collider.GetComponentInParent<PackingBox>() is PackingBox box)
+            {
+                // A rejected deposit must never fall through to TryDrop.
+                box.Pack(this, small);
+                return;
+            }
             if (hitSomething && MansionDoorNetwork.TryInteract(hit.collider)) return;
             if (HeldItem != null)
                 TryDrop();

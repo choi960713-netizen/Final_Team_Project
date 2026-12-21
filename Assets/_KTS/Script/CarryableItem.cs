@@ -226,7 +226,8 @@ namespace KTS
             Vector3 carrierCenter = pickupPair
                 ? (Carrier.transform.position + SecondCarrier.transform.position) * 0.5f
                 : Carrier.transform.position;
-            Progress.Resume(transform.position, carrierCenter);
+            if (Container) Container.Resume(transform.position, carrierCenter);
+            else Progress.Resume(transform.position, carrierCenter);
             if (pickupPair) ScheduleRepeatRhythm();
         }
 
@@ -234,6 +235,8 @@ namespace KTS
         [Tooltip("비워 두면 생성 위치로 구역 자동 선택. 직접 지정하면 해당 노드의 Next로 출발합니다.")]
         [SerializeField] private ContributionZone contributionStart;
         internal CarryProgress Progress { get; private set; }
+        internal PackingBox Container { get; private set; }
+        internal bool CanReceiveCargo => pushLock.ExpiredOrNotRunning(Runner);
 
         public string ItemName => itemName;
         public ItemSize Size => itemSize;
@@ -285,6 +288,7 @@ namespace KTS
         private void Awake()
         {
             itemCollider = GetComponent<BoxCollider>();
+            Container = GetComponent<PackingBox>();
             TryGetComponent(out bookVisual);
             if (itemSize != ItemSize.Large)
             {
@@ -305,8 +309,11 @@ namespace KTS
             if (HasStateAuthority)
             {
                 Progress = new CarryProgress();
-                var route = contributionStart != null ? contributionStart : ContributionZone.Resolve(this, originalPosition);
-                Progress.Initialize(route, originalPosition, this);
+                if (!Container)
+                {
+                    var route = contributionStart != null ? contributionStart : ContributionZone.Resolve(this, originalPosition);
+                    Progress.Initialize(route, originalPosition, this);
+                }
                 // 호스트만 보존 상태를 정한다. 생성 추첨의 난수 순서는 유지한다.
                 int low = Mathf.Clamp(minimumCondition, 1, 100);
                 int high = Mathf.Clamp(maximumCondition, low, 100);
@@ -1085,7 +1092,8 @@ namespace KTS
             if (IsPickingUp) return true;
             Vector3 before = transform.position;
             if (!TryMoveTo(holdPoint.position, holdPoint.rotation)) return false;
-            Progress.Move(before, transform.position, Carrier, null, true);
+            if (Container) Container.Move(before, transform.position, Carrier);
+            else Progress.Move(before, transform.position, Carrier, null, true);
             return true;
         }
 

@@ -100,9 +100,20 @@ namespace KTS
 
             if (playerInteraction.IsCarrying)
             {
-                SetOutline(null);
-
                 CarryableItem heldItem = playerInteraction.HeldCarryable;
+                if (heldItem && heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp &&
+                    Physics.Raycast(mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)),
+                        out var boxHit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore) &&
+                    boxHit.collider.GetComponentInParent<PackingBox>() is PackingBox box &&
+                    box.Object && box.Object.IsValid)
+                {
+                    SetOutline(box.GetComponent<ItemOutline>());
+                    ShowItemInfo(heldItem);
+                    string action = box.Full ? "상자가 가득 찼습니다" : box.Available ? "[E] 상자에 담기" : "상자 이동 중";
+                    interactionText.text = $"{action}  ({box.Count}/{box.Capacity})";
+                    return;
+                }
+                SetOutline(null);
 
                 if (heldItem != null)
                 {
@@ -218,6 +229,12 @@ namespace KTS
 
         private void ShowItemInfo(CarryableItem item)
         {
+            if (item.Container)
+            {
+                var box = item.Container;
+                itemInfoText.text = $"포장 상자  ({box.Count}/{box.Capacity})\n내용물 가치 {box.ContentsValue:N0} G";
+                return;
+            }
             string sizeName = item.Size switch
             {
                 ItemSize.Small => "소형",
