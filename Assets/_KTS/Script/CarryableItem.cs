@@ -960,9 +960,27 @@ namespace KTS
         internal bool ReservePush(NetworkObject player)
         {
             if (!HasStateAuthority || !CanPush || (pusher != player && !pushLock.ExpiredOrNotRunning(Runner))) return false;
+#if UNITY_EDITOR
+            if (pusher != player || pushLock.ExpiredOrNotRunning(Runner)) reportedPushBlock = false;
+#endif
             pusher = player;
             pushLock = TickTimer.CreateFromSeconds(Runner, 0.25f);
             return true;
+        }
+
+#if UNITY_EDITOR
+        private bool reportedPushBlock;
+#endif
+        private bool PushBlocked(string reason, Collider obstacle = null, float step = 0f)
+        {
+#if UNITY_EDITOR
+            if (!reportedPushBlock)
+            {
+                reportedPushBlock = true;
+                print($"[밀기 차단] {itemName} / {reason} / 대상 {obstacle} / 단차 {step:F3}m");
+            }
+#endif
+            return false;
         }
 
         internal void ReleasePush(NetworkObject player)
@@ -984,8 +1002,8 @@ namespace KTS
             Vector3 half = GetHalfSize();
             Vector3 next = center + direction * distance;
             float bottom = center.y - GetVerticalExtent(rotation);
-            if (!TryGetDragGround(next, bottom, out float floor) || Mathf.Abs(floor - bottom) > 0.08f)
-                return false;
+            if (!TryGetDragGround(next, bottom, out float floor)) return PushBlocked("바닥 없음");
+            if (Mathf.Abs(floor - bottom) > 0.08f) return PushBlocked("바닥 단차", null, floor - bottom);
 
             // 벽, 다른 짐, 다른 플레이어를 관통하지 않도록 검사한다.
             var scene = gameObject.scene.GetPhysicsScene();
@@ -996,12 +1014,12 @@ namespace KTS
             for (int i = 0; i < count; i++)
             {
                 var hit = obstacleHits[i];
-                if (!hit.collider || hit.collider.transform.IsChildOf(transform)) continue;
+                if (!hit.collider || hit.collider.transform.IsChildOf(transform) || IsFloorRug(hit.collider)) continue;
                 if (hit.collider.GetComponentInParent<PlayerMovement>()?.Object == player) continue;
                 if (hit.normal.y >= 0.65f) continue;
                 // 시작 시 이미 맞닿은 면에서 멀어지는 경우만 예외로 둔다.
                 if (hit.distance <= 0f && Separating(hit.collider, direction)) continue;
-                return false;
+                return PushBlocked("경로", hit.collider);
             }
 
             Vector3 offset = direction * distance + Vector3.up * (floor - bottom);
@@ -1010,12 +1028,29 @@ namespace KTS
             for (int i = 0; i < count; i++)
             {
                 Collider other = poseHits[i];
-                if (!other || other.transform.IsChildOf(transform)) continue;
+                if (!other || other.transform.IsChildOf(transform) || IsFloorRug(other)) continue;
                 if (other.GetComponentInParent<PlayerMovement>()?.Object == player) continue;
-                if (!Separating(other, direction)) return false;
+                if (!Separating(other, direction)) return PushBlocked("도착 위치", other);
             }
             transform.position += offset;
             return true;
+        }
+
+        // 장식 카펫 아래의 실제 바닥을 기준으로 밀기, 끌기, 착지를 일관되게 처리한다.
+        private static bool IsFloorRug(Collider other)
+        {
+            if (other.GetComponentInParent<CarryableItem>()) return false;
+            const System.StringComparison ignoreCase = System.StringComparison.OrdinalIgnoreCase;
+            for (Transform node = other.transform; node; node = node.parent)
+            {
+                string label = node.name;
+                if (label.IndexOf("_carpet", ignoreCase) >= 0 || label.IndexOf("_rug_", ignoreCase) >= 0 ||
+                    label.StartsWith("AntiqueRug", ignoreCase) || label.StartsWith("Rug", ignoreCase) ||
+                    label.StartsWith("Carpet", ignoreCase) || label.StartsWith("FloorRug", ignoreCase) ||
+                    label.StartsWith("카펫", ignoreCase) || label.StartsWith("러그", ignoreCase))
+                    return true;
+            }
+            return false;
         }
 
         private bool Separating(Collider other, Vector3 direction)
@@ -1179,6 +1214,17 @@ namespace KTS
             return true;
         }
 
+        private bool TrySetLevel(Vector3 position)
+        {
+            if (!CanPlaceAt(position, SoloBaseRotation))
+            {
+                position += Vector3.up * 0.08f;
+                if (!CanPlaceAt(position, SoloBaseRotation)) return false;
+            }
+            transform.SetPositionAndRotation(position, SoloBaseRotation);
+            return true;
+        }
+
         // 물건 떨어뜨리기
         public void BeginDrop(bool hitWall = false)
         {
@@ -1196,9 +1242,14 @@ namespace KTS
                 float bottomY = center.y - GetVerticalExtent(transform.rotation);
                 center.y = bottomY + GetVerticalExtent(SoloBaseRotation);
                 Vector3 levelPosition = center - SoloBaseRotation * Vector3.Scale(itemCollider.center, transform.lossyScale);
-                // 회전 과정에 장애물이 있으면 기존 기울기를 유지하고 낙하 처리
                 Physics.SyncTransforms();
-                if (CanPlaceAt(levelPosition, SoloBaseRotation)) transform.SetPositionAndRotation(levelPosition, SoloBaseRotation);
+                // 바닥 이음새와 살짝 겹치면 여유를 두고 세운 후 기존 낙하 처리로 안착시킨다.
+                if (!TrySetLevel(levelPosition) && GetSoloBottomPoints(out _, out Vector3 freeBottom))
+                {
+                    // 키가 큰 짐은 기울어진 중심보다 바닥에 닿은 끝을 축으로 세울 때 벽을 피할 수 있다.
+                    Vector3 pivot = transform.position + transform.rotation * freeBottom;
+                    TrySetLevel(pivot - SoloBaseRotation * freeBottom);
+                }
             }
 
             // 모든 운반자의 상태 해제
@@ -1386,6 +1437,7 @@ namespace KTS
             if (obstacle == null) return false;
             if (obstacle.transform == transform || obstacle.transform.IsChildOf(transform)) return false;
             if (obstacle.GetComponentInParent<PlayerMovement>() != null) return false;
+            if (itemSize != ItemSize.Small && IsFloorRug(obstacle)) return false;
             if (filter == ContactFilter.All) return true;
             if (obstacle.GetComponentInParent<CarryableItem>() != null) return false;
             if (filter == ContactFilter.IgnoreCargo) return true;
