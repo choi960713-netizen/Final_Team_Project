@@ -74,6 +74,7 @@ namespace KTS
         internal const float HitDuration = 32f / 30f;
         [SerializeField, Min(0.1f)] private float slapRange = 1.25f;
         [Networked] private int SlapTick { get; set; }
+        [Networked] internal int LocalHitYaw { get; private set; }
         [Networked] private int HitTick { get; set; }
         private bool slapPending;
         private readonly RaycastHit[] slapHits = new RaycastHit[32];
@@ -131,7 +132,12 @@ namespace KTS
                 best = distance;
                 target = other;
             }
-            if (target) target.HitTick = (int)Runner.Tick;
+            if (!target) return;
+            // Freeze the impact side in the victim's frame, independent of camera offsets.
+            Vector3 away = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up);
+            if (away.sqrMagnitude < 0.0001f) away = transform.forward;
+            target.LocalHitYaw = Mathf.RoundToInt(Vector3.SignedAngle(target.transform.forward, away, Vector3.up));
+            target.HitTick = (int)Runner.Tick;
         }
 
         private void StartThrow(Vector2 look)
