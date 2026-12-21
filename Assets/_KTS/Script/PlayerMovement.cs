@@ -315,7 +315,7 @@ namespace KTS
             if (interaction && interaction.Shelter && interaction.Shelter.Concealed)
             {
                 var cabinet = interaction.Shelter.transform;
-                mainCamera.transform.SetPositionAndRotation(cabinet.TransformPoint(0,1.42f,.72f), cabinet.rotation);
+                mainCamera.transform.SetPositionAndRotation(cabinet.TransformPoint(0, 1.42f, .72f), cabinet.rotation);
                 return;
             }
             Vector2 look = inputHandler.LookRotation;
@@ -335,17 +335,17 @@ namespace KTS
         {
             if (Event.current.type != EventType.Repaint || !Object || !Object.IsValid || !HasInputAuthority ||
                 !interaction || !interaction.Shelter || !interaction.Shelter.Concealed) return;
-            float shut = 1f - Mathf.Clamp01(Quaternion.Angle(Quaternion.identity, interaction.Shelter.left.localRotation)/101f);
-            float w = Screen.width*.436f*shut;
-            var color=GUI.color;
-            GUI.color=new Color(.027f,.016f,.012f,1);
-            GUI.DrawTexture(new Rect(0,0,w,Screen.height),Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(Screen.width-w,0,w,Screen.height),Texture2D.whiteTexture);
-            GUI.color=color;
+            float shut = 1f - Mathf.Clamp01(Quaternion.Angle(Quaternion.identity, interaction.Shelter.left.localRotation) / 101f);
+            float w = Screen.width * .436f * shut;
+            var color = GUI.color;
+            GUI.color = new Color(.027f, .016f, .012f, 1);
+            GUI.DrawTexture(new Rect(0, 0, w, Screen.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(Screen.width - w, 0, w, Screen.height), Texture2D.whiteTexture);
+            GUI.color = color;
         }
         private Animator firstPersonModel;
         private Renderer[] fullBody;
-        private ShadowCastingMode[] shadows;
+        private bool[] previousForceRenderingOff;
         private readonly System.Collections.Generic.List<SkinnedMeshRenderer> hands = new();
         private bool showingHands;
 
@@ -356,7 +356,7 @@ namespace KTS
             if (!model) return;
             firstPersonModel = model;
             fullBody = model.GetComponentsInChildren<Renderer>(true);
-            shadows = new ShadowCastingMode[fullBody.Length];
+            previousForceRenderingOff = new bool[fullBody.Length];
             var library = Resources.Load<FirstPersonHands>("KTSFirstPersonHands");
             foreach (var renderer in fullBody)
             {
@@ -391,8 +391,8 @@ namespace KTS
             {
                 var part = fullBody[i];
                 if (!part) continue;
-                shadows[i] = part.shadowCastingMode;
-                part.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                previousForceRenderingOff[i] = part.forceRenderingOff;
+                part.forceRenderingOff = true; // Exclude the local body from both color and shadow passes.
             }
             foreach (var hand in hands)
                 if (hand) hand.enabled = true;
@@ -410,7 +410,7 @@ namespace KTS
             foreach (var hand in hands)
                 if (hand) hand.enabled = false;
             for (int i = 0; i < fullBody.Length; i++)
-                if (fullBody[i]) fullBody[i].shadowCastingMode = shadows[i];
+                if (fullBody[i]) fullBody[i].forceRenderingOff = previousForceRenderingOff[i];
         }
 
         private void ClearFirstPerson()
@@ -421,7 +421,7 @@ namespace KTS
             hands.Clear();
             firstPersonModel = null;
             fullBody = null;
-            shadows = null;
+            previousForceRenderingOff = null;
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)
