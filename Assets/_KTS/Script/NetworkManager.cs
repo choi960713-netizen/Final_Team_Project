@@ -128,98 +128,121 @@ namespace KTS
             if (Keyboard.current.f3Key.wasPressedThisFrame) StartGame(GameMode.Single);
         }
 
+        // 기존 F1/F2/F3 테스트 입력을 유지한다.
         private async void StartGame(GameMode mode)
         {
+            try
+            {
+                await StartGameAsync(mode);
+            }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+            }
+        }
+
+        // 타이틀 전환 매니저가 새 씬을 로드한 뒤 호출한다.
+        public Task<bool> StartSingleFromTitle() => StartGameAsync(GameMode.Single);
+
+        private async Task<bool> StartGameAsync(GameMode mode)
+        {
+            if (IsQuitting || isStarting || runner != null) return false;
             isStarting = true;
-
-            int sceneIndex = SceneManager.GetActiveScene().buildIndex;
-
-            if (sceneIndex < 0)
+            try
             {
-                print("현재 씬을 Build Profiles에 추가해주세요.");
-                isStarting = false;
-                return;
-            }
 
-            runner = gameObject.AddComponent<NetworkRunner>();
+                int sceneIndex = SceneManager.GetActiveScene().buildIndex;
 
-            // Photon Voice 클라이언트 생성
-            FusionVoiceClient voiceClient = runner.GetComponent<FusionVoiceClient>();
-
-            if (voiceClient == null)
-                voiceClient = runner.gameObject.AddComponent<FusionVoiceClient>();
-
-            // Voice App ID 확인
-            string appId = voiceAppId?.Trim();
-
-            if (System.Guid.TryParse(appId, out _))
-            {
-                // Voice Settings 초기화
-                if (voiceClient.Settings == null)
-                    voiceClient.Settings = new();
-
-                voiceClient.Settings.AppIdVoice = appId;
-                voiceClient.Settings.UseNameServer = true;
-                voiceClient.UseFusionAppSettings = false;
-
-                print("Voice App ID 직접 설정 완료");
-            }
-            else
-            {
-                // 직접 입력한 ID가 없으면 Fusion Hub 설정 사용
-                voiceClient.UseFusionAppSettings = true;
-
-                print("Fusion Hub의 Voice App ID 사용");
-            }
-
-            voiceClient.UseFusionAuthValues = true;
-            voiceClient.AutoConnectAndJoin = (mode != GameMode.Single);
-
-            runner.ProvideInput = true;
-
-            NetworkSceneManagerDefault sceneManager = GetComponent<NetworkSceneManagerDefault>();
-
-            if (sceneManager == null)
-                sceneManager = gameObject.AddComponent<NetworkSceneManagerDefault>();
-
-            NetworkSceneInfo sceneInfo = new NetworkSceneInfo();
-            sceneInfo.AddSceneRef(SceneRef.FromIndex(sceneIndex), LoadSceneMode.Additive);
-
-            StartGameResult result = await runner.StartGame(new StartGameArgs
-            {
-                GameMode = mode,
-                ConnectionToken = mode == GameMode.Client ? ExperienceStore.LocalToken() : null,
-                SessionName = roomName,
-                PlayerCount = maxPlayers,
-                Scene = sceneInfo,
-                SceneManager = sceneManager
-            });
-
-            isStarting = false;
-
-            if (IsQuitting) return;
-            if (result.Ok)
-            {
-                print($"Network Start Success : {mode}");
-
-                // Single 모드에서는 Voice 서버 접속하지 않음
-                if (mode != GameMode.Single && voiceClient != null)
+                if (sceneIndex < 0)
                 {
-                    print($"Voice 접속 전 상태 : {voiceClient.ClientState}");
-                    print($"Voice App ID 설정 여부 : {!string.IsNullOrEmpty(voiceClient.Settings?.AppIdVoice)}");
+                    print("현재 씬을 Build Profiles에 추가해주세요.");
+                    return false;
+                }
 
-                    // 자동 접속이 시작되지 않았다면 직접 접속
-                    if (voiceClient.ClientState.ToString() == "PeerCreated")
+                runner = gameObject.AddComponent<NetworkRunner>();
+
+                // Photon Voice 클라이언트 생성
+                FusionVoiceClient voiceClient = runner.GetComponent<FusionVoiceClient>();
+
+                if (voiceClient == null)
+                    voiceClient = runner.gameObject.AddComponent<FusionVoiceClient>();
+
+                // Voice App ID 확인
+                string appId = voiceAppId?.Trim();
+
+                if (System.Guid.TryParse(appId, out _))
+                {
+                    // Voice Settings 초기화
+                    if (voiceClient.Settings == null)
+                        voiceClient.Settings = new();
+
+                    voiceClient.Settings.AppIdVoice = appId;
+                    voiceClient.Settings.UseNameServer = true;
+                    voiceClient.UseFusionAppSettings = false;
+
+                    print("Voice App ID 직접 설정 완료");
+                }
+                else
+                {
+                    // 직접 입력한 ID가 없으면 Fusion Hub 설정 사용
+                    voiceClient.UseFusionAppSettings = true;
+
+                    print("Fusion Hub의 Voice App ID 사용");
+                }
+
+                voiceClient.UseFusionAuthValues = true;
+                voiceClient.AutoConnectAndJoin = (mode != GameMode.Single);
+
+                runner.ProvideInput = true;
+
+                NetworkSceneManagerDefault sceneManager = GetComponent<NetworkSceneManagerDefault>();
+
+                if (sceneManager == null)
+                    sceneManager = gameObject.AddComponent<NetworkSceneManagerDefault>();
+
+                NetworkSceneInfo sceneInfo = new NetworkSceneInfo();
+                sceneInfo.AddSceneRef(SceneRef.FromIndex(sceneIndex), LoadSceneMode.Additive);
+
+                StartGameResult result = await runner.StartGame(new StartGameArgs
+                {
+                    GameMode = mode,
+                    ConnectionToken = mode == GameMode.Client ? ExperienceStore.LocalToken() : null,
+                    SessionName = roomName,
+                    PlayerCount = maxPlayers,
+                    Scene = sceneInfo,
+                    SceneManager = sceneManager
+                });
+
+                if (IsQuitting) return false;
+                if (result.Ok)
+                {
+                    print($"Network Start Success : {mode}");
+
+                    // Single 모드에서는 Voice 서버 접속하지 않음
+                    if (mode != GameMode.Single && voiceClient != null)
                     {
-                        bool connected = voiceClient.ConnectAndJoinRoom();
+                        print($"Voice 접속 전 상태 : {voiceClient.ClientState}");
+                        print($"Voice App ID 설정 여부 : {!string.IsNullOrEmpty(voiceClient.Settings?.AppIdVoice)}");
 
-                        print($"Voice 서버 접속 요청 결과 : {connected}");
+                        // 자동 접속이 시작되지 않았다면 직접 접속
+                        if (voiceClient.ClientState.ToString() == "PeerCreated")
+                        {
+                            bool connected = voiceClient.ConnectAndJoinRoom();
+
+                            print($"Voice 서버 접속 요청 결과 : {connected}");
+                        }
                     }
                 }
+                else
+                {
+                    print($"Network Start Failed : {result.ShutdownReason}");
+                }
+
+                return result.Ok;
             }
-            else
+            finally
             {
-                print($"Network Start Failed : {result.ShutdownReason}");
+                isStarting = false;
             }
         }
 

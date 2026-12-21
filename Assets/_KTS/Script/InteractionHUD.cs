@@ -1,6 +1,7 @@
 using Fusion;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace KTS
 {
@@ -20,6 +21,38 @@ namespace KTS
         private PlayerInteraction playerInteraction;
         private Camera mainCamera;
         private ItemOutline currentOutline;
+        private HoldProgressRing boardRing;
+        private bool showBoardProgress;
+
+        private void ShowBoards(EntranceBarricade boards, Collider plank, Vector3 hit)
+        {
+            SetOutline(plank.GetComponent<ItemOutline>());
+            int index = boards.IndexOf(plank);
+            if (itemInfoText) itemInfoText.text = "";
+            if (!boards.InReach(index, playerInteraction.transform.position, hit))
+            {
+                interactionText.text = "판자 정면으로 가까이 다가가세요";
+                return;
+            }
+            bool holding = Keyboard.current != null && Keyboard.current.eKey.isPressed;
+            float seconds = holding && playerInteraction.HeldPlankIndex == index ? playerInteraction.BoardHoldTime : 0f;
+            interactionText.text = seconds > 0f
+                ? $"판자 뜯는 중   {Mathf.Max(0f, boards.HoldSeconds - seconds):0.0}초"
+                : "[E] 꾹 눌러 판자 뜯기";
+            if (seconds <= 0f) return;
+            if (!boardRing)
+            {
+                var go = new GameObject("Board Hold Gauge", typeof(RectTransform), typeof(CanvasRenderer), typeof(HoldProgressRing));
+                boardRing = go.GetComponent<HoldProgressRing>();
+                boardRing.raycastTarget = false;
+                var rect = boardRing.rectTransform;
+                rect.SetParent(crosshair ? crosshair.transform.parent : interactionText.transform.parent, false);
+                rect.sizeDelta = new Vector2(106, 106);
+                rect.anchoredPosition = Vector2.zero;
+            }
+            boardRing.SetProgress(seconds / boards.HoldSeconds);
+            showBoardProgress = true;
+        }
 
         private void Start()
         {
@@ -27,6 +60,14 @@ namespace KTS
         }
 
         private void LateUpdate()
+        {
+            showBoardProgress = false;
+            UpdatePrompt();
+            if (boardRing && boardRing.enabled != showBoardProgress)
+                boardRing.enabled = showBoardProgress;
+        }
+
+        private void UpdatePrompt()
         {
             if (DeathView.LocalDead || !FindLocalPlayer())
             {
@@ -59,9 +100,20 @@ namespace KTS
 
             if (playerInteraction.IsCarrying)
             {
-                SetOutline(null);
-
                 CarryableItem heldItem = playerInteraction.HeldCarryable;
+                if (heldItem && heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp &&
+                    Physics.Raycast(mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)),
+                        out var boxHit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore) &&
+                    boxHit.collider.GetComponentInParent<PackingBox>() is PackingBox box &&
+                    box.Object && box.Object.IsValid)
+                {
+                    SetOutline(box.GetComponent<ItemOutline>());
+                    ShowItemInfo(heldItem);
+                    string action = box.Full ? "상자가 가득 찼습니다" : box.Available ? "[E] 상자에 담기" : "상자 이동 중";
+                    interactionText.text = $"{action}  ({box.Count}/{box.Capacity})";
+                    return;
+                }
+                SetOutline(null);
 
                 if (heldItem != null)
                 {
@@ -101,6 +153,18 @@ namespace KTS
 
             if (Physics.Raycast(ray, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore))
             {
+                if (hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
+                {
+                    ShowBoards(boards, hit.collider, hit.point);
+                    return;
+                }
+                if (EntranceBarricade.BlocksDoor(hit.collider))
+                {
+                    SetOutline(null);
+                    if (itemInfoText) itemInfoText.text = "";
+                    interactionText.text = "판자를 모두 뜯어야 합니다";
+                    return;
+                }
                 var wardrobe = hit.collider.GetComponentInParent<HidingWardrobe>();
                 if (wardrobe && wardrobe.InFront(playerInteraction.transform.position))
                 {
@@ -165,6 +229,12 @@ namespace KTS
 
         private void ShowItemInfo(CarryableItem item)
         {
+            if (item.Container)
+            {
+                var box = item.Container;
+                itemInfoText.text = $"포장 상자  ({box.Count}/{box.Capacity})\n내용물 가치 {box.ContentsValue:N0} G";
+                return;
+            }
             string sizeName = item.Size switch
             {
                 ItemSize.Small => "소형",
@@ -240,6 +310,7 @@ namespace KTS
 
         private void OnDisable()
         {
+            if (boardRing) boardRing.enabled = false;
             ClearUI();
         }
     }
