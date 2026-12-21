@@ -220,6 +220,15 @@ namespace KTS
                     Mathf.Abs(localCenter.z) > halfSize.z)
                     continue;
 
+                if (item.Container)
+                {
+                    var box = item.Container;
+                    if (box.Count == 0 || !loadedItems.Add(item)) continue;
+                    foreach (var entry in box.contents) entry.progress.loaded = true;
+                    CargoCount += box.Count;
+                    CargoValue += box.ContentsValue;
+                    continue;
+                }
                 // 동일한 이삿짐 중복 계산 방지
                 if (!loadedItems.Add(item)) continue;
                 // 첫 실제 적재 이후 꺼내서 다시 운반해도 기여도를 추가하지 않는다.
@@ -265,6 +274,11 @@ namespace KTS
             int points = 0;
             foreach (var cargo in loadedItems)
             {
+                if (cargo.Container)
+                {
+                    points += cargo.Container.Count;
+                    continue;
+                }
                 points += cargo.Size switch
                 {
                     ItemSize.Small => 1,
