@@ -64,7 +64,8 @@ namespace KTS
             for (int i = 0; i < planks.Length; ++i)
                 mounted[i] = new Pose(planks[i].transform.position, planks[i].transform.rotation);
             fallingMask = 0;
-            displayedMask = -1;
+            // 중간 접속 시 이미 뜯긴 판자까지 모두 초기화한다.
+            displayedMask = ~RemovedMask;
             ApplyState();
         }
         public override void Render()
@@ -78,6 +79,11 @@ namespace KTS
                 float elapsed = Mathf.Max(0f, (float)(now - DropTicks[i] * (double)Runner.DeltaTime));
                 AnimateDrop(i, elapsed);
             }
+
+            // 마지막 판자의 낙하와 반동이 끝나면 세 판자를 함께 숨긴다.
+            if (!Locked && fallingMask == 0)
+                foreach (var plank in planks)
+                    plank.gameObject.SetActive(false);
         }
 
         // Offset each landing spot so the three boards remain separately visible.
@@ -147,6 +153,7 @@ namespace KTS
             for (int i = 0; i < planks.Length; ++i)
             {
                 int bit = 1 << i;
+                if (!planks[i].gameObject.activeSelf) planks[i].gameObject.SetActive(true);
                 if ((changed & bit) == 0) continue;
                 bool removed = (displayedMask & bit) != 0;
                 planks[i].enabled = !removed;

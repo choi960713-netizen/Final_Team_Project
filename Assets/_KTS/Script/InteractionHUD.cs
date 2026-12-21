@@ -101,6 +101,14 @@ namespace KTS
             if (playerInteraction.IsCarrying)
             {
                 CarryableItem heldItem = playerInteraction.HeldCarryable;
+                if (heldItem && heldItem.Size == ItemSize.Small && runner.TryGetComponent(out PlayerInputHandler handler) && handler.AimingThrow)
+                {
+                    SetOutline(null);
+                    ShowItemInfo(heldItem);
+                    interactionText.text = handler.ThrowBlocked
+                        ? "던질 공간이 부족합니다" : "[좌클릭 떼기] 던지기";
+                    return;
+                }
                 if (heldItem && heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp &&
                     Physics.Raycast(mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)),
                         out var boxHit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore) &&
@@ -118,7 +126,6 @@ namespace KTS
                 if (heldItem != null)
                 {
                     ShowItemInfo(heldItem);
-
                     if (heldItem.Size == ItemSize.Large)
                     {
                         if (heldItem.IsWaitingForPartner)
@@ -141,7 +148,7 @@ namespace KTS
                     else
                     {
                         interactionText.text = heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp
-                            ? "[E] 내려놓기  [좌클릭] 던지기" : "[E] 내려놓기";
+                            ? "[E] 내려놓기  [좌클릭 유지] 조준" : "[E] 내려놓기";
                     }
                 }
 

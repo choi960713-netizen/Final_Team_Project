@@ -1040,6 +1040,11 @@ namespace KTS
         internal bool FollowThrow(Transform hold, float phase)
         {
             if (!HasStateAuthority || !IsCarried || itemSize != ItemSize.Small || !hold) return false;
+            return TryMoveTo(ThrowPosition(hold, phase), hold.rotation);
+        }
+
+        private Vector3 ThrowPosition(Transform hold, float phase)
+        {
             float windup = Mathf.SmoothStep(0f, 1f, phase * 11f / 8f);
             float swing = Mathf.Clamp01((phase * 11f - 8f) / 3f);
             Vector3 half = GetHalfSize() + Vector3.one * Skin;
@@ -1052,7 +1057,7 @@ namespace KTS
             float side = Mathf.Lerp(0.48f, 0.36f, swing) - Mathf.Min(gripX, 0.28f);
             float rise = 0.78f - 0.12f * swing * swing;
             Vector3 offset = new Vector3(side, rise, forward - hold.localPosition.z);
-            return TryMoveTo(hold.position + hold.rotation * (offset * windup), hold.rotation);
+            return hold.position + hold.rotation * (offset * windup);
         }
 
         internal void ThrowFrom(NetworkObject player, Vector3 velocity)
@@ -1062,17 +1067,61 @@ namespace KTS
             throwVelocity = velocity;
         }
 
+        // Use the same tick integration and swept box for local prediction and host flight.
+        private bool ThrowStep(ref Vector3 velocity, float dt, Vector3 center, Vector3 half,
+            Quaternion rotation, out Vector3 delta, out RaycastHit hit)
+        {
+            velocity.y = Mathf.Max(-maxFallSpeed, velocity.y - gravity * dt);
+            delta = velocity * dt;
+            hit = default;
+            if (delta.sqrMagnitude < 0.00000001f ||
+                !FindObstacle(center, half, delta.normalized, rotation, delta.magnitude + Skin, out hit))
+                return false;
+            delta = delta.normalized * Mathf.Max(0f, hit.distance - Skin);
+            return true;
+        }
+
+        internal int PredictThrow(Transform hold, Vector3 velocity, Vector3[] path, out RaycastHit contact)
+        {
+            Physics.SyncTransforms();
+            Quaternion rotation = hold.rotation;
+            Vector3 half = GetHalfSize();
+            // The hand path is two straight segments: windup then forward swing.
+            Vector3 center = GetCenter(hold.position, rotation);
+            contact = default;
+            for (int segment = 0; segment < 2; segment++)
+            {
+                Vector3 goal = ThrowPosition(hold, segment == 0 ? 8f / 11f : 1f);
+                Vector3 next = GetCenter(goal, rotation);
+                Vector3 step = next - center;
+                if ((step.sqrMagnitude > 0.000001f && FindObstacle(center, half, step.normalized,
+                        rotation, step.magnitude, out _, filter: ContactFilter.WallsOnly)) ||
+                    !CanPlaceAt(goal, rotation, ContactFilter.WallsOnly))
+                    return 0;
+                center = next;
+            }
+            path[0] = center;
+            int count = 1;
+            while (count < path.Length)
+            {
+                bool stop = ThrowStep(ref velocity, Runner.DeltaTime, center, half, rotation,
+                    out var delta, out contact);
+                center += delta;
+                path[count++] = center;
+                if (stop || center.y < -20f) break;
+            }
+            return count;
+        }
+
         private void AdvanceThrow(float dt)
         {
-            throwVelocity.y = Mathf.Max(-maxFallSpeed, throwVelocity.y - gravity * dt);
-            Vector3 delta = throwVelocity * dt;
-            if (delta.sqrMagnitude < 0.00000001f) return;
             Physics.SyncTransforms();
             Quaternion rotation = transform.rotation;
             Vector3 center = GetCenter(transform.position, rotation);
-            if (FindObstacle(center, GetHalfSize(), delta.normalized, rotation, delta.magnitude + Skin, out var hit))
+            bool stop = ThrowStep(ref throwVelocity, dt, center, GetHalfSize(), rotation, out var delta, out var hit);
+            transform.position += delta;
+            if (stop)
             {
-                transform.position += delta.normalized * Mathf.Max(0f, hit.distance - Skin);
                 bool landed = hit.normal.y >= 0.6f && throwVelocity.y <= 0f;
                 if (landed) HandleImpact(throwVelocity.magnitude);
                 else ApplyDamage(wallDamage);
@@ -1080,7 +1129,6 @@ namespace KTS
                 IsFalling = !landed;
                 throwVelocity = Vector3.zero;
             }
-            else transform.position += delta;
             if (transform.position.y < -20f) ResetToOriginalPosition();
         }
 

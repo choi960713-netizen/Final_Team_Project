@@ -140,13 +140,21 @@ namespace KTS
             target.HitTick = (int)Runner.Tick;
         }
 
+        private static Vector3 ThrowDirection(Vector2 look) =>
+            Quaternion.Euler(Mathf.Clamp(look.x, -85f, 45f), look.y, 0f) * Vector3.forward;
+
+        private Vector3 ThrowVelocity(Vector3 direction) => direction * throwSpeed + Vector3.up * throwLift;
+
+        internal int PreviewThrow(CarryableItem item, Vector2 look, Vector3[] path, out RaycastHit hit) =>
+            item.PredictThrow(holdPoint, ThrowVelocity(ThrowDirection(look)), path, out hit);
+
         private void StartThrow(Vector2 look)
         {
             var item = HeldCarryable;
             if (!item || item.Size != ItemSize.Small || item.Carrier != Object || !item.IsCarried) return;
             if (!float.IsFinite(look.x) || !float.IsFinite(look.y)) return;
             actionItem = item;
-            actionDirection = Quaternion.Euler(Mathf.Clamp(look.x, -85f, 45f), look.y, 0f) * Vector3.forward;
+            actionDirection = ThrowDirection(look);
             ActionKind = 1;
             ActionTick = (int)Runner.Tick;
         }
@@ -383,7 +391,7 @@ namespace KTS
                 return;
             }
             if (elapsed < ReleaseTime) return;
-            actionItem.ThrowFrom(Object, actionDirection * throwSpeed + Vector3.up * throwLift);
+            actionItem.ThrowFrom(Object, ThrowVelocity(actionDirection));
             actionItem = null;
         }
 
@@ -484,10 +492,14 @@ namespace KTS
             }
 
             if (ActionActive || DeathView.Eliminated(this)) return;
+            if (HeldItem && HeldItem.Id == input.ThrowReleaseItem)
+            {
+                StartThrow(input.LookRotation);
+                return;
+            }
             if (input.Buttons.WasPressed(previousButtons, PlayerButton.ItemAction))
             {
-                if (HeldItem) StartThrow(input.LookRotation);
-                else StartSlap(input.LookRotation);
+                if (!HeldItem) StartSlap(input.LookRotation);
                 return;
             }
 

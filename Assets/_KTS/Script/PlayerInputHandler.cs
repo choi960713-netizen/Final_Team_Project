@@ -9,6 +9,87 @@ namespace KTS
         private GameplayInput gameplayInput;
         private bool resetJump;
         private bool resetInteract;
+        private CarryableItem aimedItem;
+        private readonly Vector3[] trajectory = new Vector3[241];
+        private LineRenderer arc, impact;
+        private Material previewMaterial;
+
+        public bool AimingThrow => aimedItem != null;
+        public bool ThrowBlocked { get; private set; }
+
+        private void CancelAim()
+        {
+            aimedItem = null;
+            gameplayInput.ThrowReleaseItem = default;
+            if (arc) arc.enabled = false;
+            if (impact) impact.enabled = false;
+        }
+
+        private LineRenderer CreateLine(string label, float width, Color tint)
+        {
+            var go = new GameObject(label);
+            go.transform.SetParent(transform, false);
+            var line = go.AddComponent<LineRenderer>();
+            line.sharedMaterial = previewMaterial;
+            line.useWorldSpace = true;
+            line.startColor = line.endColor = tint;
+            line.widthMultiplier = width;
+            line.numCapVertices = 4;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            return line;
+        }
+
+        private void LateUpdate()
+        {
+            if (arc) arc.enabled = false;
+            if (impact) impact.enabled = false;
+            if (!aimedItem) return;
+            var local = PlayerStatus.Local;
+            if (!local || !local.Object || !local.Object.IsValid || local.IsEliminated ||
+                !local.Interaction || !aimedItem.Object || !aimedItem.Object.IsValid ||
+                local.Interaction.HeldItem != aimedItem.Object || local.Interaction.ActionActive ||
+                !Application.isFocused || Cursor.lockState != CursorLockMode.Locked)
+            {
+                CancelAim();
+                return;
+            }
+            if (!arc)
+            {
+                previewMaterial = new Material(Shader.Find("Sprites/Default"));
+                arc = CreateLine("Throw path", 0.025f, new Color(1f, 0.94f, 0.72f, 0.94f));
+                impact = CreateLine("Throw contact", 0.024f, new Color(1f, 0.71f, 0.24f));
+                impact.loop = true;
+                impact.positionCount = 40;
+            }
+
+            int count = local.Interaction.PreviewThrow(aimedItem, LookRotation, trajectory, out var hit);
+            ThrowBlocked = count == 0;
+            if (ThrowBlocked)
+            {
+                impact.enabled = false;
+                return;
+            }
+            arc.positionCount = count;
+            for (int i = 0; i < count; i++) arc.SetPosition(i, trajectory[i]);
+            arc.enabled = true;
+            impact.enabled = hit.collider && hit.distance > 0f;
+            if (!impact.enabled) return;
+            Vector3 center = hit.point + hit.normal * 0.018f;
+            Quaternion plane = Quaternion.FromToRotation(Vector3.forward, hit.normal);
+            for (int i = 0; i < impact.positionCount; i++)
+            {
+                float angle = i * 2f * Mathf.PI / impact.positionCount;
+                impact.SetPosition(i, center + plane * new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * 0.145f);
+            }
+        }
+
+        private void OnDisable() => CancelAim();
+
+        private void OnDestroy()
+        {
+            if (previewMaterial) Destroy(previewMaterial);
+        }
 
         public Vector2 LookRotation => gameplayInput.LookRotation;
 
@@ -19,13 +100,18 @@ namespace KTS
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                CancelAim();
                 return;
             }
 
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
 
-            if (keyboard == null || mouse == null) return;
+            if (keyboard == null || mouse == null)
+            {
+                CancelAim();
+                return;
+            }
 
             if (resetJump)
             {
@@ -43,12 +129,31 @@ namespace KTS
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                CancelAim();
                 return;
             }
 
             gameplayInput.Buttons.Set(PlayerButton.PushHeld, mouse.leftButton.isPressed);
             if (mouse.leftButton.wasPressedThisFrame)
-                gameplayInput.Buttons.Set(PlayerButton.ItemAction, true);
+            {
+                var local = PlayerStatus.Local;
+                var interaction = local && local.Object && local.Object.IsValid ? local.Interaction : null;
+                var item = interaction && interaction.HeldItem && interaction.HeldItem.IsValid
+                    ? interaction.HeldCarryable : null;
+                if (item && item.Size == ItemSize.Small)
+                {
+                    if (!item.IsPickingUp && !interaction.ActionActive) aimedItem = item;
+                }
+                else gameplayInput.Buttons.Set(PlayerButton.ItemAction, true);
+            }
+
+            // Only a physical release can launch. Cleared menu inputs are never a release.
+            if (aimedItem && mouse.leftButton.wasReleasedThisFrame)
+            {
+                if (aimedItem.Object && aimedItem.Object.IsValid)
+                    gameplayInput.ThrowReleaseItem = aimedItem.Object.Id;
+                aimedItem = null;
+            }
 
             // 트럭 출발 입력
             if (Keyboard.current.fKey.wasPressedThisFrame)
@@ -95,10 +200,12 @@ namespace KTS
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                CancelAim();
             }
 
             // 현재 입력값 복사
             GameplayInput input = gameplayInput;
+            gameplayInput.ThrowReleaseItem = default;
 
             // 버튼 입력 초기화
             gameplayInput.Buttons.Set(PlayerButton.ItemAction, false);
@@ -114,6 +221,7 @@ namespace KTS
 
         internal void ResetForScene()
         {
+            CancelAim();
             gameplayInput = default;
             resetJump = resetInteract = false;
         }
