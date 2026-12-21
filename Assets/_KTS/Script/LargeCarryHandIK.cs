@@ -184,9 +184,86 @@ namespace KTS
             }
         }
 
+        private Pose lastBoardGrip;
+        private float boardBlend;
+        private float lastPull;
+
+        private bool PoseBoard()
+        {
+            if (!ready || !interaction || !interaction.Object || !interaction.Object.IsValid ||
+                interaction.IsCarrying || interaction.ActionActive || interaction.Shelter || DeathView.Eliminated(interaction))
+            {
+                boardBlend = 0f;
+                return false;
+            }
+
+            bool gripping = interaction.TryBoardPose(out Pose grip, out float progress);
+            if (gripping)
+            {
+                lastBoardGrip = grip;
+                boardBlend = Mathf.SmoothStep(0f, 1f, interaction.BoardHoldTime / 0.16f);
+                // Two preparatory tugs and a stronger final pull, timed by the host.
+                float phase = Mathf.InverseLerp(0.10f, 1f, progress);
+                float pulse = Mathf.Sin(phase * 2.5f * Mathf.PI);
+                lastPull = pulse * pulse * Mathf.Lerp(0.60f, 1f, phase);
+            }
+            else
+            {
+                boardBlend = Mathf.MoveTowards(boardBlend, 0f, Time.deltaTime / 0.15f);
+                if (boardBlend <= 0f) return false;
+                grip = lastBoardGrip;
+                grip.position -= grip.forward * (0.12f * (1f - boardBlend));
+            }
+
+            float weight = boardBlend;
+            transform.rotation = Quaternion.Slerp(transform.rotation,
+                Quaternion.LookRotation(grip.forward, Vector3.up), weight);
+            IsPosing = true;
+            Vector3 l = grip.position - grip.right * 0.215f;
+            Vector3 r = grip.position + grip.right * 0.215f;
+            Quaternion left = grip.rotation * Quaternion.Euler(leftRotationOffset);
+            Quaternion right = grip.rotation * Quaternion.Euler(rightRotationOffset);
+            leftIKTarget.SetPositionAndRotation(l - left * PalmOffset, left);
+            rightIKTarget.SetPositionAndRotation(r - right * PalmOffset, right);
+
+            // Keep the contact points fixed while the torso rocks away from the door.
+            animatedHipPosition = hips.localPosition;
+            stanceApplied = true;
+            Vector3 lf = leftFoot ? leftFoot.position : Vector3.zero;
+            Vector3 rf = rightFoot ? rightFoot.position : Vector3.zero;
+            Vector3 shoulders = (leftArm.data.root.position + rightArm.data.root.position) * 0.5f;
+            Vector3 wrists = (leftIKTarget.position + rightIKTarget.position) * 0.5f;
+            float low = Mathf.InverseLerp(0.15f, 0.55f, shoulders.y - wrists.y);
+            float high = Mathf.InverseLerp(0.1f, 0.48f, wrists.y - shoulders.y);
+            Vector3 shift = Vector3.ProjectOnPlane(grip.position - shoulders, Vector3.up)
+                - transform.forward * Mathf.Lerp(0.40f, 0.29f, high);
+            hips.position += (Vector3.ClampMagnitude(shift, maxStanceShift)
+                - Vector3.up * (low * maxKneeDrop + lastPull * 0.025f * (1f - high))) * weight;
+            carrySpinePose = spine.localRotation;
+            carryLeanApplied = true;
+            float lean = 7f + 12f * low - 15f * lastPull;
+            spine.rotation = Quaternion.AngleAxis(lean * weight, transform.right) * spine.rotation;
+
+            float shortfall = Mathf.Max(MissingReach(leftArm), MissingReach(rightArm));
+            if (shortfall > 0f)
+            {
+                shoulders = (leftArm.data.root.position + rightArm.data.root.position) * 0.5f;
+                Vector3 correction = (wrists - shoulders).normalized * (shortfall + 0.015f);
+                correction.y = Mathf.Clamp(correction.y, -0.12f, 0.055f);
+                hips.position += Vector3.ClampMagnitude(correction, 0.16f) * weight;
+            }
+            if (leftFoot) PlantFoot(leftFoot, lf);
+            if (rightFoot) PlantFoot(rightFoot, rf);
+            CarryArm(leftArm, -1f, weight);
+            CarryArm(rightArm, 1f, weight);
+            CurlFingers(leftIndex, leftArm.data.tip, l, -grip.forward, 0.035f, weight);
+            CurlFingers(rightIndex, rightArm.data.tip, r, -grip.forward, 0.035f, weight);
+            return true;
+        }
+
         private void LateUpdate()
         {
-            if (PosePush()) return;
+            if (PoseBoard() || PosePush()) return;
             if (!TryGetItem(out var item))
             {
                 ResetPose();
@@ -519,6 +596,7 @@ namespace KTS
 
         private void OnDisable()
         {
+            boardBlend = 0f;
             ResetPose();
         }
 

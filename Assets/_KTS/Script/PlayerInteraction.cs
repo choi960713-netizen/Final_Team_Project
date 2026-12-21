@@ -350,6 +350,8 @@ namespace KTS
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
+            if (BoardHoldTime > 0f && ((int)Runner.Tick - lastBoardTick > 1 || Shelter || DeathView.Eliminated(this)))
+                CancelBoards();
             CheckSlapContact();
             if (Pushing)
             {
@@ -385,10 +387,74 @@ namespace KTS
             actionItem = null;
         }
 
+        [Networked] internal float BoardHoldTime { get; private set; }
+        [Networked] internal int HeldPlankIndex { get; private set; }
+        [Networked] private NetworkObject BoardTarget { get; set; }
+        [Networked] private float BoardGripAlong { get; set; }
+        private EntranceBarricade heldBoards;
+
+        internal bool TryBoardPose(out Pose grip, out float progress)
+        {
+            grip = default;
+            progress = 0f;
+            if (BoardHoldTime <= 0f || !BoardTarget || !BoardTarget.IsValid ||
+                !BoardTarget.TryGetComponent(out EntranceBarricade boards)) return false;
+            progress = Mathf.Clamp01(BoardHoldTime / boards.HoldSeconds);
+            return boards.GripPose(HeldPlankIndex, BoardGripAlong, out grip);
+        }
+
+        private int lastBoardTick;
+
+        private void CancelBoards()
+        {
+            BoardHoldTime = 0f;
+            heldBoards = null;
+            BoardTarget = null;
+            HeldPlankIndex = -1;
+        }
+
+        private void HoldBoards(EntranceBarricade boards, int index, Vector3 hit)
+        {
+            if (index < 0 || boards.Runner != Runner || !boards.HasStateAuthority) return;
+            if (!boards.InReach(index, transform.position, hit) ||
+                (heldBoards && Mathf.Abs(Vector3.Dot(transform.position - boards.transform.position,
+                    boards.transform.forward) - BoardGripAlong) > 0.24f))
+            {
+                CancelBoards();
+                return;
+            }
+            if (!heldBoards)
+            {
+                BoardTarget = boards.Object;
+                BoardGripAlong = boards.GripAlong(index, transform.position, hit);
+            }
+            HeldPlankIndex = index;
+            heldBoards = boards;
+            lastBoardTick = (int)Runner.Tick;
+            BoardHoldTime += Runner.DeltaTime;
+            if (BoardHoldTime + 0.00001f < boards.HoldSeconds) return;
+            boards.RemovePlank(index);
+            CancelBoards();
+        }
+
         public void ProcessInput(GameplayInput input, NetworkButtons previousButtons)
         {
             if (!HasStateAuthority) return;
             if (cameraRoot == null || holdPoint == null) return;
+
+            if (BoardHoldTime > 0f)
+            {
+                if (!HeldItem && !Shelter && !ActionActive && !DeathView.Eliminated(this) &&
+                    input.Buttons.IsSet(PlayerButton.Interact) && heldBoards &&
+                    (int)Runner.Tick - lastBoardTick == 1 &&
+                    TryRaycastInteraction(input.LookRotation, out var boardHit) &&
+                    heldBoards.IndexOf(boardHit.collider) == HeldPlankIndex)
+                {
+                    HoldBoards(heldBoards, HeldPlankIndex, boardHit.point);
+                    return;
+                }
+                CancelBoards();
+            }
 
             // 소형 및 중형 운반 처리
             if (HeldItem != null)
@@ -428,6 +494,12 @@ namespace KTS
             // E키 상호작용
             if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
             bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit, 4.5f);
+            if (hitSomething && !HeldItem && hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
+            {
+                if (hit.distance <= interactionDistance) HoldBoards(boards, boards.IndexOf(hit.collider), hit.point);
+                return;
+            }
+            if (hitSomething && EntranceBarricade.BlocksDoor(hit.collider)) return;
             if (hitSomething && hit.collider.GetComponentInParent<MansionDoorInteract>() is MansionDoorInteract mansion &&
                 mansion.TryToggle(this, hit)) return;
             hitSomething = hitSomething && hit.distance <= interactionDistance;
