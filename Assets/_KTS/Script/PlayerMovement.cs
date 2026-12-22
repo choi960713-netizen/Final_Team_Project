@@ -315,7 +315,7 @@ namespace KTS
             if (interaction && interaction.Shelter && interaction.Shelter.Concealed)
             {
                 var cabinet = interaction.Shelter.transform;
-                mainCamera.transform.SetPositionAndRotation(cabinet.TransformPoint(0,1.42f,.72f), cabinet.rotation);
+                mainCamera.transform.SetPositionAndRotation(cabinet.TransformPoint(0, 1.42f, .72f), cabinet.rotation);
                 return;
             }
             Vector2 look = inputHandler.LookRotation;
@@ -335,13 +335,13 @@ namespace KTS
         {
             if (Event.current.type != EventType.Repaint || !Object || !Object.IsValid || !HasInputAuthority ||
                 !interaction || !interaction.Shelter || !interaction.Shelter.Concealed) return;
-            float shut = 1f - Mathf.Clamp01(Quaternion.Angle(Quaternion.identity, interaction.Shelter.left.localRotation)/101f);
-            float w = Screen.width*.436f*shut;
-            var color=GUI.color;
-            GUI.color=new Color(.027f,.016f,.012f,1);
-            GUI.DrawTexture(new Rect(0,0,w,Screen.height),Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(Screen.width-w,0,w,Screen.height),Texture2D.whiteTexture);
-            GUI.color=color;
+            float shut = 1f - Mathf.Clamp01(Quaternion.Angle(Quaternion.identity, interaction.Shelter.left.localRotation) / 101f);
+            float w = Screen.width * .436f * shut;
+            var color = GUI.color;
+            GUI.color = new Color(.027f, .016f, .012f, 1);
+            GUI.DrawTexture(new Rect(0, 0, w, Screen.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(Screen.width - w, 0, w, Screen.height), Texture2D.whiteTexture);
+            GUI.color = color;
         }
         private Animator firstPersonModel;
         private Renderer[] fullBody;
