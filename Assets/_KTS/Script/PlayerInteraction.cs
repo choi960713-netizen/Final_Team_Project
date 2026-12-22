@@ -445,6 +445,25 @@ namespace KTS
             CancelBoards();
         }
 
+        private TruckDelivery questTruck;
+        private float nextTruckSearch;
+        internal TruckDelivery QuestTruck
+        {
+            get
+            {
+                if (!questTruck || !questTruck.Object || !questTruck.Object.IsValid)
+                {
+                    if (Time.unscaledTime < nextTruckSearch) return null;
+                    nextTruckSearch = Time.unscaledTime + 1f;
+                    foreach (var truck in FindObjectsByType<TruckDelivery>(FindObjectsSortMode.None))
+                        if (truck.Object && truck.Object.IsValid && truck.Runner == Runner)
+                            return questTruck = truck;
+                    return null;
+                }
+                return questTruck;
+            }
+        }
+
         public void ProcessInput(GameplayInput input, NetworkButtons previousButtons)
         {
             if (!HasStateAuthority) return;
@@ -506,6 +525,13 @@ namespace KTS
             // E키 상호작용
             if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
             bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit, 4.5f);
+            if (!HeldItem && !Shelter && QuestTruck is TruckDelivery truck &&
+                truck.LookingAtOperator(new Ray(cameraRoot.position,
+                    Quaternion.Euler(input.LookRotation.x, input.LookRotation.y, 0f) * Vector3.forward), interactionDistance, hit))
+            {
+                truck.TalkToOperator();
+                return;
+            }
             if (hitSomething && !HeldItem && hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
             {
                 if (hit.distance <= interactionDistance) HoldBoards(boards, boards.IndexOf(hit.collider), hit.point);
