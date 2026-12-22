@@ -408555,6 +408555,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.EntranceBarricade
   holdSeconds: 2
+  leftStatue: {fileID: 1977994505}
+  rightStatue: {fileID: 2081741030}
+  statueLine: {x: 7.18, y: 1, z: 0.14}
   planks:
   - {fileID: 1856670014}
   - {fileID: 1856670024}
@@ -438311,8 +438314,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1977994497}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 18, y: 2.169538, z: -3.6730003}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 7.18, y: 2.169538, z: -0.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -438321,7 +438324,7 @@ Transform:
   - {fileID: 1826442049}
   - {fileID: 1078840200}
   m_Father: {fileID: 1348000206}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!114 &1977994500
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -438401,7 +438404,7 @@ MonoBehaviour:
   repeatRhythmMinSeconds: 10
   repeatRhythmMaxSeconds: 20
   largeCarryGrip: {fileID: 1977994500}
-  soloMaxTilt: 35
+  soloMaxTilt: 5
   soloGroundStep: 0.25
   soloGroundDrop: 0.6
   soloMaxHandDrift: 0.8
@@ -461554,8 +461557,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2081741022}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
-  m_LocalPosition: {x: 17.846926, y: 2.169538, z: 4.263448}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 7.18, y: 2.169538, z: 1.16}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -461564,7 +461567,7 @@ Transform:
   - {fileID: 607626213}
   - {fileID: 1456040716}
   m_Father: {fileID: 1348000206}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!114 &2081741025
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -461644,7 +461647,7 @@ MonoBehaviour:
   repeatRhythmMinSeconds: 10
   repeatRhythmMaxSeconds: 20
   largeCarryGrip: {fileID: 2081741025}
-  soloMaxTilt: 35
+  soloMaxTilt: 5
   soloGroundStep: 0.25
   soloGroundDrop: 0.6
   soloMaxHandDrift: 0.8

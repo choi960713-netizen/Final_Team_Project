@@ -56,9 +56,68 @@ namespace KTS
             showBoardProgress = true;
         }
 
+        private EntranceBarricade entrance;
+        private GameObject entranceTip;
+        private bool entranceShown, statueShown;
+        private TMP_Text tipTitle, tipInstructions;
+        private float tipRemaining;
+
         private void Start()
         {
+            foreach (var barrier in FindObjectsByType<EntranceBarricade>(FindObjectsSortMode.None))
+                if (barrier.gameObject.scene == gameObject.scene)
+                {
+                    entrance = barrier;
+                    break;
+                }
             ClearUI();
+        }
+
+        // 각 클라이언트에서 처음 문 앞에 온 순간만 안내한다. 메뉴나 대화 중에는 표시 시간을 보존한다.
+        private void UpdateEntranceTip(bool available)
+        {
+            bool boards = entrance && entrance.NeedsRemoval;
+            bool statues = entrance && !boards && available && (!statueShown || tipRemaining > 0f) &&
+                entrance.InsideFoyer(playerInteraction.transform.position) && entrance.StatuesBlockPath();
+            if (!available || dialogue.IsVisible || (!boards && !statues))
+            {
+                if (entranceTip && entranceTip.activeSelf) entranceTip.SetActive(false);
+                return;
+            }
+            if (boards && !entranceShown && !entrance.AtEntrance(playerInteraction.transform.position)) return;
+            if (!entranceTip)
+            {
+                entranceTip = new GameObject("EntranceTutorial", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                var rect = (RectTransform)entranceTip.transform;
+                rect.SetParent(interactionText.canvas.transform, false);
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
+                rect.anchoredPosition = new Vector2(0, -32);
+                rect.sizeDelta = new Vector2(Mathf.Min(840f, ((RectTransform)rect.parent).rect.width * 0.65f), 144f);
+                var background = entranceTip.GetComponent<UnityEngine.UI.Image>();
+                background.color = new Color(0.045f, 0.065f, 0.078f, 0.95f);
+                background.raycastTarget = false;
+                tipTitle = OperatorDialogue.Label(rect, "Title", interactionText, 12, 38, 27,
+                    new Color32(249, 207, 125, 255));
+                tipInstructions = OperatorDialogue.Label(rect, "Instructions", interactionText, 50, 80, 26, Color.white);
+            }
+            if (statues && !statueShown)
+            {
+                statueShown = true;
+                tipRemaining = 7f;
+                tipTitle.text = "동상이 길을 막고 있어요";
+                tipInstructions.text = "안쪽 문 앞의 동상을 옮겨 통로를 만드세요.\n동상 앞에서 <color=#9AE7C9>[E]</color>로 잡고 <color=#9AE7C9>[S]</color>로 뒤로 당기세요.";
+            }
+            else if (boards && !entranceShown)
+            {
+                entranceShown = true;
+                tipRemaining = 6f;
+                tipTitle.text = "저택 입구";
+                tipInstructions.text =
+                    "판자를 모두 뜯어야 저택 문을 열 수 있어요.\n판자 가까이 다가가 하나씩 바라보며 <color=#9AE7C9>[E]</color>를 꾹 누르세요.";
+            }
+            bool visible = tipRemaining > 0f;
+            if (entranceTip.activeSelf != visible) entranceTip.SetActive(visible);
+            if (visible) tipRemaining -= Time.unscaledDeltaTime;
         }
 
         private void LateUpdate()
@@ -66,10 +125,24 @@ namespace KTS
             showBoardProgress = false;
             lookingAtOperator = false;
             UpdatePrompt();
+            bool available = false;
             if (playerInteraction && playerInteraction.Object && playerInteraction.Object.IsValid && runner && runner.IsRunning &&
                 !DeathView.LocalDead && Cursor.lockState == CursorLockMode.Locked && interactionText && !playerInteraction.Shelter)
-                dialogue.Refresh(playerInteraction.QuestTruck, interactionText, lookingAtOperator);
-            else dialogue.Hide();
+            {
+                var truck = playerInteraction.QuestTruck;
+                dialogue.Refresh(truck, interactionText, lookingAtOperator);
+                available = Application.isFocused && !GameOptionManager.IsOpen && !CharacterCabinet.IsOpen &&
+                    !EmoteMenu.IsOpen && !DeliveryScoreboard.IsOpen;
+                if (available && Keyboard.current != null && Keyboard.current.tabKey.isPressed)
+                    dialogue.Track(truck, interactionText);
+                else dialogue.HideTracker();
+            }
+            else
+            {
+                dialogue.Hide();
+                dialogue.HideTracker();
+            }
+            UpdateEntranceTip(available);
             if (boardRing && boardRing.enabled != showBoardProgress)
                 boardRing.enabled = showBoardProgress;
         }
@@ -341,6 +414,8 @@ namespace KTS
         private void OnDisable()
         {
             dialogue.Hide();
+            dialogue.HideTracker();
+            if (entranceTip) entranceTip.SetActive(false);
             if (boardRing) boardRing.enabled = false;
             ClearUI();
         }
