@@ -69,6 +69,71 @@ namespace KTS
         internal float ActionSeconds => ActionKind == 0 ? -1f :
             (float)(HasStateAuthority ? Runner.LocalRenderTime : Runner.RemoteRenderTime) - ActionTick * Runner.DeltaTime;
 
+        // Cosmetic events only. Never use the carry action lock for a slap or reaction.
+        internal const float SlapDuration = 46f / 30f;
+        internal const float HitDuration = 32f / 30f;
+        [SerializeField, Min(0.1f)] private float slapRange = 1.25f;
+        [Networked] private int SlapTick { get; set; }
+        [Networked] private int HitTick { get; set; }
+        private bool slapPending;
+        private readonly RaycastHit[] slapHits = new RaycastHit[32];
+
+        private float RenderAge(int tick) => tick == 0 ? -1f :
+            (float)(HasStateAuthority ? Runner.LocalRenderTime : Runner.RemoteRenderTime) - tick * Runner.DeltaTime;
+        internal float SlapAge => RenderAge(SlapTick);
+        internal float HitAge => RenderAge(HitTick);
+
+        private void StartSlap(Vector2 look)
+        {
+            if (Shelter || (SlapTick != 0 && ((int)Runner.Tick - SlapTick) * Runner.DeltaTime < SlapDuration))
+                return;
+            // A quick click on pushable furniture still belongs to the push interaction.
+            if (TryRaycastInteraction(look, out var hit) &&
+                hit.collider.GetComponentInParent<CarryableItem>() is CarryableItem item &&
+                item.Size != ItemSize.Small) return;
+            SlapTick = (int)Runner.Tick;
+            slapPending = true;
+        }
+
+        private void CheckSlapContact()
+        {
+            if (!slapPending) return;
+            if (HeldItem || ActionActive || Shelter || DeathView.Eliminated(this))
+            {
+                slapPending = false;
+                SlapTick = 0;
+                return;
+            }
+            if (((int)Runner.Tick - SlapTick) * Runner.DeltaTime < 20f / 30f) return;
+            slapPending = false;
+            Vector3 origin = cameraRoot.position;
+            float best = slapRange;
+            PlayerInteraction target = null;
+            var scene = gameObject.scene.GetPhysicsScene();
+            Physics.SyncTransforms();
+            foreach (var player in Runner.ActivePlayers)
+            {
+                if (!Runner.TryGetPlayerObject(player, out var obj) || obj == Object ||
+                    !obj.TryGetComponent(out PlayerInteraction other) || !other.HasStateAuthority ||
+                    !other.cameraRoot || other.Shelter || DeathView.Eliminated(other)) continue;
+                Vector3 delta = other.cameraRoot.position - origin;
+                float distance = delta.magnitude;
+                if (distance > best || Vector3.Dot(transform.forward, delta.normalized) < 0.8f) continue;
+                int count = scene.Raycast(origin, delta.normalized, slapHits, distance,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool blocked = count == slapHits.Length;
+                for (int i = 0; i < count && !blocked; i++)
+                {
+                    var owner = slapHits[i].collider.GetComponentInParent<PlayerInteraction>();
+                    blocked = owner != this && owner != other;
+                }
+                if (blocked) continue;
+                best = distance;
+                target = other;
+            }
+            if (target) target.HitTick = (int)Runner.Tick;
+        }
+
         private void StartThrow(Vector2 look)
         {
             var item = HeldCarryable;
@@ -279,6 +344,7 @@ namespace KTS
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
+            CheckSlapContact();
             if (Pushing)
             {
                 if (!actionItem || !actionItem.Object || !actionItem.Object.IsValid ||
@@ -348,13 +414,17 @@ namespace KTS
             if (ActionActive || DeathView.Eliminated(this)) return;
             if (input.Buttons.WasPressed(previousButtons, PlayerButton.ItemAction))
             {
-                StartThrow(input.LookRotation);
+                if (HeldItem) StartThrow(input.LookRotation);
+                else StartSlap(input.LookRotation);
                 return;
             }
 
             // E키 상호작용
             if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
-            bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit);
+            bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit, 4.5f);
+            if (hitSomething && hit.collider.GetComponentInParent<MansionDoorInteract>() is MansionDoorInteract mansion &&
+                mansion.TryToggle(this, hit)) return;
+            hitSomething = hitSomething && hit.distance <= interactionDistance;
             if (hitSomething && !HeldItem && hit.collider.GetComponentInParent<HidingWardrobe>() is HidingWardrobe wardrobe)
             {
                 wardrobe.Enter(this);
@@ -367,13 +437,13 @@ namespace KTS
                 TryPickup(hit.collider);
         }
 
-        private bool TryRaycastInteraction(Vector2 lookRotation, out RaycastHit hit)
+        private bool TryRaycastInteraction(Vector2 lookRotation, out RaycastHit hit, float minimumRange = 0f)
         {
             Vector3 origin = cameraRoot.position;
             Vector3 direction = Quaternion.Euler(lookRotation.x, lookRotation.y, 0f) * Vector3.forward;
             Physics.SyncTransforms();
             return gameObject.scene.GetPhysicsScene().Raycast(origin, direction, out hit,
-                interactionDistance, interactionMask, QueryTriggerInteraction.Ignore);
+                Mathf.Max(interactionDistance, minimumRange), interactionMask, QueryTriggerInteraction.Ignore);
         }
 
         // 물건 들기

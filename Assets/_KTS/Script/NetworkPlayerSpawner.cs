@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Fusion;
 using Fusion.Sockets;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace KTS
 {
@@ -15,9 +16,46 @@ namespace KTS
         private readonly Dictionary<PlayerRef, NetworkObject> spawnedPlayers = new();
         private readonly Dictionary<PlayerRef, int> occupiedSlots = new();
 
+        private bool restarting;
+        private float unanimousSince = -1f;
+
+        internal void UseSpawnPoint(NetworkPlayerSpawner sceneSpawner)
+        {
+            spawnPoint = sceneSpawner.spawnPoint;
+        }
+
+        internal void CheckRestart(NetworkRunner runner)
+        {
+            if (restarting || !runner.IsSceneAuthority || runner.IsSceneManagerBusy) return;
+            if (!PlayerStatus.Local || !PlayerStatus.Local.IsEliminated ||
+                !PlayerStatus.AllDead(runner, out int votes, out int total) || votes != total)
+            {
+                unanimousSince = -1f;
+                return;
+            }
+
+            // Let everyone see the final count and recheck membership before reloading.
+            if (unanimousSince < 0f) unanimousSince = Time.unscaledTime;
+            if (Time.unscaledTime - unanimousSince < 0.6f) return;
+            int buildIndex = SceneManager.GetActiveScene().buildIndex;
+            if (buildIndex < 0) return;
+            restarting = true;
+            unanimousSince = -1f;
+            foreach (var obj in spawnedPlayers.Values)
+                if (obj && obj.IsValid) runner.Despawn(obj);
+            spawnedPlayers.Clear();
+            occupiedSlots.Clear();
+            runner.LoadScene(SceneRef.FromIndex(buildIndex), LoadSceneMode.Single, LocalPhysicsMode.None, true);
+        }
+
         public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
         {
-            if (!runner.IsServer) return;
+            if (!runner.IsServer || restarting) return;
+            SpawnPlayer(runner, player);
+        }
+
+        private void SpawnPlayer(NetworkRunner runner, PlayerRef player)
+        {
             if (spawnedPlayers.ContainsKey(player)) return;
 
             int slot = 0;
@@ -89,16 +127,24 @@ namespace KTS
         public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason) { }
         public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token) { }
         public void OnConnectFailed(NetworkRunner runner, NetAddress remoteAddress, NetConnectFailedReason reason) { }
-        public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message) { }
         public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList) { }
         public void OnCustomAuthenticationResponse(NetworkRunner runner, Dictionary<string, object> data) { }
         public void OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken) { }
         public void OnSceneLoadDone(NetworkRunner runner)
         {
             if (!runner.IsServer) return;
+            if (restarting)
+            {
+                restarting = false;
+                foreach (var id in runner.ActivePlayers)
+                    SpawnPlayer(runner, id);
+            }
             ItemSpawnPoint.RollScene(runner);
         }
-        public void OnSceneLoadStart(NetworkRunner runner) { }
+        public void OnSceneLoadStart(NetworkRunner runner)
+        {
+            GetComponent<PlayerInputHandler>().ResetForScene();
+        }
         public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
         public void OnObjectEnterAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
         public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data) { }

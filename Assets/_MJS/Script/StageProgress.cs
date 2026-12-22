@@ -6,7 +6,7 @@ using KTS;
 
 namespace MJS
 {
-    // 배송으로 번 "누적 수익"에 비례해 진행도를 보여주고, 가득 차면 스테이지 클리어 처리한다.
+    // 배송으로 번 누적 수익에 따라 진행도를 보여주고, 목표 달성 시 퇴근 버튼을 활성화한다.
     // 역할 분담:
     //   판정(클리어 여부)   : 호스트만 결정 → [Networked] StageCleared로 모두에게 복제
     //   표시(바, 숫자, UI)  : 모든 피어가 Render에서 복제된 값을 읽어서 각자 화면에 그림
@@ -17,7 +17,7 @@ namespace MJS
         [SerializeField] private TruckDelivery truck;       // TotalEarned를 읽을 트럭
 
         [Header("Goal")]
-        [SerializeField, Min(1)] private int goalMoney = 10000;   // 이 금액에 도달하면 클리어
+        [SerializeField, Min(1)] private int goalMoney = 10000;   // 이 금액에 도달하면 퇴근 버튼 활성화
 
         [Header("Progress UI (Cube_3 자식 캔버스)")]
         [SerializeField] private Image fillImage;           // Image Type = Filled 로 설정할 것
@@ -26,27 +26,77 @@ namespace MJS
         [SerializeField] private TMP_Text progressText;     // "3,500 / 10,000" 같은 표시 (없어도 동작)
 
         [Header("Clear UI")]
-        [SerializeField] private GameObject clearPanel;     // 평소엔 꺼둔 "STAGE CLEAR" 패널
+        [SerializeField] private GameObject clearPanel;     // 실제 클리어 화면 (GameClearCanvas)
+        [SerializeField] private GameObject finishButton;       // 목표 달성 후 표시되는 퇴근 버튼
 
         // 호스트가 한 번만 true로 바꾼다. [Networked]라서 나중에 접속한 클라이언트도 같은 값을 본다.
         [Networked] public NetworkBool StageCleared { get; private set; }
 
-        // =====================================================================
-        // [호스트] 클리어 판정. 틱마다 한 번씩 검사한다.
-        // =====================================================================
+        private bool clearRequested; // 호스트에서 다음 네트워크 틱에 처리할 요청
+
+        // 목표 달성 자체로는 클리어하지 않는다.
+        // 버튼의 On Click()에 연결할 함수. 싱글/멀티 공통.
+        public void RequestStageClear()
+        {
+            if (Object == null || !Object.IsValid || StageCleared)
+                return;
+
+            if (truck == null || truck.TotalEarned < goalMoney)
+                return;
+
+            if (HasStateAuthority)
+                clearRequested = true;
+            else
+                RPC_RequestStageClear();
+        }
+
+        // 클라이언트의 버튼 입력을 상태 권한(호스트)에게 전달한다.
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestStageClear()
+        {
+            if (HasStateAuthority)
+                clearRequested = true;
+        }
+
+        // 기존과 동일하게 호스트의 네트워크 틱에서만 클리어 상태를 확정한다.
         public override void FixedUpdateNetwork()
         {
-            // 판정은 호스트만, 이미 클리어했다면 다시 할 필요 없음 → 클리어 이벤트가 두 번 일어나지 않는다.
-            if (!HasStateAuthority || StageCleared) return;
+            if (!HasStateAuthority || !clearRequested)
+                return;
 
-            if (truck == null) return;
+            clearRequested = false;
+            if (StageCleared || truck == null || truck.TotalEarned < goalMoney)
+                return;
 
-            // TotalEarned는 쓰면 줄어드는 TeamMoney와 달리 누적만 되므로 진행도가 뒤로 가지 않는다.
-            if (truck.TotalEarned >= goalMoney)
+            StageCleared = true;
+            Debug.Log($"[Stage] 퇴근 요청 승인! 누적 수익 {truck.TotalEarned:N0} / 목표 {goalMoney:N0}");
+        }
+
+        public override void Spawned()
+        {
+            clearRequested = false;
+            if (finishButton != null)
             {
-                StageCleared = true;
-                Debug.Log($"[Stage] 스테이지 클리어! 누적 수익 {truck.TotalEarned:N0} / 목표 {goalMoney:N0}");
+                finishButton.gameObject.SetActive(false);
             }
+
+            if (clearPanel != null && clearPanel.activeSelf != StageCleared)
+                clearPanel.SetActive(StageCleared);
+        }
+
+        private void UpdateClearUI()
+        {
+            bool canFinish = truck != null && truck.TotalEarned >= goalMoney && !StageCleared;
+
+            if (finishButton != null)
+            {
+                if (finishButton.gameObject.activeSelf != canFinish)
+                    finishButton.gameObject.SetActive(canFinish);
+            }
+
+            // 실제 클리어가 확정되었을 때 모든 피어에서 결과 화면 표시
+            if (clearPanel != null && clearPanel.activeSelf != StageCleared)
+                clearPanel.SetActive(StageCleared);
         }
 
         // =====================================================================
@@ -54,6 +104,7 @@ namespace MJS
         // =====================================================================
         public override void Render()
         {
+            UpdateClearUI();
             if (truck == null) return;
 
             // 목표를 넘겨도 바가 UI 밖으로 나가지 않게 0~1로 제한한다.
@@ -76,10 +127,6 @@ namespace MJS
                 int shown = Mathf.Min(truck.TotalEarned, goalMoney);   // 목표 초과분은 목표값으로 표시
                 progressText.text = $"{shown:N0} / {goalMoney:N0}";
             }
-
-            // 클리어 UI는 값에 맞춰 켜고 끈다. (모든 피어에서 같은 결과)
-            if (clearPanel != null && clearPanel.activeSelf != StageCleared)
-                clearPanel.SetActive(StageCleared);
         }
     }
 }

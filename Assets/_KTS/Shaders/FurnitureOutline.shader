@@ -24,6 +24,8 @@ Shader "KTS/FurnitureOutline"
 
             float4 Vert(float3 positionOS : POSITION, float3 normalOS : NORMAL) : SV_POSITION
             {
+                // Collapse disabled submeshes before rasterization.
+                if (_Width <= 0.0) return float4(0, 0, 0, 1);
                 float4 clip = TransformObjectToHClip(positionOS);
                 float3 normalWS = TransformObjectToWorldNormal(normalOS);
                 float4 direction = mul(UNITY_MATRIX_VP, float4(normalWS, 0));

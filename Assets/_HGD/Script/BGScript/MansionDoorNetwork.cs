@@ -12,6 +12,7 @@ namespace HGD.Mansion
         [SerializeField] private MansionDoorRig[] doors;
         [SerializeField] private int frontDoorIndex;
         [SerializeField] private int archDoorIndex = 24;
+        [SerializeField] private MJS.DoorSound doorSound;  //[MJS 추가] 문 소리
         [SerializeField, Min(1f)] private float offlineReach = 2.5f;
         [Networked] private uint OpenDoors { get; set; }
 
@@ -84,7 +85,14 @@ namespace HGD.Mansion
             {
                 uint bit = 1u << index;
                 if (doors[index] && (immediate || ((shownDoors ^ mask) & bit) != 0))
-                    doors[index].ApplyDoorState((mask & bit) != 0, immediate);
+                {
+                    bool open = (mask & bit) != 0;
+                    doors[index].ApplyDoorState(open, immediate);
+
+                    // [MJS 추가] 문 소리. immediate(접속/퇴장 때 초기 상태 맞추기)일 땐 재생하지 않는다.
+                    if (!immediate && doorSound != null)
+                        doorSound.Play(open, doors[index].transform.position);
+                }
             }
             shownDoors = mask;
         }

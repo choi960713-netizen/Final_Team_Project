@@ -24,6 +24,23 @@ namespace KTS
             var materials = new Material[source.sharedMesh.subMeshCount];
             System.Array.Fill(materials, renderer.sharedMaterial);
             renderer.sharedMaterials = materials;
+
+            // Transparent surfaces do not hide the back faces of the outline mesh.
+            if (!source.TryGetComponent<MeshRenderer>(out var sourceRenderer)) return;
+            var originals = sourceRenderer.sharedMaterials;
+            MaterialPropertyBlock hidden = null;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                var original = i < originals.Length ? originals[i] : null;
+                bool skip = original && original.renderQueue > (int)UnityEngine.Rendering.RenderQueue.GeometryLast &&
+                            (!original.HasProperty("_ZWrite") || original.GetFloat("_ZWrite") == 0f);
+                if (skip && hidden == null)
+                {
+                    hidden = new MaterialPropertyBlock();
+                    hidden.SetFloat("_Width", 0f);
+                }
+                renderer.SetPropertyBlock(skip ? hidden : null, i);
+            }
         }
 
         public void SetModel(Transform model)
