@@ -2238,10 +2238,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.JMG_MirrorGrabController
   playerMovement: {fileID: 4307342640429251910}
-  escapePerPress: 10
-  escapeTimeLimit: 10
+  escapePerPress: 5
+  escapeTimeLimit: 5
   timeoutDamage: 1
   interactionCanvas: {fileID: 5915785806698732712, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+  mirrorLookTarget: {fileID: 0}
+  pullStandPoint: {fileID: 0}
+  cameraRoot: {fileID: 5482762363296881696}
+  pullDuration: 5
+  lookTurnSpeed: 5
+  shakeAmplitude: 0.04
+  shakeFrequency: 9
+  shakeRoll: 1.5
+  escapeDecayPerSecond: 12
   _IsGrabbed:
     RawValue: 0
   _EscapeProgress: 0
