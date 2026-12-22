@@ -1771,6 +1771,7 @@ GameObject:
   - component: {fileID: 3890429761856295375}
   - component: {fileID: 2931608622832360503}
   - component: {fileID: -9017437873038735308}
+  - component: {fileID: 8320328024721993761}
   m_Layer: 10
   m_Name: Player01
   m_TagString: Player
@@ -1825,6 +1826,7 @@ MonoBehaviour:
   - {fileID: 3210091675786525029}
   - {fileID: 9005777051501048908}
   - {fileID: 3890429761856295375}
+  - {fileID: 8320328024721993761}
   ForceRemoteRenderTimeframe: 0
 --- !u!54 &1201916261172438227
 Rigidbody:
@@ -2223,6 +2225,27 @@ MonoBehaviour:
   groundCheckDistance: 0.3
   minDistance: 1
   maxDistance: 15
+--- !u!114 &8320328024721993761
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7933919208946416300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 363618f6e48772f4ebc10a5ce0ffbf1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.JMG_MirrorGrabController
+  playerMovement: {fileID: 4307342640429251910}
+  escapePerPress: 10
+  escapeTimeLimit: 10
+  timeoutDamage: 1
+  interactionCanvas: {fileID: 5915785806698732712, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+  _IsGrabbed:
+    RawValue: 0
+  _EscapeProgress: 0
+  _GrabTimeRemaining: 0
 --- !u!1 &8092662771761049616
 GameObject:
   m_ObjectHideFlags: 0
