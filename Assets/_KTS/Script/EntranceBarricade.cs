@@ -100,6 +100,7 @@ namespace KTS
 
         public override void Spawned()
         {
+            SetStatueProtection(true);
             mounted = new Pose[planks.Length];
             for (int i = 0; i < planks.Length; ++i)
                 mounted[i] = new Pose(planks[i].transform.position, planks[i].transform.rotation);
@@ -108,6 +109,14 @@ namespace KTS
             displayedMask = ~RemovedMask;
             ApplyState();
         }
+        private void SetStatueProtection(bool enabled)
+        {
+            if (leftStatue && leftStatue.TryGetComponent(out CarryableItem left)) left.EntranceStatue = enabled;
+            if (rightStatue && rightStatue.TryGetComponent(out CarryableItem right)) right.EntranceStatue = enabled;
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState) => SetStatueProtection(false);
+
         public override void Render()
         {
             ApplyState();

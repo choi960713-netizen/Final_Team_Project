@@ -51,6 +51,9 @@ namespace KTS
         private TickTimer pickupGrace;
         private enum ContactFilter { All, IgnoreCargo, WallsOnly }
 
+        // 입구에 연결된 두 동상만 적용한다. 같은 모델의 일반 배송 물건은 제외한다.
+        internal bool EntranceStatue { get; set; }
+
         private ContactFilter CarryFilter(bool startingLift = false)
         {
             if (itemSize == ItemSize.Small && IsCarried) return ContactFilter.WallsOnly;
@@ -215,7 +218,8 @@ namespace KTS
                 position = pivot - rotation * free;
             }
 
-            if (!TryMoveTo(position, rotation))
+            // 들어 올리는 도중 문이 닫혀도 마지막 안전 위치에서 잡기를 유지한다.
+            if (!TryMoveTo(position, rotation) && !EntranceStatue)
             {
                 BeginDrop(true);
                 return;
@@ -407,7 +411,7 @@ namespace KTS
                 Carrier = player;
                 SoloPreviousPlayerPosition = player.transform.position;
 
-                if (!TryUpdateSoloPose(player.transform.position, out _, true))
+                if (!TryStartSoloLift(player.transform.position))
                 {
                     Carrier = null;
                     FirstGripEnd = 0;
@@ -623,8 +627,34 @@ namespace KTS
             return !float.IsNegativeInfinity(groundY);
         }
 
-        // 혼자 끌 때 반대쪽은 바닥에 닿도록 자세 계산
-        private bool TryUpdateSoloPose(Vector3 playerPosition, out bool hitWall, bool pickingUp = false)
+        // Host에서 잡기 시작 시 정한 각도를 이동 예측과 실제 이동에 동일하게 사용한다.
+        private float statueTilt;
+
+        private bool TryStartSoloLift(Vector3 playerPosition)
+        {
+            statueTilt = soloMaxTilt;
+            if (TryUpdateSoloPose(playerPosition, out _, true)) return true;
+            if (!EntranceStatue) return false;
+
+            // 키가 큰 동상은 조금만 기울여도 윗부분이 뒤쪽 문에 걸린다.
+            statueTilt = 1f;
+            if (TryUpdateSoloPose(playerPosition, out _, true)) return true;
+
+            // 기울일 여유가 전혀 없어도 현재 위치에서 잡고, 이후 이동은 충돌 검사를 거친다.
+            statueTilt = 0f;
+            BeginPickup(transform.position, transform.rotation);
+            return true;
+        }
+
+        // 동상과 운반자가 떨어지지 않도록 KCC 이동 전에 트레일러 자세만 검사한다.
+        internal bool CanDragStatue(Vector3 velocity)
+        {
+            if (!EntranceStatue || !HasStateAuthority || velocity.sqrMagnitude < 0.000001f) return true;
+            if (!Carrier || !Carrier.IsValid) return false;
+            return TryUpdateSoloPose(Carrier.transform.position + velocity * Runner.DeltaTime, out _, preview: true);
+        }
+
+        private bool TryUpdateSoloPose(Vector3 playerPosition, out bool hitWall, bool pickingUp = false, bool preview = false)
         {
             hitWall = false;
             var filter = CarryFilter(pickingUp);
@@ -653,11 +683,17 @@ namespace KTS
             Vector3 position = transform.position;
             Quaternion rotation = transform.rotation;
 
+            float tilt = EntranceStatue ? statueTilt : soloMaxTilt;
             // 기울기에 따라 바닥 쪽 끝의 수평 위치도 달라지므로 한 번 더 보정
             for (int i = 0; i < 2; i++)
             {
-                if (!TryGetDragGround(probe, referenceY, out float groundY, filter)) return false;
-                float rise = Mathf.Clamp(desiredHeld.y - groundY - Skin, 0f, length * Mathf.Sin(soloMaxTilt * Mathf.Deg2Rad));
+                if (!TryGetDragGround(probe, referenceY, out float groundY, filter))
+                {
+                    // 문턱에서 반대쪽 끝이 바닥을 놓치면 받침대 중앙의 지지면도 확인한다.
+                    if (!EntranceStatue || !TryGetDragGround((probe + desiredHeld) * 0.5f, referenceY, out groundY, filter))
+                        return false;
+                }
+                float rise = Mathf.Clamp(desiredHeld.y - groundY - Skin, 0f, length * Mathf.Sin(tilt * Mathf.Deg2Rad));
                 float angle = Mathf.Asin(rise / length) * Mathf.Rad2Deg;
                 rotation = Quaternion.AngleAxis(angle, axis) * baseRotation;
                 Vector3 anchor = new Vector3(desiredHeld.x, groundY + Skin + rise, desiredHeld.z);
@@ -677,6 +713,7 @@ namespace KTS
             }
             if (!CanPlaceAt(position, rotation, filter)) return false;
 
+            if (preview) return true;
             if (pickingUp) BeginPickup(position, rotation);
             else
             {
@@ -808,6 +845,7 @@ namespace KTS
                 Vector3 shared = (dirA + dirB).normalized * speed;
                 CoopFirstVelocity = shared;
                 CoopSecondVelocity = shared;
+                CheckStatuePlan();
                 FirstCarrierStraining = false;
                 SecondCarrierStraining = false;
                 return;
@@ -831,8 +869,30 @@ namespace KTS
             Vector3 nextOffset = Quaternion.AngleAxis(angle, Vector3.up) * firstOffset;
             CoopFirstVelocity = (nextOffset - firstOffset) / dt;
             CoopSecondVelocity = -CoopFirstVelocity;
+            CheckStatuePlan();
             FirstCarrierStraining = false;
             SecondCarrierStraining = false;
+        }
+
+        // 두 KCC가 이동하기 전에 다음 위치와 회전을 함께 검사한다.
+        private void CheckStatuePlan()
+        {
+            if (!EntranceStatue) return;
+            Vector3 a = Carrier.transform.position + CoopFirstVelocity * Runner.DeltaTime;
+            Vector3 b = SecondCarrier.transform.position + CoopSecondVelocity * Runner.DeltaTime;
+            GetCoopPose(a, b, out var position, out var rotation);
+            if (CanMoveTo(position, rotation)) return;
+            CoopFirstVelocity = Vector3.zero;
+            CoopSecondVelocity = Vector3.zero;
+        }
+
+        private void GetCoopPose(Vector3 a, Vector3 b, out Vector3 position, out Quaternion rotation)
+        {
+            Vector3 start = Vector3.ProjectOnPlane(StartSeparation, Vector3.up);
+            Vector3 current = Vector3.ProjectOnPlane(b - a, Vector3.up);
+            Quaternion delta = Quaternion.AngleAxis(Vector3.SignedAngle(start, current, Vector3.up), Vector3.up);
+            rotation = delta * CoopStartRotation;
+            position = (a + b) * 0.5f + delta * CarryOffset;
         }
 
         // Host는 동일한 틱의 공동 이동 계획 사용, 클라이언트는 최근 수신한 계획으로 예측
@@ -889,6 +949,7 @@ namespace KTS
                 if (!Carrier.IsValid || !TryUpdateSoloPose(Carrier.transform.position, out hitWall))
                 {
                     // 바닥이 없거나 끌 공간이 없으면 내려놓음 (실패한 이동은 마찰 피해 제외)
+                    if (EntranceStatue && Carrier.IsValid) return;
                     BeginDrop(hitWall);
                     print("혼자 운반할 수 없어 이삿짐을 내려놓았습니다.");
                 }
@@ -923,11 +984,7 @@ namespace KTS
             }
 
             // 두 플레이어의 실제 위치에서 이삿짐의 방향과 중심을 계산
-            float yaw = Vector3.SignedAngle(startFlat, currentFlat, Vector3.up);
-            Quaternion deltaRotation = Quaternion.AngleAxis(yaw, Vector3.up);
-            Quaternion targetRotation = deltaRotation * CoopStartRotation;
-            Vector3 center = (firstPosition + secondPosition) * 0.5f;
-            Vector3 targetPosition = center + deltaRotation * CarryOffset;
+            GetCoopPose(firstPosition, secondPosition, out var targetPosition, out var targetRotation);
 
             // 수평 이동 또는 회전이 실제로 발생했는지 확인 (점프/낙하만으로는 시간 차감 안 함)
             Vector3 horizontalDelta = Vector3.ProjectOnPlane(targetPosition - transform.position, Vector3.up);
@@ -939,6 +996,7 @@ namespace KTS
             Vector3 previousCargo = transform.position;
             if (!TryMoveTo(targetPosition, targetRotation))
             {
+                if (EntranceStatue) return;
                 BeginDrop(true);
                 print("대형 이삿짐이 장애물에 충돌했습니다.");
                 return;
@@ -1173,6 +1231,13 @@ namespace KTS
         // 공통 이동 및 충돌 검사
         private bool TryMoveTo(Vector3 position, Quaternion rotation)
         {
+            if (!CanMoveTo(position, rotation)) return false;
+            transform.SetPositionAndRotation(position, rotation);
+            return true;
+        }
+
+        private bool CanMoveTo(Vector3 position, Quaternion rotation)
+        {
             Physics.SyncTransforms();
 
             Vector3 currentCenter = GetCenter(transform.position, transform.rotation);
@@ -1190,11 +1255,7 @@ namespace KTS
                 return false;
 
             // 최종 위치의 장애물 검사
-            if (!CanPlaceAt(position, rotation, filter)) return false;
-
-            transform.SetPositionAndRotation(position, rotation);
-
-            return true;
+            return CanPlaceAt(position, rotation, filter);
         }
 
         // 최종 자세에 장애물이 겹치는지 확인
@@ -1209,9 +1270,23 @@ namespace KTS
             if (count >= poseHits.Length) return false;
             for (int i = 0; i < count; i++)
             {
-                if (IsObstacle(poseHits[i], filter)) return false;
+                Collider obstacle = poseHits[i];
+                if (!IsObstacle(obstacle, filter)) continue;
+                if (EntranceStatue && IsCarried && ReducesOverlap(obstacle, position, rotation)) continue;
+                return false;
             }
             return true;
+        }
+
+        // 움직이는 문이 동상을 덮은 경우에도 기존 겹침이 줄어드는 방향으로만 빠져나온다.
+        private bool ReducesOverlap(Collider other, Vector3 position, Quaternion rotation)
+        {
+            Transform t = other.transform;
+            if (!Physics.ComputePenetration(itemCollider, transform.position, transform.rotation,
+                other, t.position, t.rotation, out Vector3 away, out float before)) return false;
+            if (Vector3.Dot(position - transform.position, away) < -0.00001f) return false;
+            return !Physics.ComputePenetration(itemCollider, position, rotation,
+                other, t.position, t.rotation, out _, out float after) || after < before - 0.00001f;
         }
 
         private bool TrySetLevel(Vector3 position)
@@ -1371,7 +1446,7 @@ namespace KTS
         // 내구도 감소
         public void ApplyDamage(int damage)
         {
-            if (!HasStateAuthority || damage <= 0 || IsBroken) return;
+            if (!HasStateAuthority || EntranceStatue || damage <= 0 || IsBroken) return;
 
             Durability = Mathf.Max(0, Durability - damage);
 
@@ -1421,6 +1496,7 @@ namespace KTS
                 RaycastHit hit = obstacleHits[i];
                 if (!IsObstacle(hit.collider, filter)) continue;
                 if (ignoreFloor && hit.normal.y >= 0.6f) continue;
+                if (EntranceStatue && IsCarried && hit.distance <= 0f && Separating(hit.collider, direction)) continue;
                 if (hit.distance >= nearestDistance) continue;
 
                 nearestDistance = hit.distance;

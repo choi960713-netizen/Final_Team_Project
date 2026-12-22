@@ -296,7 +296,7 @@ namespace KTS
             bool notice = Time.unscaledTime < until && (!looking || !active);
             if (!looking && !notice) { Hide(); return; }
             if (!panel) Build(sample);
-            if (panel.gameObject.activeSelf && !changed && showingNotice == notice) return;
+            else if (panel.gameObject.activeSelf && !changed && showingNotice == notice) return;
             showingNotice = notice;
             if (!panel.gameObject.activeSelf) panel.gameObject.SetActive(true);
             heading.text = "오퍼레이터   |   " + (notice ? noticeTitle : quest?.title ?? "업무 종료");
