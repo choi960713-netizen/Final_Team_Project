@@ -212,6 +212,7 @@ namespace KTS
                     Transform grip = cooperativeItem.GetCarrierGripPoint(Object);
                     velocity = grip && Vector3.Dot(reverse, grip.forward) > 0f
                         ? reverse * (back * speed) : Vector3.zero;
+                    if (!cooperativeItem.CanDragStatue(velocity)) velocity = Vector3.zero;
                 }
                 else if (cooperativeItem != null && cooperativeItem.IsCooperativeCarrying)
                     velocity = cooperativeItem.GetCooperativeVelocity(Object, moveIntent);
