@@ -41,11 +41,22 @@ namespace KTS
             foreach (var item in items)
             {
                 if (item == null || !item.HasStateAuthority || item.Progress.delivered) continue;
-                var p = item.Progress;
-                p.delivered = true;
+                if (item.Container)
+                {
+                    foreach (var entry in item.Container.contents)
+                        AddItem(entry.name, smallXP, entry.progress);
+                    continue;
+                }
                 int xp = item.Size == ItemSize.Large ? largeXP : item.Size == ItemSize.Medium ? mediumXP : smallXP;
+                AddItem(item.ItemName, xp, item.Progress);
+            }
+
+            void AddItem(string name, int xp, CarryProgress p)
+            {
+                if (p.delivered) return;
+                p.delivered = true;
                 shipment.entries.Add(new Entry {
-                    name = item.ItemName, budget = Math.Max(0, xp),
+                    name = name, budget = Math.Max(0, xp),
                     exists = p.valid ? (bool[])p.exists.Clone() : new bool[2],
                     meters = p.meters.Select(m => new Dictionary<string, double>(m)).ToArray()
                 });

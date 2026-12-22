@@ -111,7 +111,7 @@ namespace KTS
             }
         }
 
-        private void ConnectGesture(bool headOnly)
+        private void ConnectSlap()
         {
             var handles = new System.Collections.Generic.List<TransformStreamHandle>();
             void Bind(HumanBodyBones id)
@@ -120,33 +120,22 @@ namespace KTS
                 if (bone) handles.Add(animator.BindStreamTransform(bone));
             }
 
-            if (!headOnly)
-            {
-                Bind(HumanBodyBones.Spine);
-                Bind(HumanBodyBones.Chest);
-                Bind(HumanBodyBones.UpperChest);
-                Bind(HumanBodyBones.LeftShoulder);
-                Bind(HumanBodyBones.LeftUpperArm);
-                Bind(HumanBodyBones.LeftLowerArm);
-                Bind(HumanBodyBones.LeftHand);
-                Bind(HumanBodyBones.RightShoulder);
-                Bind(HumanBodyBones.RightUpperArm);
-                Bind(HumanBodyBones.RightLowerArm);
-                Bind(HumanBodyBones.RightHand);
-                for (int i = (int)HumanBodyBones.LeftThumbProximal; i <= (int)HumanBodyBones.RightLittleDistal; i++)
-                    Bind((HumanBodyBones)i);
-            }
+            Bind(HumanBodyBones.Spine);
+            Bind(HumanBodyBones.Chest);
+            Bind(HumanBodyBones.UpperChest);
+            Bind(HumanBodyBones.LeftShoulder);
+            Bind(HumanBodyBones.LeftUpperArm);
+            Bind(HumanBodyBones.LeftLowerArm);
+            Bind(HumanBodyBones.LeftHand);
+            Bind(HumanBodyBones.RightShoulder);
+            Bind(HumanBodyBones.RightUpperArm);
+            Bind(HumanBodyBones.RightLowerArm);
+            Bind(HumanBodyBones.RightHand);
+            for (int i = (int)HumanBodyBones.LeftThumbProximal; i <= (int)HumanBodyBones.RightLittleDistal; i++)
+                Bind((HumanBodyBones)i);
             TransformStreamHandle gazeAnchor = default;
-            if (headOnly)
-            {
-                Bind(HumanBodyBones.Neck);
-                Bind(HumanBodyBones.Head);
-            }
-            else
-            {
-                var anchor = animator.GetBoneTransform(HumanBodyBones.Head);
-                if (anchor) gazeAnchor = animator.BindStreamTransform(anchor);
-            }
+            var anchor = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (anchor) gazeAnchor = animator.BindStreamTransform(anchor);
             gestureBones = new NativeArray<TransformStreamHandle>(handles.ToArray(), Unity.Collections.Allocator.Persistent);
             var overlay = AnimationScriptPlayable.Create(actionGraph, new GestureJob { bones = gestureBones, gazeAnchor = gazeAnchor }, 1);
             overlay.SetProcessInputs(false);
@@ -164,15 +153,8 @@ namespace KTS
             bool pushing = interaction && interaction.Pushing;
             if (interaction && !pushing && !interaction.ActionActive && !interaction.Shelter)
             {
-                float hit = interaction.HitAge;
                 float slap = interaction.SlapAge;
-                if (hit >= 0f && hit < PlayerInteraction.HitDuration)
-                {
-                    clip = headHitClip;
-                    t = hit;
-                    duration = PlayerInteraction.HitDuration;
-                }
-                else if (!interaction.IsCarrying && slap >= 0f && slap < PlayerInteraction.SlapDuration)
+                if (!interaction.IsCarrying && slap >= 0f && slap < PlayerInteraction.SlapDuration)
                 {
                     clip = slapClip;
                     t = slap;
@@ -196,8 +178,8 @@ namespace KTS
                 actionOutput = AnimationPlayableOutput.Create(actionGraph, "Carry Action", animator);
                 actionOutput.SetAnimationStreamSource(AnimationStreamSource.PreviousInputs);
                 actionOutput.SetSortingOrder(500);
-                if (clip == slapClip || clip == headHitClip)
-                    ConnectGesture(clip == headHitClip);
+                if (clip == slapClip)
+                    ConnectSlap();
                 else
                     actionOutput.SetSourcePlayable(actionMotion);
                 actionGraph.Play();
@@ -222,7 +204,107 @@ namespace KTS
             playingAction = null;
         }
 
-        private void OnDisable() => StopItemAction();
+        private PlayableGraph hitGraph;
+        private Animator hitAnimator;
+        private AnimationClipPlayable hitMotion;
+        private AnimationScriptPlayable hitOverlay;
+        private AnimationPlayableOutput hitOutput;
+
+        // Compare only the Head bone with its first frame. Never copy the clip's neck,
+        // hips, root or the initial head tilt onto the live controller pose.
+        private struct HeadHitJob : IAnimationJob
+        {
+            public TransformStreamHandle head;
+            public Vector3 bendAxis;
+            public float rebound;
+            public float side;
+
+            public void ProcessRootMotion(AnimationStream stream) { }
+
+            public void ProcessAnimation(AnimationStream stream)
+            {
+                var current = stream.GetInputStream(0);
+                var rest = stream.GetInputStream(1);
+                if (!current.isValid || !rest.isValid || !head.IsValid(stream) ||
+                    !head.IsValid(current) || !head.IsValid(rest)) return;
+
+                // Use the clip's angular excursion only. Its baked yaw would turn
+                // the face the same way on hits from opposite sides.
+                float amount = Quaternion.Angle(head.GetLocalRotation(rest), head.GetLocalRotation(current));
+                float bend = Mathf.Min(46f, amount * 1.08f) - rebound;
+                Quaternion recoil = Quaternion.AngleAxis(bend, bendAxis);
+                Quaternion turn = Quaternion.AngleAxis(side * bend * 0.85f, Vector3.up);
+                head.SetRotation(stream, recoil * turn * head.GetRotation(stream));
+            }
+        }
+
+        private void RenderHeadHit()
+        {
+            float t = interaction ? interaction.HitAge : -1f;
+            const float impact = 0.085f;
+            const float recover = 0.40f;
+            const float duration = 0.58f;
+            if (!headHitClip || t < 0f || t >= duration || interaction.Shelter)
+            {
+                StopHeadHit();
+                return;
+            }
+
+            if (!hitGraph.IsValid() || hitAnimator != animator)
+            {
+                StopHeadHit();
+                var head = animator.GetBoneTransform(HumanBodyBones.Head);
+                if (!head) return;
+                hitAnimator = animator;
+                hitGraph = PlayableGraph.Create("Directional Head Hit");
+                hitOverlay = AnimationScriptPlayable.Create(hitGraph,
+                    new HeadHitJob { head = animator.BindStreamTransform(head) }, 2);
+                hitOverlay.SetProcessInputs(false);
+                AnimationClipPlayable Sample(int port, float seconds)
+                {
+                    var sample = AnimationClipPlayable.Create(hitGraph, headHitClip);
+                    sample.SetSpeed(0);
+                    sample.SetTime(seconds);
+                    hitGraph.Connect(sample, 0, hitOverlay, port);
+                    hitOverlay.SetInputWeight(port, 1f);
+                    return sample;
+                }
+                hitMotion = Sample(0, 0f);
+                Sample(1, 0f);
+                hitOutput = AnimationPlayableOutput.Create(hitGraph, "Head Only", animator);
+                hitOutput.SetAnimationStreamSource(AnimationStreamSource.PreviousInputs);
+                hitOutput.SetSortingOrder(600);
+                hitOutput.SetSourcePlayable(hitOverlay);
+                hitGraph.Play();
+            }
+
+            var job = hitOverlay.GetJobData<HeadHitJob>();
+            float angle = (interaction.LocalHitYaw + 90f) * Mathf.Deg2Rad;
+            Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            job.side = Mathf.Sin(angle);
+            job.bendAxis = right * Mathf.Cos(angle) - forward * job.side;
+            // Reach the original frame 8 peak quickly, then ease past neutral once.
+            float phase = t < impact ? 0.25f * (t / impact)
+                : Mathf.Lerp(0.25f, 1f, Mathf.InverseLerp(impact, recover, t));
+            float bounce = Mathf.Sin(Mathf.PI * Mathf.InverseLerp(recover, duration, t));
+            job.rebound = 6f * bounce * bounce;
+            hitOverlay.SetJobData(job);
+            hitMotion.SetTime(headHitClip.length * phase);
+            hitOutput.SetWeight(Mathf.SmoothStep(0f, 1f, Mathf.Min(t / 0.018f, (duration - t) / 0.04f)));
+        }
+
+        private void StopHeadHit()
+        {
+            if (hitGraph.IsValid()) hitGraph.Destroy();
+            hitAnimator = null;
+        }
+
+        private void OnDisable()
+        {
+            StopHeadHit();
+            StopItemAction();
+        }
 
         public override void Spawned()
         {
@@ -359,10 +441,12 @@ namespace KTS
             diagonalYaw = 0f;
             if (animator == null || DeathView.Eliminated(this))
             {
+                StopHeadHit();
                 StopItemAction();
                 return;
             }
             RenderItemAction();
+            RenderHeadHit();
 
             // 운반 중 모델만 짐 쪽을 향하므로 하체 Blend Tree의 이동 방향도 모델 기준으로 변환한다.
             Vector2 direction = AnimDirection;

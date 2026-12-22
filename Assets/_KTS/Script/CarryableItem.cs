@@ -44,6 +44,20 @@ namespace KTS
         [SerializeField] private float gravity = 20f;
         [SerializeField] private float maxFallSpeed = 25f;
         [SerializeField] private LayerMask obstacleMask = ~0;
+        [Tooltip("들어 올리기가 끝난 뒤 다른 이삿짐과의 겹침을 허용하는 시간(초)")]
+        [SerializeField, Min(0f)] private float pickupGraceSeconds = 1f;
+
+        // Only State Authority performs the carry casts. Keep world geometry solid.
+        private TickTimer pickupGrace;
+        private enum ContactFilter { All, IgnoreCargo, WallsOnly }
+
+        private ContactFilter CarryFilter(bool startingLift = false)
+        {
+            if (itemSize == ItemSize.Small && IsCarried) return ContactFilter.WallsOnly;
+            if (startingLift || IsPickingUp || (IsCarried && !pickupGrace.ExpiredOrNotRunning(Runner)))
+                return ContactFilter.IgnoreCargo;
+            return ContactFilter.All;
+        }
 
         [Header("Cooperative Carry Settings")]
         [SerializeField] private float partnerWaitDistance = 2.5f;
@@ -95,6 +109,9 @@ namespace KTS
         public float RhythmWindow => RhythmWindowTicks * Runner.DeltaTime;
 
         [Networked] private int FirstGripEnd { get; set; }
+        [Networked] private int SecondGripEnd { get; set; }
+        [Networked] private float FirstGripAlong { get; set; }
+        [Networked] private float SecondGripAlong { get; set; }
         [Networked] private Quaternion SoloBaseRotation { get; set; }
         [Networked] private Vector3 SoloAnchorOffset { get; set; }
         [Networked] private Vector3 SoloPreviousPlayerPosition { get; set; }
@@ -207,10 +224,13 @@ namespace KTS
 
             IsPickingUp = false;
             pickupHoldPoint = null;
+            pickupGrace = pickupGraceSeconds > 0f
+                ? TickTimer.CreateFromSeconds(Runner, pickupGraceSeconds) : TickTimer.None;
             Vector3 carrierCenter = pickupPair
                 ? (Carrier.transform.position + SecondCarrier.transform.position) * 0.5f
                 : Carrier.transform.position;
-            Progress.Resume(transform.position, carrierCenter);
+            if (Container) Container.Resume(transform.position, carrierCenter);
+            else Progress.Resume(transform.position, carrierCenter);
             if (pickupPair) ScheduleRepeatRhythm();
         }
 
@@ -218,6 +238,8 @@ namespace KTS
         [Tooltip("비워 두면 생성 위치로 구역 자동 선택. 직접 지정하면 해당 노드의 Next로 출발합니다.")]
         [SerializeField] private ContributionZone contributionStart;
         internal CarryProgress Progress { get; private set; }
+        internal PackingBox Container { get; private set; }
+        internal bool CanReceiveCargo => pushLock.ExpiredOrNotRunning(Runner);
 
         public string ItemName => itemName;
         public ItemSize Size => itemSize;
@@ -249,16 +271,7 @@ namespace KTS
             if (Object == null || !Object.IsValid || player == null || !player.IsValid) return false;
             if (itemSize != ItemSize.Large || largeCarryGrip == null || !IsCarried) return false;
 
-            LargeCarryGrip.GripEnd first = (LargeCarryGrip.GripEnd)FirstGripEnd;
-            if (first != LargeCarryGrip.GripEnd.A && first != LargeCarryGrip.GripEnd.B) return false;
-
-            LargeCarryGrip.GripEnd end;
-            if (player == Carrier) end = first;
-            else if (player == SecondCarrier)
-                end = first == LargeCarryGrip.GripEnd.A ? LargeCarryGrip.GripEnd.B : LargeCarryGrip.GripEnd.A;
-            else return false;
-
-            Transform grab = largeCarryGrip.GetGrabPoint(end);
+            Transform grab = GetCarrierGripPoint(player);
             if (grab == null) return false;
 
             leftHand = grab.Find("LeftHandTarget");
@@ -269,6 +282,7 @@ namespace KTS
         private void Awake()
         {
             itemCollider = GetComponent<BoxCollider>();
+            Container = GetComponent<PackingBox>();
             TryGetComponent(out bookVisual);
             if (itemSize != ItemSize.Large)
             {
@@ -289,8 +303,11 @@ namespace KTS
             if (HasStateAuthority)
             {
                 Progress = new CarryProgress();
-                var route = contributionStart != null ? contributionStart : ContributionZone.Resolve(this, originalPosition);
-                Progress.Initialize(route, originalPosition, this);
+                if (!Container)
+                {
+                    var route = contributionStart != null ? contributionStart : ContributionZone.Resolve(this, originalPosition);
+                    Progress.Initialize(route, originalPosition, this);
+                }
                 // 호스트만 보존 상태를 정한다. 생성 추첨의 난수 순서는 유지한다.
                 int low = Mathf.Clamp(minimumCondition, 1, 100);
                 int high = Mathf.Clamp(maximumCondition, low, 100);
@@ -306,6 +323,7 @@ namespace KTS
                 }
                 Durability = startsBroken ? 0 : Mathf.Max(1, Mathf.RoundToInt(MaxDurability * condition / 100f));
                 PickupStartTick = 0;
+                pickupGrace = TickTimer.None;
                 SoloDragWearRemainder = 0f;
                 FallSpeed = 0f;
                 IsFalling = false;
@@ -338,24 +356,37 @@ namespace KTS
             return true;
         }
         // 대형 이삿짐 양쪽 잡기 및 혼자 끌기
+        internal bool HasLargeSlot => itemSize == ItemSize.Large && largeCarryGrip && !IsFalling &&
+            !IsPickingUp && !IsRhythmActive && SecondCarrier == null && (!IsCarried || IsSoloDragging);
+
+        internal bool CanGrip(NetworkObject player, out LargeCarryGrip.GripEnd end, out float along)
+        {
+            end = LargeCarryGrip.GripEnd.None;
+            along = 0f;
+            if (!HasLargeSlot || !player || Carrier == player || !pushLock.ExpiredOrNotRunning(Runner)) return false;
+            Quaternion level = Carrier ? SoloBaseRotation : LevelRotation();
+            end = largeCarryGrip.Select(itemCollider, player.transform.position, level, out along);
+            if (end == LargeCarryGrip.GripEnd.None) return false;
+            if (!Carrier) return true;
+            return Carrier.IsValid && IsNearItem(Carrier) &&
+                (FirstGripEnd != (int)end || Mathf.Abs(FirstGripAlong - along) >= 0.65f);
+        }
+
+        private Quaternion LevelRotation()
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+            return forward.sqrMagnitude > 0.001f ? Quaternion.LookRotation(forward, Vector3.up) : originalRotation;
+        }
+
         private bool TryPickupLarge(NetworkObject player)
         {
-            if (largeCarryGrip == null || Carrier == player || SecondCarrier == player || SecondCarrier != null) return false;
-            if (IsCarried && !IsSoloDragging) return false;
-
-            LargeCarryGrip.GripEnd gripEnd = largeCarryGrip.GetGripEnd(player.transform.position);
-            if (gripEnd == LargeCarryGrip.GripEnd.None)
-            {
-                print("이삿짐의 양쪽 끝에서만 잡을 수 있습니다.");
-                return false;
-            }
+            if (!CanGrip(player, out var gripEnd, out float along)) return false;
 
             if (Carrier == null)
             {
-                // 잡은 면의 아래쪽을 플레이어 위치에 연결
                 FirstGripEnd = (int)gripEnd;
-                Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
-                SoloBaseRotation = forward.sqrMagnitude > 0.001f ? Quaternion.LookRotation(forward, Vector3.up) : originalRotation;
+                FirstGripAlong = along;
+                SoloBaseRotation = LevelRotation();
 
                 if (!GetSoloBottomPoints(out Vector3 heldBottom, out _))
                 {
@@ -394,19 +425,9 @@ namespace KTS
                 return true;
             }
 
-            if (FirstGripEnd == (int)gripEnd)
-            {
-                print("반대쪽에서 이삿짐을 잡아주세요.");
-                return false;
-            }
-
-            if (!Carrier.IsValid || !IsNearItem(Carrier))
-            {
-                BeginDrop();
-                return false;
-            }
-
-            // 두 번째 운반자가 반대쪽을 잡으면 먼저 리듬 시작 (아직 들어 올리지 않음)
+            // 합류한 면과 위치를 리듬 시작 전에 고정한다.
+            SecondGripEnd = (int)gripEnd;
+            SecondGripAlong = along;
             SecondCarrier = player;
             StartSeparation = player.transform.position - Carrier.transform.position;
             StartRhythm(false);
@@ -555,7 +576,7 @@ namespace KTS
             Vector3 liftedPosition = levelCenter - levelRotation * Vector3.Scale(itemCollider.center, transform.lossyScale);
 
             Physics.SyncTransforms();
-            if (!CanPlaceAt(liftedPosition, levelRotation)) return false;
+            if (!CanPlaceAt(liftedPosition, levelRotation, CarryFilter(true))) return false;
 
             BeginPickup(liftedPosition, levelRotation);
             Vector3 firstPosition = Carrier.transform.position;
@@ -579,15 +600,7 @@ namespace KTS
             heldBottom = freeBottom = Vector3.zero;
             if (largeCarryGrip == null || FirstGripEnd == 0) return false;
             LargeCarryGrip.GripEnd end = (LargeCarryGrip.GripEnd)FirstGripEnd;
-            Transform held = largeCarryGrip.GetGrabPoint(end);
-            Transform free = largeCarryGrip.GetGrabPoint(end == LargeCarryGrip.GripEnd.A ? LargeCarryGrip.GripEnd.B : LargeCarryGrip.GripEnd.A);
-            if (held == null || free == null) return false;
-
-            Vector3 axis = transform.InverseTransformPoint(held.position) - transform.InverseTransformPoint(free.position);
-            if (Mathf.Abs(axis.x) + Mathf.Abs(axis.z) < 0.001f) return false;
-            Vector3 offset = Mathf.Abs(axis.x) >= Mathf.Abs(axis.z)
-                ? Vector3.right * Mathf.Sign(axis.x) * itemCollider.size.x * 0.5f
-                : Vector3.forward * Mathf.Sign(axis.z) * itemCollider.size.z * 0.5f;
+            Vector3 offset = Vector3.Scale(largeCarryGrip.Normal(end), itemCollider.size) * 0.5f;
             Vector3 bottom = itemCollider.center - Vector3.up * itemCollider.size.y * 0.5f;
             heldBottom = Vector3.Scale(bottom + offset, transform.lossyScale);
             freeBottom = Vector3.Scale(bottom - offset, transform.lossyScale);
@@ -595,7 +608,7 @@ namespace KTS
         }
 
         // 반대쪽 끝이 놓일 바닥 탐색 (자기 자신과 플레이어 제외)
-        private bool TryGetDragGround(Vector3 point, float referenceY, out float groundY)
+        private bool TryGetDragGround(Vector3 point, float referenceY, out float groundY, ContactFilter filter = ContactFilter.All)
         {
             groundY = float.NegativeInfinity;
             Vector3 origin = new Vector3(point.x, referenceY + soloGroundStep, point.z);
@@ -604,7 +617,7 @@ namespace KTS
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = groundHits[i];
-                if (!IsObstacle(hit.collider) || hit.normal.y < 0.6f) continue;
+                if (!IsObstacle(hit.collider, filter) || hit.normal.y < 0.6f) continue;
                 groundY = Mathf.Max(groundY, hit.point.y);
             }
             return !float.IsNegativeInfinity(groundY);
@@ -614,6 +627,7 @@ namespace KTS
         private bool TryUpdateSoloPose(Vector3 playerPosition, out bool hitWall, bool pickingUp = false)
         {
             hitWall = false;
+            var filter = CarryFilter(pickingUp);
             if (!GetSoloBottomPoints(out Vector3 heldBottom, out Vector3 freeBottom)) return false;
             if (Carrier == null || !Carrier.IsValid) return false;
 
@@ -642,7 +656,7 @@ namespace KTS
             // 기울기에 따라 바닥 쪽 끝의 수평 위치도 달라지므로 한 번 더 보정
             for (int i = 0; i < 2; i++)
             {
-                if (!TryGetDragGround(probe, referenceY, out float groundY)) return false;
+                if (!TryGetDragGround(probe, referenceY, out float groundY, filter)) return false;
                 float rise = Mathf.Clamp(desiredHeld.y - groundY - Skin, 0f, length * Mathf.Sin(soloMaxTilt * Mathf.Deg2Rad));
                 float angle = Mathf.Asin(rise / length) * Mathf.Rad2Deg;
                 rotation = Quaternion.AngleAxis(angle, axis) * baseRotation;
@@ -656,12 +670,12 @@ namespace KTS
             Vector3 currentCenter = GetCenter(transform.position, transform.rotation);
             Vector3 targetCenter = GetCenter(position, rotation);
             Vector3 horizontal = Vector3.ProjectOnPlane(targetCenter - currentCenter, Vector3.up);
-            if (horizontal.sqrMagnitude > 0.000001f && FindObstacle(currentCenter + Vector3.up * Skin * 2f, GetHalfSize(), horizontal.normalized, transform.rotation, horizontal.magnitude, out _, true))
+            if (horizontal.sqrMagnitude > 0.000001f && FindObstacle(currentCenter + Vector3.up * Skin * 2f, GetHalfSize(), horizontal.normalized, transform.rotation, horizontal.magnitude, out _, true, filter))
             {
                 hitWall = true;
                 return false;
             }
-            if (!CanPlaceAt(position, rotation)) return false;
+            if (!CanPlaceAt(position, rotation, filter)) return false;
 
             if (pickingUp) BeginPickup(position, rotation);
             else
@@ -750,9 +764,10 @@ namespace KTS
         public Transform GetCarrierGripPoint(NetworkObject player)
         {
             if (largeCarryGrip == null || player == null || !IsCarried || FirstGripEnd == 0) return null;
-            LargeCarryGrip.GripEnd end = (LargeCarryGrip.GripEnd)FirstGripEnd;
-            if (player == Carrier) return largeCarryGrip.GetGrabPoint(end);
-            if (player == SecondCarrier) return largeCarryGrip.GetGrabPoint(end == LargeCarryGrip.GripEnd.A ? LargeCarryGrip.GripEnd.B : LargeCarryGrip.GripEnd.A);
+            if (player == Carrier)
+                return largeCarryGrip.Contact(itemCollider, (LargeCarryGrip.GripEnd)FirstGripEnd, FirstGripAlong, false);
+            if (player == SecondCarrier && SecondGripEnd != 0)
+                return largeCarryGrip.Contact(itemCollider, (LargeCarryGrip.GripEnd)SecondGripEnd, SecondGripAlong, true);
             return null;
         }
 
@@ -945,9 +960,27 @@ namespace KTS
         internal bool ReservePush(NetworkObject player)
         {
             if (!HasStateAuthority || !CanPush || (pusher != player && !pushLock.ExpiredOrNotRunning(Runner))) return false;
+#if UNITY_EDITOR
+            if (pusher != player || pushLock.ExpiredOrNotRunning(Runner)) reportedPushBlock = false;
+#endif
             pusher = player;
             pushLock = TickTimer.CreateFromSeconds(Runner, 0.25f);
             return true;
+        }
+
+#if UNITY_EDITOR
+        private bool reportedPushBlock;
+#endif
+        private bool PushBlocked(string reason, Collider obstacle = null, float step = 0f)
+        {
+#if UNITY_EDITOR
+            if (!reportedPushBlock)
+            {
+                reportedPushBlock = true;
+                print($"[밀기 차단] {itemName} / {reason} / 대상 {obstacle} / 단차 {step:F3}m");
+            }
+#endif
+            return false;
         }
 
         internal void ReleasePush(NetworkObject player)
@@ -969,8 +1002,8 @@ namespace KTS
             Vector3 half = GetHalfSize();
             Vector3 next = center + direction * distance;
             float bottom = center.y - GetVerticalExtent(rotation);
-            if (!TryGetDragGround(next, bottom, out float floor) || Mathf.Abs(floor - bottom) > 0.08f)
-                return false;
+            if (!TryGetDragGround(next, bottom, out float floor)) return PushBlocked("바닥 없음");
+            if (Mathf.Abs(floor - bottom) > 0.08f) return PushBlocked("바닥 단차", null, floor - bottom);
 
             // 벽, 다른 짐, 다른 플레이어를 관통하지 않도록 검사한다.
             var scene = gameObject.scene.GetPhysicsScene();
@@ -981,12 +1014,12 @@ namespace KTS
             for (int i = 0; i < count; i++)
             {
                 var hit = obstacleHits[i];
-                if (!hit.collider || hit.collider.transform.IsChildOf(transform)) continue;
+                if (!hit.collider || hit.collider.transform.IsChildOf(transform) || IsFloorRug(hit.collider)) continue;
                 if (hit.collider.GetComponentInParent<PlayerMovement>()?.Object == player) continue;
                 if (hit.normal.y >= 0.65f) continue;
                 // 시작 시 이미 맞닿은 면에서 멀어지는 경우만 예외로 둔다.
                 if (hit.distance <= 0f && Separating(hit.collider, direction)) continue;
-                return false;
+                return PushBlocked("경로", hit.collider);
             }
 
             Vector3 offset = direction * distance + Vector3.up * (floor - bottom);
@@ -995,12 +1028,29 @@ namespace KTS
             for (int i = 0; i < count; i++)
             {
                 Collider other = poseHits[i];
-                if (!other || other.transform.IsChildOf(transform)) continue;
+                if (!other || other.transform.IsChildOf(transform) || IsFloorRug(other)) continue;
                 if (other.GetComponentInParent<PlayerMovement>()?.Object == player) continue;
-                if (!Separating(other, direction)) return false;
+                if (!Separating(other, direction)) return PushBlocked("도착 위치", other);
             }
             transform.position += offset;
             return true;
+        }
+
+        // 장식 카펫 아래의 실제 바닥을 기준으로 밀기, 끌기, 착지를 일관되게 처리한다.
+        private static bool IsFloorRug(Collider other)
+        {
+            if (other.GetComponentInParent<CarryableItem>()) return false;
+            const System.StringComparison ignoreCase = System.StringComparison.OrdinalIgnoreCase;
+            for (Transform node = other.transform; node; node = node.parent)
+            {
+                string label = node.name;
+                if (label.IndexOf("_carpet", ignoreCase) >= 0 || label.IndexOf("_rug_", ignoreCase) >= 0 ||
+                    label.StartsWith("AntiqueRug", ignoreCase) || label.StartsWith("Rug", ignoreCase) ||
+                    label.StartsWith("Carpet", ignoreCase) || label.StartsWith("FloorRug", ignoreCase) ||
+                    label.StartsWith("카펫", ignoreCase) || label.StartsWith("러그", ignoreCase))
+                    return true;
+            }
+            return false;
         }
 
         private bool Separating(Collider other, Vector3 direction)
@@ -1015,6 +1065,11 @@ namespace KTS
         internal bool FollowThrow(Transform hold, float phase)
         {
             if (!HasStateAuthority || !IsCarried || itemSize != ItemSize.Small || !hold) return false;
+            return TryMoveTo(ThrowPosition(hold, phase), hold.rotation);
+        }
+
+        private Vector3 ThrowPosition(Transform hold, float phase)
+        {
             float windup = Mathf.SmoothStep(0f, 1f, phase * 11f / 8f);
             float swing = Mathf.Clamp01((phase * 11f - 8f) / 3f);
             Vector3 half = GetHalfSize() + Vector3.one * Skin;
@@ -1027,7 +1082,7 @@ namespace KTS
             float side = Mathf.Lerp(0.48f, 0.36f, swing) - Mathf.Min(gripX, 0.28f);
             float rise = 0.78f - 0.12f * swing * swing;
             Vector3 offset = new Vector3(side, rise, forward - hold.localPosition.z);
-            return TryMoveTo(hold.position + hold.rotation * (offset * windup), hold.rotation);
+            return hold.position + hold.rotation * (offset * windup);
         }
 
         internal void ThrowFrom(NetworkObject player, Vector3 velocity)
@@ -1037,17 +1092,61 @@ namespace KTS
             throwVelocity = velocity;
         }
 
+        // Use the same tick integration and swept box for local prediction and host flight.
+        private bool ThrowStep(ref Vector3 velocity, float dt, Vector3 center, Vector3 half,
+            Quaternion rotation, out Vector3 delta, out RaycastHit hit)
+        {
+            velocity.y = Mathf.Max(-maxFallSpeed, velocity.y - gravity * dt);
+            delta = velocity * dt;
+            hit = default;
+            if (delta.sqrMagnitude < 0.00000001f ||
+                !FindObstacle(center, half, delta.normalized, rotation, delta.magnitude + Skin, out hit))
+                return false;
+            delta = delta.normalized * Mathf.Max(0f, hit.distance - Skin);
+            return true;
+        }
+
+        internal int PredictThrow(Transform hold, Vector3 velocity, Vector3[] path, out RaycastHit contact)
+        {
+            Physics.SyncTransforms();
+            Quaternion rotation = hold.rotation;
+            Vector3 half = GetHalfSize();
+            // The hand path is two straight segments: windup then forward swing.
+            Vector3 center = GetCenter(hold.position, rotation);
+            contact = default;
+            for (int segment = 0; segment < 2; segment++)
+            {
+                Vector3 goal = ThrowPosition(hold, segment == 0 ? 8f / 11f : 1f);
+                Vector3 next = GetCenter(goal, rotation);
+                Vector3 step = next - center;
+                if ((step.sqrMagnitude > 0.000001f && FindObstacle(center, half, step.normalized,
+                        rotation, step.magnitude, out _, filter: ContactFilter.WallsOnly)) ||
+                    !CanPlaceAt(goal, rotation, ContactFilter.WallsOnly))
+                    return 0;
+                center = next;
+            }
+            path[0] = center;
+            int count = 1;
+            while (count < path.Length)
+            {
+                bool stop = ThrowStep(ref velocity, Runner.DeltaTime, center, half, rotation,
+                    out var delta, out contact);
+                center += delta;
+                path[count++] = center;
+                if (stop || center.y < -20f) break;
+            }
+            return count;
+        }
+
         private void AdvanceThrow(float dt)
         {
-            throwVelocity.y = Mathf.Max(-maxFallSpeed, throwVelocity.y - gravity * dt);
-            Vector3 delta = throwVelocity * dt;
-            if (delta.sqrMagnitude < 0.00000001f) return;
             Physics.SyncTransforms();
             Quaternion rotation = transform.rotation;
             Vector3 center = GetCenter(transform.position, rotation);
-            if (FindObstacle(center, GetHalfSize(), delta.normalized, rotation, delta.magnitude + Skin, out var hit))
+            bool stop = ThrowStep(ref throwVelocity, dt, center, GetHalfSize(), rotation, out var delta, out var hit);
+            transform.position += delta;
+            if (stop)
             {
-                transform.position += delta.normalized * Mathf.Max(0f, hit.distance - Skin);
                 bool landed = hit.normal.y >= 0.6f && throwVelocity.y <= 0f;
                 if (landed) HandleImpact(throwVelocity.magnitude);
                 else ApplyDamage(wallDamage);
@@ -1055,7 +1154,6 @@ namespace KTS
                 IsFalling = !landed;
                 throwVelocity = Vector3.zero;
             }
-            else transform.position += delta;
             if (transform.position.y < -20f) ResetToOriginalPosition();
         }
 
@@ -1067,7 +1165,8 @@ namespace KTS
             if (IsPickingUp) return true;
             Vector3 before = transform.position;
             if (!TryMoveTo(holdPoint.position, holdPoint.rotation)) return false;
-            Progress.Move(before, transform.position, Carrier, null, true);
+            if (Container) Container.Move(before, transform.position, Carrier);
+            else Progress.Move(before, transform.position, Carrier, null, true);
             return true;
         }
 
@@ -1085,13 +1184,13 @@ namespace KTS
             Vector3 halfSize = GetHalfSize();
 
             // 이동 경로의 장애물 검사
-            bool wallsOnly = itemSize == ItemSize.Small && IsCarried;
+            var filter = CarryFilter();
             if (distance > 0.001f && FindObstacle(currentCenter, halfSize, movement.normalized, transform.rotation,
-                distance, out _, wallsOnly: wallsOnly))
+                distance, out _, filter: filter))
                 return false;
 
             // 최종 위치의 장애물 검사
-            if (!CanPlaceAt(position, rotation, wallsOnly)) return false;
+            if (!CanPlaceAt(position, rotation, filter)) return false;
 
             transform.SetPositionAndRotation(position, rotation);
 
@@ -1099,10 +1198,10 @@ namespace KTS
         }
 
         // 최종 자세에 장애물이 겹치는지 확인
-        private bool CanPlaceAt(Vector3 position, Quaternion rotation, bool wallsOnly = false)
+        private bool CanPlaceAt(Vector3 position, Quaternion rotation, ContactFilter filter = ContactFilter.All)
         {
             int count = gameObject.scene.GetPhysicsScene().OverlapBox(GetCenter(position, rotation), GetHalfSize(), poseHits, rotation, obstacleMask, QueryTriggerInteraction.Ignore);
-            while (wallsOnly && count == poseHits.Length)
+            while (filter != ContactFilter.All && count == poseHits.Length)
             {
                 System.Array.Resize(ref poseHits, poseHits.Length * 2);
                 count = gameObject.scene.GetPhysicsScene().OverlapBox(GetCenter(position, rotation), GetHalfSize(), poseHits, rotation, obstacleMask, QueryTriggerInteraction.Ignore);
@@ -1110,8 +1209,19 @@ namespace KTS
             if (count >= poseHits.Length) return false;
             for (int i = 0; i < count; i++)
             {
-                if (IsObstacle(poseHits[i], wallsOnly)) return false;
+                if (IsObstacle(poseHits[i], filter)) return false;
             }
+            return true;
+        }
+
+        private bool TrySetLevel(Vector3 position)
+        {
+            if (!CanPlaceAt(position, SoloBaseRotation))
+            {
+                position += Vector3.up * 0.08f;
+                if (!CanPlaceAt(position, SoloBaseRotation)) return false;
+            }
+            transform.SetPositionAndRotation(position, SoloBaseRotation);
             return true;
         }
 
@@ -1132,9 +1242,14 @@ namespace KTS
                 float bottomY = center.y - GetVerticalExtent(transform.rotation);
                 center.y = bottomY + GetVerticalExtent(SoloBaseRotation);
                 Vector3 levelPosition = center - SoloBaseRotation * Vector3.Scale(itemCollider.center, transform.lossyScale);
-                // 회전 과정에 장애물이 있으면 기존 기울기를 유지하고 낙하 처리
                 Physics.SyncTransforms();
-                if (CanPlaceAt(levelPosition, SoloBaseRotation)) transform.SetPositionAndRotation(levelPosition, SoloBaseRotation);
+                // 바닥 이음새와 살짝 겹치면 여유를 두고 세운 후 기존 낙하 처리로 안착시킨다.
+                if (!TrySetLevel(levelPosition) && GetSoloBottomPoints(out _, out Vector3 freeBottom))
+                {
+                    // 키가 큰 짐은 기울어진 중심보다 바닥에 닿은 끝을 축으로 세울 때 벽을 피할 수 있다.
+                    Vector3 pivot = transform.position + transform.rotation * freeBottom;
+                    TrySetLevel(pivot - SoloBaseRotation * freeBottom);
+                }
             }
 
             // 모든 운반자의 상태 해제
@@ -1155,6 +1270,7 @@ namespace KTS
         private void ClearCarriers()
         {
             IsPickingUp = false;
+            pickupGrace = TickTimer.None;
             pickupHoldPoint = null;
             NetworkObject first = Carrier;
             NetworkObject second = SecondCarrier;
@@ -1169,7 +1285,8 @@ namespace KTS
             RhythmSecondStartPosition = Vector3.zero;
             RhythmFirstHit = false;
             RhythmSecondHit = false;
-            FirstGripEnd = 0;
+            FirstGripEnd = SecondGripEnd = 0;
+            FirstGripAlong = SecondGripAlong = 0f;
             SoloAnchorOffset = Vector3.zero;
             SoloBaseRotation = Quaternion.identity;
             SoloPreviousPlayerPosition = Vector3.zero;
@@ -1285,12 +1402,12 @@ namespace KTS
         }
 
         // 이동 경로의 가장 가까운 장애물 탐색
-        private bool FindObstacle(Vector3 center, Vector3 halfSize, Vector3 direction, Quaternion rotation, float distance, out RaycastHit closestHit, bool ignoreFloor = false, bool wallsOnly = false)
+        private bool FindObstacle(Vector3 center, Vector3 halfSize, Vector3 direction, Quaternion rotation, float distance, out RaycastHit closestHit, bool ignoreFloor = false, ContactFilter filter = ContactFilter.All)
         {
             closestHit = default;
 
             int count = gameObject.scene.GetPhysicsScene().BoxCast(center, halfSize, direction, obstacleHits, rotation, distance, obstacleMask, QueryTriggerInteraction.Ignore);
-            while (wallsOnly && count == obstacleHits.Length)
+            while (filter != ContactFilter.All && count == obstacleHits.Length)
             {
                 System.Array.Resize(ref obstacleHits, obstacleHits.Length * 2);
                 count = gameObject.scene.GetPhysicsScene().BoxCast(center, halfSize, direction, obstacleHits, rotation, distance, obstacleMask, QueryTriggerInteraction.Ignore);
@@ -1302,7 +1419,7 @@ namespace KTS
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = obstacleHits[i];
-                if (!IsObstacle(hit.collider, wallsOnly)) continue;
+                if (!IsObstacle(hit.collider, filter)) continue;
                 if (ignoreFloor && hit.normal.y >= 0.6f) continue;
                 if (hit.distance >= nearestDistance) continue;
 
@@ -1315,13 +1432,15 @@ namespace KTS
         }
 
         // 자기 자신의 Collider 및 플레이어 제외
-        private bool IsObstacle(Collider obstacle, bool wallsOnly = false)
+        private bool IsObstacle(Collider obstacle, ContactFilter filter = ContactFilter.All)
         {
             if (obstacle == null) return false;
             if (obstacle.transform == transform || obstacle.transform.IsChildOf(transform)) return false;
             if (obstacle.GetComponentInParent<PlayerMovement>() != null) return false;
-            if (!wallsOnly) return true;
+            if (itemSize != ItemSize.Small && IsFloorRug(obstacle)) return false;
+            if (filter == ContactFilter.All) return true;
             if (obstacle.GetComponentInParent<CarryableItem>() != null) return false;
+            if (filter == ContactFilter.IgnoreCargo) return true;
 
             // NavMeshWall also contains props. Match the mansion's structural meshes instead.
             if (IsWallName(obstacle.name)) return true;
