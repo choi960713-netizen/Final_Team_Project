@@ -47,6 +47,14 @@ namespace KTS
 
         [Networked] private NetworkButtons PreviousButtons { get; set; }
         [Networked] public NetworkBool IsCrouching { get; set; }
+        // [MJS 추가] 벽잡기 올라오기 상태 (호스트가 시작, 값은 모든 피어에 복제)
+        [Networked] private TickTimer ClimbTimer { get; set; }
+        [Networked] private Vector3 ClimbStart { get; set; }
+        [Networked] private Vector3 ClimbEnd { get; set; }
+        [Networked] private float ClimbDuration { get; set; }
+
+        // 애니메이션 담당 팀원이 이걸 보고 애니메이션을 틀면 됨
+        public bool IsClimbing => ClimbTimer.IsRunning;
 
         //소년 귀신 이벤트 전용 [JMG]
         // 플레이어의 시선 방향을 모든 클라이언트에 공유
@@ -124,10 +132,45 @@ namespace KTS
             // 이미 넉백 중이면 합산 (여러 번 맞아도 값이 사라지지 않게)
             KnockbackVelocity += velocity;
         }
+        // [MJS 추가] 호스트에서만 호출 (LedgeClimbPoint가 부름)
+        public void StartClimb(Vector3 end, float duration)
+        {
+            if (!HasStateAuthority) return;
 
+            ClimbStart = transform.position;
+            ClimbEnd = end;
+            ClimbDuration = duration;
+            ClimbTimer = TickTimer.CreateFromSeconds(Runner, duration);
+            KnockbackVelocity = Vector3.zero;   // 남은 넉백 제거
+        }
+
+        // 올라가는 경로: 먼저 위로 → 그 다음 앞으로 (t: 0~1)
+        private Vector3 EvaluateClimb(float t)
+        {
+            float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.6f));
+            float forward = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.4f) / 0.6f));
+
+            Vector3 p = Vector3.Lerp(ClimbStart, ClimbEnd, forward);
+            p.y = Mathf.Lerp(ClimbStart.y, ClimbEnd.y, up);
+            return p;
+        }
         public override void FixedUpdateNetwork()
         {
             if (DeathView.Eliminated(this)) return;
+            // [MJS 추가] 올라오는 중에는 일반 이동 대신 경로를 따라 이동
+            if (ClimbTimer.IsRunning)
+            {
+                float remaining = ClimbTimer.RemainingTime(Runner) ?? 0f;
+                float t = 1f - remaining / Mathf.Max(ClimbDuration, 0.01f);
+                t = Mathf.Clamp01(t);
+
+                kcc.SetPosition(EvaluateClimb(t));
+
+                if (t >= 1f && HasStateAuthority)
+                    ClimbTimer = TickTimer.None;   // 끝나면 다음 틱부터 일반 이동
+
+                return;
+            }
             if (GetInput(out GameplayInput input))
             {
                 //타깃 플레이어의 시선 방향 네트워크 동기화
