@@ -23,6 +23,8 @@ namespace KTS
         private ItemOutline currentOutline;
         private HoldProgressRing boardRing;
         private bool showBoardProgress;
+        private readonly OperatorDialogue dialogue = new();
+        private bool lookingAtOperator;
 
         private void ShowBoards(EntranceBarricade boards, Collider plank, Vector3 hit)
         {
@@ -62,7 +64,12 @@ namespace KTS
         private void LateUpdate()
         {
             showBoardProgress = false;
+            lookingAtOperator = false;
             UpdatePrompt();
+            if (playerInteraction && playerInteraction.Object && playerInteraction.Object.IsValid && runner && runner.IsRunning &&
+                !DeathView.LocalDead && Cursor.lockState == CursorLockMode.Locked && interactionText && !playerInteraction.Shelter)
+                dialogue.Refresh(playerInteraction.QuestTruck, interactionText, lookingAtOperator);
+            else dialogue.Hide();
             if (boardRing && boardRing.enabled != showBoardProgress)
                 boardRing.enabled = showBoardProgress;
         }
@@ -158,7 +165,16 @@ namespace KTS
             // 바라보고 있는 물건 감지
             Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
 
-            if (Physics.Raycast(ray, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore))
+            bool hitSomething = Physics.Raycast(ray, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore);
+            if (playerInteraction.QuestTruck is TruckDelivery truck && truck.LookingAtOperator(ray, interactionDistance, hit))
+            {
+                lookingAtOperator = true;
+                SetOutline(null);
+                itemInfoText.text = "";
+                interactionText.text = "";
+                return;
+            }
+            if (hitSomething)
             {
                 if (hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
                 {
@@ -324,6 +340,7 @@ namespace KTS
 
         private void OnDisable()
         {
+            dialogue.Hide();
             if (boardRing) boardRing.enabled = false;
             ClearUI();
         }

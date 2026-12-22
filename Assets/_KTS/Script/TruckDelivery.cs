@@ -10,6 +10,60 @@ namespace KTS
     {
         [SerializeField] private DeliveryExperience experience = new();
 
+        [Header("Operator / Team Quests")]
+        [SerializeField] private Transform operatorNpc;
+        [SerializeField] private string operatorRootName = "female";
+        [SerializeField, InspectorName("퀘스트 목록 (진행 순서)")] private OperatorQuest[] quests = { new OperatorQuest() };
+        [Networked] public int QuestIndex { get; private set; }
+        [Networked] public int QuestCount { get; private set; }
+        [Networked] public NetworkBool QuestActive { get; private set; }
+        [Networked] private TickTimer QuestCooldown { get; set; }
+
+        internal OperatorQuest QuestAt(int i) => quests != null && i >= 0 && i < quests.Length ? quests[i] : null;
+        internal OperatorQuest CurrentQuest => QuestAt(QuestIndex);
+        internal bool HasOperator => operatorNpc && operatorNpc.gameObject.activeInHierarchy && QuestAt(0) != null;
+
+        private void BindOperator()
+        {
+            if (operatorNpc || string.IsNullOrEmpty(operatorRootName)) return;
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                if (root.name != operatorRootName) continue;
+                operatorNpc = root.transform;
+                break;
+            }
+        }
+
+        // 모델에 물리 충돌체를 넣지 않고 시선과 앞쪽 장애물 거리를 함께 검사한다.
+        internal bool LookingAtOperator(Ray ray, float range, RaycastHit hit)
+        {
+            if (!HasOperator) return false;
+            var bounds = new Bounds(operatorNpc.position + Vector3.up * 0.95f, new Vector3(0.82f, 1.9f, 0.82f));
+            if (!bounds.IntersectRay(ray, out float distance) || distance > range) return false;
+            return !hit.collider || hit.distance >= distance || hit.collider.transform.IsChildOf(operatorNpc);
+        }
+
+        internal void TalkToOperator()
+        {
+            if (!HasStateAuthority || !HasOperator || !QuestCooldown.ExpiredOrNotRunning(Runner)) return;
+            var quest = CurrentQuest;
+            if (quest == null) return;
+            if (!QuestActive)
+            {
+                QuestCount = 0;
+                QuestActive = true;
+            }
+            else if (QuestCount >= quest.Goal)
+            {
+                QuestIndex++;
+                QuestActive = false;
+                QuestCount = 0;
+            }
+            else return;
+            // 같은 틱에 여러 팀원이 보고해도 다음 의뢰가 함께 수락되지 않게 한다.
+            QuestCooldown = TickTimer.CreateFromSeconds(Runner, QuestActive ? 0.5f : 4f);
+        }
+
         [Header("Truck Components")]
         [SerializeField] private GameObject truckVisual;
         [SerializeField] private BoxCollider cargoZone;
@@ -119,6 +173,7 @@ namespace KTS
 
         public override void Spawned()
         {
+            BindOperator();
             InitializeVisual();
             UpdateVisual();
         }
@@ -272,13 +327,18 @@ namespace KTS
             int deliveredCount = CargoCount;
             // 출발 직전 중복 제거된 적재 목록에만 최고 보너스 한 번 적용.
             int points = 0;
+            int small = 0, medium = 0, large = 0;
             foreach (var cargo in loadedItems)
             {
                 if (cargo.Container)
                 {
+                    small += cargo.Container.Count;
                     points += cargo.Container.Count;
                     continue;
                 }
+                if (cargo.Size == ItemSize.Small) small++;
+                else if (cargo.Size == ItemSize.Medium) medium++;
+                else if (cargo.Size == ItemSize.Large) large++;
                 points += cargo.Size switch
                 {
                     ItemSize.Small => 1,
@@ -302,6 +362,8 @@ namespace KTS
             TeamMoney = previousMoney + earnedMoney;
             TotalEarned += earnedMoney;   // [MJS 추가] 진행도용 누적값. TeamMoney와 달리 차감하지 않는다.
             DeliveryCount++;
+            if (QuestActive && CurrentQuest != null)
+                QuestCount = CurrentQuest.Advance(QuestCount, deliveredCount, small, medium, large, earnedMoney);
             experience.Commit(Runner, shipment);
 
             print($"기존 수익 : {previousMoney:N0}원");
