@@ -15,6 +15,8 @@ namespace KTS
         [SerializeField] private float interactionDistance = 2.5f;
         [SerializeField] private LayerMask interactionMask = ~0;
 
+        // Expired timers stay assigned so re-entering cannot restart the lock.
+        [Networked] internal TickTimer MaidDoorTimer { get; set; }
         [Networked] public NetworkObject HeldItem { get; private set; }
 
         [Networked] public HidingWardrobe Shelter { get; internal set; }
@@ -523,13 +525,26 @@ namespace KTS
             }
 
             // E키 상호작용
-            if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
+            bool pressed = input.Buttons.WasPressed(previousButtons, PlayerButton.Interact);
+            if (!HeldItem && !Shelter && input.Buttons.IsSet(PlayerButton.Interact) &&
+                MaidRoomStory.For(Runner) is MaidRoomStory laundry && laundry.UniformHolder == Object &&
+                TryRaycastInteraction(input.LookRotation, out var tubHit) && tubHit.distance <= interactionDistance &&
+                laundry.Work(this, tubHit.collider, pressed)) return;
+            if (!pressed) return;
             bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit, 4.5f);
             if (!HeldItem && !Shelter && QuestTruck is TruckDelivery truck &&
                 truck.LookingAtOperator(new Ray(cameraRoot.position,
                     Quaternion.Euler(input.LookRotation.x, input.LookRotation.y, 0f) * Vector3.forward), interactionDistance, hit))
             {
                 truck.TalkToOperator();
+                return;
+            }
+            if (hitSomething && MaidRoomStory.For(Runner) is MaidRoomStory room &&
+                room.Use(this, hit, interactionDistance)) return;
+            if (hitSomething && hit.distance <= interactionDistance && !HeldItem && !Shelter &&
+                hit.collider.GetComponentInParent<StoryEventTrigger>() is StoryEventTrigger story && story.CanUse(this))
+            {
+                story.FireFor(gameObject);
                 return;
             }
             if (hitSomething && !HeldItem && hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
