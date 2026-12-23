@@ -15,6 +15,8 @@ namespace KTS
         [SerializeField] private float interactionDistance = 2.5f;
         [SerializeField] private LayerMask interactionMask = ~0;
 
+        // Expired timers stay assigned so re-entering cannot restart the lock.
+        [Networked] internal TickTimer MaidDoorTimer { get; set; }
         [Networked] public NetworkObject HeldItem { get; private set; }
 
         [Networked] public HidingWardrobe Shelter { get; internal set; }

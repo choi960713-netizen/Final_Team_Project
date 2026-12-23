@@ -22,6 +22,9 @@ namespace KTS
 
         internal string Prompt => "[E] " + prompt;
         internal bool IsArea => mode == Mode.Enter;
+        internal bool IsMaidEntrance => IsArea && eventId == "Maid.Enter";
+        internal bool Contains(Vector3 position) =>
+            new Bounds(center, size).Contains(transform.InverseTransformPoint(position));
 
         public void Fire() => FireFor(null);
         public void FireFor(GameObject actor)
@@ -43,12 +46,11 @@ namespace KTS
                 occupied = false;
                 return;
             }
-            var bounds = new Bounds(center, size);
             foreach (var id in owner.Runner.ActivePlayers)
             {
                 if (!owner.Runner.TryGetPlayerObject(id, out var obj) || !obj || !obj.IsValid ||
                     !obj.TryGetComponent(out PlayerInteraction player) || DeathView.Eliminated(player) ||
-                    !bounds.Contains(transform.InverseTransformPoint(obj.transform.position))) continue;
+                    !Contains(obj.transform.position)) continue;
                 if (!occupied) occupied = owner.TrySignal(eventId, obj.gameObject);
                 return;
             }
