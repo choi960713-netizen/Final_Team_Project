@@ -52,18 +52,29 @@ public class JMG_GhostHandsController : NetworkBehaviour
     }
 
     // 모든 클라이언트에서 호출 가능한 등장 요청
-    public void RequestAttack()
+    // 공격 요청
+    public void RequestAttack(NetworkId playerId)
     {
-        RPC_RequestAttack();
+        RPC_RequestAttack(playerId);
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    private void RPC_RequestAttack()
+    private void RPC_RequestAttack(NetworkId playerId)
     {
         if (IsAttacking)
             return;
 
         IsAttacking = true;
+
+        // 공격 시작과 동시에 플레이어 붙잡기 요청
+        if (Runner.TryFindObject(playerId, out NetworkObject playerObject))
+        {
+            JMG_MirrorGrabController grab =
+                playerObject.GetComponent<JMG_MirrorGrabController>();
+
+            if (grab != null)
+                grab.RequestStartGrab();
+        }
     }
 
     // 모든 클라이언트에서 호출 가능한 복귀 요청
