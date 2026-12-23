@@ -2,7 +2,6 @@ using Fusion;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Rendering;
 
 namespace KTS
 {
@@ -20,15 +19,17 @@ namespace KTS
         [SerializeField, TextArea(2, 6)] private string inspectionText = "배수구가 머리카락으로 막혀 있다. 먼저 머리카락을 걷어 내자.";
         [Header("Maid room")]
         [SerializeField, TextArea(4, 14)] private string memoText;
-        [SerializeField, Min(3)] private float readSeconds = 15;
+        [SerializeField, Min(3)] private float readSeconds = 5;
         [SerializeField, Min(1)] private float lockSeconds = 90;
 
         [Networked] public NetworkObject UniformHolder { get; private set; }
         private Transform leaf;
         private Quaternion closed;
         private StoryEventTrigger entrance;
-        private DoorPose cameraPose;
-        private Camera viewingCamera;
+        private SkinnedMeshRenderer doorSkin;
+        private Transform closedPose;
+        private Transform[] sharedBones, lockedBones;
+        private bool showingLocked;
 
         [Networked] private float WorkTime { get; set; }
         private int lastWorkTick;
@@ -52,28 +53,26 @@ namespace KTS
                 if (bone.name == doorBone) { leaf = bone; closed = bone.localRotation; break; }
         }
 
-        // Scope the override to a single KCC simulation or local camera.
+        // Only override the collider during a personal movement or interaction query.
         // Never write the mansion's shared LeafStates.
         internal readonly struct DoorPose : System.IDisposable
         {
             private readonly Transform bone;
             private readonly Quaternion previous;
-            private readonly bool physics;
 
-            internal DoorPose(Transform target, Quaternion rotation, bool sync)
+            internal DoorPose(Transform target, Quaternion rotation)
             {
                 bone = target;
                 previous = target.localRotation;
-                physics = sync;
                 bone.localRotation = rotation;
-                if (physics) Physics.SyncTransforms();
+                Physics.SyncTransforms();
             }
 
             public void Dispose()
             {
                 if (!bone) return;
                 bone.localRotation = previous;
-                if (physics) Physics.SyncTransforms();
+                Physics.SyncTransforms();
             }
         }
 
@@ -83,38 +82,53 @@ namespace KTS
                 player.MaidDoorTimer.ExpiredOrNotRunning(player.Runner)) return default;
             var room = For(player.Runner);
             return room && room.LockedFor(player) && room.leaf.localRotation != room.closed
-                ? new DoorPose(room.leaf, room.closed, true) : default;
+                ? new DoorPose(room.leaf, room.closed) : default;
         }
 
-        private void BeginCamera(ScriptableRenderContext context, Camera camera)
+        // All door skins can list the entire rig. Match the actual leaf mesh first.
+        // Only its skin binding changes. The marker has no renderer or collider.
+        private void BindDoorSkin()
         {
-            if (!ready || viewingCamera || camera.cameraType != CameraType.Game ||
-                camera != Camera.main || !Runner.TryGetPlayerObject(Runner.LocalPlayer, out var obj) ||
-                !obj || !obj.TryGetComponent(out PlayerInteraction player) || !LockedFor(player)) return;
-            viewingCamera = camera;
-            cameraPose = new DoorPose(leaf, closed, false);
+            if (!leaf || doorSkin) return;
+            var parts = doorBone.Split('_');
+            if (parts.Length < 3) return;
+            string prefix = parts[1] + "_door_" + parts[2] + "_";
+            foreach (var skin in doors.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!skin.name.TrimStart('_').StartsWith(prefix, System.StringComparison.Ordinal) ||
+                    !skin.name.Contains("clean_swing")) continue;
+                var bones = skin.bones;
+                int index = System.Array.IndexOf(bones, leaf);
+                if (index < 0) continue;
+                doorSkin = skin;
+                sharedBones = bones;
+                lockedBones = (Transform[])bones.Clone();
+                closedPose = new GameObject("Maid room closed pose").transform;
+                closedPose.SetParent(leaf.parent, false);
+                closedPose.localPosition = leaf.localPosition;
+                closedPose.localRotation = closed;
+                closedPose.localScale = leaf.localScale;
+                lockedBones[index] = closedPose;
+                return;
+            }
+            Debug.LogWarning($"개인 잠금용 문 메시 연결 실패: {doorBone}", this);
         }
 
-        private void EndCamera(ScriptableRenderContext context, Camera camera)
+        private void ShowLocked(bool value)
         {
-            if (camera != viewingCamera) return;
-            cameraPose.Dispose();
-            cameraPose = default;
-            viewingCamera = null;
+            if (!doorSkin || showingLocked == value) return;
+            doorSkin.bones = value ? lockedBones : sharedBones;
+            showingLocked = value;
         }
 
-        private void OnEnable()
+        private void OnDisable() => ShowLocked(false);
+
+        private void OnDestroy()
         {
-            RenderPipelineManager.beginCameraRendering += BeginCamera;
-            RenderPipelineManager.endCameraRendering += EndCamera;
+            ShowLocked(false);
+            if (closedPose) Destroy(closedPose.gameObject);
         }
 
-        private void OnDisable()
-        {
-            RenderPipelineManager.beginCameraRendering -= BeginCamera;
-            RenderPipelineManager.endCameraRendering -= EndCamera;
-            EndCamera(default, viewingCamera);
-        }
         internal string LaundryMessage => UniformWashed ? "세탁 완료! 깨끗한 유니폼을 메이드 침대에 돌려놓자." :
             story.IsComplete("Laundry.Drain") ? "머리카락을 제거했다. 이제 유니폼을 세탁하자." :
             story.IsComplete("Laundry.Tub") ? inspectionText : null;
@@ -148,6 +162,7 @@ namespace KTS
             ready = doors && bed && basket && bed != basket;
             if (!ready) { Debug.LogError("메이드 숙소의 문, 침대, 바구니 연결을 확인하세요.", this); return; }
             if (!leaf || !entrance) Debug.LogWarning("숙소 문 또는 진입 구역이 없어 개인 잠금을 생략합니다.", this);
+            BindDoorSkin();
             Reserve(true);
         }
 
@@ -160,12 +175,15 @@ namespace KTS
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            ShowLocked(false);
             if (ready) Reserve(false);
             ready = false;
         }
 
         public override void Render()
         {
+            ShowLocked(ready && Runner.TryGetPlayerObject(Runner.LocalPlayer, out var obj) &&
+                obj && obj.IsValid && obj.TryGetComponent(out PlayerInteraction player) && LockedFor(player));
             if (ready && story.IsComplete("Maid.Return")) Reserve(false);
             else if (tub && UniformWashed) tub.ReservedForStory = false;
         }

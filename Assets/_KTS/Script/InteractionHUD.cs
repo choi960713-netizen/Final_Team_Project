@@ -24,6 +24,7 @@ namespace KTS
         private HoldProgressRing boardRing;
         private bool showBoardProgress;
         private readonly OperatorDialogue dialogue = new();
+        private readonly DiningRoomHUD diningHUD = new();
         private readonly MaidRoomHUD maidHUD = new();
         private readonly StoryQuestHUD storyHUD = new();
         private bool lookingAtOperator;
@@ -154,6 +155,8 @@ namespace KTS
             }
             if (available) maidHUD.Refresh(MaidRoomStory.For(runner), playerInteraction, interactionText);
             else maidHUD.Hide();
+            if (available) diningHUD.Refresh(DiningRoomStory.For(runner), interactionText);
+            else diningHUD.Hide();
             UpdateEntranceTip(available);
             if (boardRing && boardRing.enabled != showBoardProgress)
                 boardRing.enabled = showBoardProgress;
@@ -262,7 +265,8 @@ namespace KTS
             }
             if (hitSomething)
             {
-                if (!playerInteraction.HeldItem && MaidRoomStory.For(runner)?.Prompt(hit.collider, playerInteraction) is string hint)
+                if (!playerInteraction.HeldItem && (DiningRoomStory.For(runner)?.Prompt(hit, playerInteraction) ??
+                    MaidRoomStory.For(runner)?.Prompt(hit.collider, playerInteraction)) is string hint)
                 {
                     SetOutline(null);
                     itemInfoText.text = "";
@@ -441,6 +445,7 @@ namespace KTS
 
         private void OnDisable()
         {
+            diningHUD.Hide();
             maidHUD.Hide();
             dialogue.Hide();
             dialogue.HideTracker();

@@ -1,6 +1,6 @@
 # 서관 공통 이벤트와 스토리 퀘스트
 
-MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 둔다. Maid Room Story의 Memo Text에서 메모 본문을 수정한다. Read Seconds는 메모 표시 시간, Lock Seconds는 복도 문 최대 잠금 시간이다. 침대와 바구니는 Maid.Return까지 이동할 수 없다. 마지막 식사의 식기 배치부터는 아래 입력을 연결하거나 Play Mode 테스트 메뉴로 실행한다.
+MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 둔다. Maid Room Story의 Memo Text에서 메모 본문을 수정한다. Read Seconds는 메모 표시 시간, Lock Seconds는 복도 문 최대 잠금 시간이다. 침대와 바구니는 Maid.Return까지 이동할 수 없다. 집사의 비밀의 장부 조사부터는 아래 입력을 연결하거나 Play Mode 테스트 메뉴로 실행한다.
 
 ## Inspector 설정 순서
 
@@ -67,3 +67,9 @@ Laundry.Tub, Laundry.Drain, Laundry.Wash는 Host에서 자동으로 발생한다
 ## 유니폼 반납
 세탁 후 유니폼 소지자가 빈손으로 숙소 침대를 바라보고 E를 누른다. Host가 Maid.Return을 한 번 기록하고 유니폼 소지 상태와 가구 이동 제한을 해제한다.
 팀 전체의 끝나지 않은 세탁이 완료되고 Tab에 마지막 식사 0/2가 표시된다. 세탁 후 소지자가 사망하거나 퇴장했다면 빨래 바구니에서 다시 챙겨 반납한다.
+
+## 마지막 식사
+MainScene → West Wing Story → Dining Room Story에서 Table과 Drawer는 하인 전실의 TeaTable과 Dresser_Tallboy다. 두 가구는 일기장 발견까지 들거나 밀 수 없다.
+Maid.Return 후 소파 쪽에서 식탁을 바라본다. E로 두 자리를 차례로 선택하면 교환된다. 같은 자리를 선택하면 취소되며 8초가 지나도 선택이 풀린다.
+소파에서 보아 왼쪽부터 포크, 접시, 나이프 순서가 되면 Host가 Dining.Solved를 기록한다. Clue는 표시 문구만 변경한다. Table Top은 식탁 중심 기준 식기 높이, Spacing은 식기 중심 간격이다.
+높은 서랍장에서 E를 누르면 Dining.Diary가 기록되고 집사의 비밀이 시작된다. Diary Text와 Read Seconds로 일기장 본문과 표시 시간을 설정한다. J로 각자 닫거나 다시 읽고 긴 글은 좌우 방향키로 넘긴다.

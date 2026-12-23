@@ -539,6 +539,8 @@ namespace KTS
                 truck.TalkToOperator();
                 return;
             }
+            if (hitSomething && hit.distance <= interactionDistance &&
+                DiningRoomStory.For(Runner) is DiningRoomStory dining && dining.Use(hit, this)) return;
             if (hitSomething && MaidRoomStory.For(Runner) is MaidRoomStory room &&
                 room.Use(this, hit, interactionDistance)) return;
             if (hitSomething && hit.distance <= interactionDistance && !HeldItem && !Shelter &&
