@@ -571,6 +571,9 @@ namespace KTS
                 return;
             }
             if (hitSomething && MansionDoorNetwork.TryInteract(hit.collider)) return;
+            // [MJS 추가] 구덩이 벽잡기 (물건을 든 상태에서는 불가)
+            if (hitSomething && !IsCarrying
+                && MJS.LedgeClimbPoint.TryInteract(hit.collider, GetComponent<PlayerMovement>())) return;
             if (HeldItem != null)
                 TryDrop();
             else if (hitSomething)
