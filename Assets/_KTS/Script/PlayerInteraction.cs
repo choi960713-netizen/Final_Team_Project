@@ -532,6 +532,12 @@ namespace KTS
                 truck.TalkToOperator();
                 return;
             }
+            if (hitSomething && hit.distance <= interactionDistance && !HeldItem && !Shelter &&
+                hit.collider.GetComponentInParent<StoryEventTrigger>() is StoryEventTrigger story && story.CanUse(this))
+            {
+                story.FireFor(gameObject);
+                return;
+            }
             if (hitSomething && !HeldItem && hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
             {
                 if (hit.distance <= interactionDistance) HoldBoards(boards, boards.IndexOf(hit.collider), hit.point);
