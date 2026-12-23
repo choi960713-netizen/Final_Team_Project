@@ -15,6 +15,8 @@ namespace KTS
         [SerializeField] private float interactionDistance = 2.5f;
         [SerializeField] private LayerMask interactionMask = ~0;
 
+        // Expired timers stay assigned so re-entering cannot restart the lock.
+        [Networked] internal TickTimer MaidDoorTimer { get; set; }
         [Networked] public NetworkObject HeldItem { get; private set; }
 
         [Networked] public HidingWardrobe Shelter { get; internal set; }
@@ -140,13 +142,21 @@ namespace KTS
             target.HitTick = (int)Runner.Tick;
         }
 
+        private static Vector3 ThrowDirection(Vector2 look) =>
+            Quaternion.Euler(Mathf.Clamp(look.x, -85f, 45f), look.y, 0f) * Vector3.forward;
+
+        private Vector3 ThrowVelocity(Vector3 direction) => direction * throwSpeed + Vector3.up * throwLift;
+
+        internal int PreviewThrow(CarryableItem item, Vector2 look, Vector3[] path, out RaycastHit hit) =>
+            item.PredictThrow(holdPoint, ThrowVelocity(ThrowDirection(look)), path, out hit);
+
         private void StartThrow(Vector2 look)
         {
             var item = HeldCarryable;
             if (!item || item.Size != ItemSize.Small || item.Carrier != Object || !item.IsCarried) return;
             if (!float.IsFinite(look.x) || !float.IsFinite(look.y)) return;
             actionItem = item;
-            actionDirection = Quaternion.Euler(Mathf.Clamp(look.x, -85f, 45f), look.y, 0f) * Vector3.forward;
+            actionDirection = ThrowDirection(look);
             ActionKind = 1;
             ActionTick = (int)Runner.Tick;
         }
@@ -383,7 +393,7 @@ namespace KTS
                 return;
             }
             if (elapsed < ReleaseTime) return;
-            actionItem.ThrowFrom(Object, actionDirection * throwSpeed + Vector3.up * throwLift);
+            actionItem.ThrowFrom(Object, ThrowVelocity(actionDirection));
             actionItem = null;
         }
 
@@ -437,6 +447,25 @@ namespace KTS
             CancelBoards();
         }
 
+        private TruckDelivery questTruck;
+        private float nextTruckSearch;
+        internal TruckDelivery QuestTruck
+        {
+            get
+            {
+                if (!questTruck || !questTruck.Object || !questTruck.Object.IsValid)
+                {
+                    if (Time.unscaledTime < nextTruckSearch) return null;
+                    nextTruckSearch = Time.unscaledTime + 1f;
+                    foreach (var truck in FindObjectsByType<TruckDelivery>(FindObjectsSortMode.None))
+                        if (truck.Object && truck.Object.IsValid && truck.Runner == Runner)
+                            return questTruck = truck;
+                    return null;
+                }
+                return questTruck;
+            }
+        }
+
         public void ProcessInput(GameplayInput input, NetworkButtons previousButtons)
         {
             if (!HasStateAuthority) return;
@@ -484,16 +513,42 @@ namespace KTS
             }
 
             if (ActionActive || DeathView.Eliminated(this)) return;
+            if (HeldItem && HeldItem.Id == input.ThrowReleaseItem)
+            {
+                StartThrow(input.LookRotation);
+                return;
+            }
             if (input.Buttons.WasPressed(previousButtons, PlayerButton.ItemAction))
             {
-                if (HeldItem) StartThrow(input.LookRotation);
-                else StartSlap(input.LookRotation);
+                if (!HeldItem) StartSlap(input.LookRotation);
                 return;
             }
 
             // E키 상호작용
-            if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
+            bool pressed = input.Buttons.WasPressed(previousButtons, PlayerButton.Interact);
+            if (!HeldItem && !Shelter && input.Buttons.IsSet(PlayerButton.Interact) &&
+                MaidRoomStory.For(Runner) is MaidRoomStory laundry && laundry.UniformHolder == Object &&
+                TryRaycastInteraction(input.LookRotation, out var tubHit) && tubHit.distance <= interactionDistance &&
+                laundry.Work(this, tubHit.collider, pressed)) return;
+            if (!pressed) return;
             bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit, 4.5f);
+            if (!HeldItem && !Shelter && QuestTruck is TruckDelivery truck &&
+                truck.LookingAtOperator(new Ray(cameraRoot.position,
+                    Quaternion.Euler(input.LookRotation.x, input.LookRotation.y, 0f) * Vector3.forward), interactionDistance, hit))
+            {
+                truck.TalkToOperator();
+                return;
+            }
+            if (hitSomething && hit.distance <= interactionDistance &&
+                DiningRoomStory.For(Runner) is DiningRoomStory dining && dining.Use(hit, this)) return;
+            if (hitSomething && MaidRoomStory.For(Runner) is MaidRoomStory room &&
+                room.Use(this, hit, interactionDistance)) return;
+            if (hitSomething && hit.distance <= interactionDistance && !HeldItem && !Shelter &&
+                hit.collider.GetComponentInParent<StoryEventTrigger>() is StoryEventTrigger story && story.CanUse(this))
+            {
+                story.FireFor(gameObject);
+                return;
+            }
             if (hitSomething && !HeldItem && hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
             {
                 if (hit.distance <= interactionDistance) HoldBoards(boards, boards.IndexOf(hit.collider), hit.point);

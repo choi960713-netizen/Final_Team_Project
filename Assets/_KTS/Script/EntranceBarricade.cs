@@ -9,6 +9,10 @@ namespace KTS
     {
         [SerializeField, Min(0.1f)] private float holdSeconds = 2f;
         [SerializeField] private BoxCollider[] planks;
+        [Header("안쪽 양문 동상 안내")]
+        [SerializeField] private BoxCollider leftStatue;
+        [SerializeField] private BoxCollider rightStatue;
+        [SerializeField] private Vector3 statueLine;
         [Networked] private int RemovedMask { get; set; }
         [Networked, Capacity(3)] private NetworkArray<int> DropTicks => default;
         [Networked, Capacity(3)] private NetworkArray<float> GroundHeights => default;
@@ -17,6 +21,42 @@ namespace KTS
         private int fallingMask;
         private int displayedMask = -1;
         private bool Locked => displayedMask != (1 << planks.Length) - 1;
+
+        internal bool NeedsRemoval => Object && Object.IsValid && displayedMask >= 0 && Locked;
+
+        internal bool AtEntrance(Vector3 feet)
+        {
+            if (!NeedsRemoval || mounted == null || mounted.Length == 0) return false;
+            Vector3 offset = feet - mounted[0].position;
+            float depth = Vector3.Dot(offset, transform.right);
+            return depth > 0f && depth <= 3f && Mathf.Abs(offset.y) <= 2f &&
+                Mathf.Abs(Vector3.Dot(offset, transform.forward)) <= Mathf.Abs(planks[0].transform.lossyScale.z) * 0.5f;
+        }
+
+        internal bool InsideFoyer(Vector3 feet)
+        {
+            if (!Object || !Object.IsValid || displayedMask < 0 || Locked || !leftStatue || !rightStatue) return false;
+            Vector3 delta = feet - transform.position;
+            float depth = -Vector3.Dot(delta, transform.right);
+            return depth >= 0.7f && depth <= 15f && Mathf.Abs(delta.y) < 3f &&
+                Mathf.Abs(Vector3.Dot(delta, transform.forward)) <= 5.5f;
+        }
+
+        // 실제 통행은 동상 충돌체가 막는다. 한 사람 폭의 틈이 나면 안내만 종료한다.
+        internal bool StatuesBlockPath()
+        {
+            if (!leftStatue || !rightStatue || !leftStatue.enabled || !rightStatue.enabled) return false;
+            Bounds a = leftStatue.bounds, b = rightStatue.bounds;
+            if (a.center.z > b.center.z) (a, b) = (b, a);
+            const float halfDoor = 2.18f, playerWidth = 0.7f;
+            return a.min.x <= statueLine.x && a.max.x >= statueLine.x &&
+                   b.min.x <= statueLine.x && b.max.x >= statueLine.x &&
+                   a.min.y <= statueLine.y && a.max.y >= statueLine.y &&
+                   b.min.y <= statueLine.y && b.max.y >= statueLine.y &&
+                   a.min.z - (statueLine.z - halfDoor) < playerWidth &&
+                   b.min.z - a.max.z < playerWidth &&
+                   statueLine.z + halfDoor - b.max.z < playerWidth;
+        }
 
         internal int IndexOf(Collider hit) => System.Array.IndexOf<Collider>(planks, hit);
 
@@ -60,13 +100,23 @@ namespace KTS
 
         public override void Spawned()
         {
+            SetStatueProtection(true);
             mounted = new Pose[planks.Length];
             for (int i = 0; i < planks.Length; ++i)
                 mounted[i] = new Pose(planks[i].transform.position, planks[i].transform.rotation);
             fallingMask = 0;
-            displayedMask = -1;
+            // 중간 접속 시 이미 뜯긴 판자까지 모두 초기화한다.
+            displayedMask = ~RemovedMask;
             ApplyState();
         }
+        private void SetStatueProtection(bool enabled)
+        {
+            if (leftStatue && leftStatue.TryGetComponent(out CarryableItem left)) left.EntranceStatue = enabled;
+            if (rightStatue && rightStatue.TryGetComponent(out CarryableItem right)) right.EntranceStatue = enabled;
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState) => SetStatueProtection(false);
+
         public override void Render()
         {
             ApplyState();
@@ -78,6 +128,11 @@ namespace KTS
                 float elapsed = Mathf.Max(0f, (float)(now - DropTicks[i] * (double)Runner.DeltaTime));
                 AnimateDrop(i, elapsed);
             }
+
+            // 마지막 판자의 낙하와 반동이 끝나면 세 판자를 함께 숨긴다.
+            if (!Locked && fallingMask == 0)
+                foreach (var plank in planks)
+                    plank.gameObject.SetActive(false);
         }
 
         // Offset each landing spot so the three boards remain separately visible.
@@ -147,6 +202,7 @@ namespace KTS
             for (int i = 0; i < planks.Length; ++i)
             {
                 int bit = 1 << i;
+                if (!planks[i].gameObject.activeSelf) planks[i].gameObject.SetActive(true);
                 if ((changed & bit) == 0) continue;
                 bool removed = (displayedMask & bit) != 0;
                 planks[i].enabled = !removed;
