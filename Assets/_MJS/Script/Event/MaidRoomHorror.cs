@@ -10,20 +10,22 @@ namespace MJS
     // 사용법: StoryQuestManager의 이벤트 칸에서 이 컴포넌트의 함수를 연결한다.
     //   Maid.Enter   → 전체 일회성 연출: PlayBlanket
     //   Maid.Note    → 전체 일회성 연출: PlayWardrobe      / 지속 상태 적용: StateWardrobe (Dynamic bool)
-    //   Maid.Return  → 전체 일회성 연출: PlayMattress, PlayLockRelease
-    //                  지속 상태 적용: StateMattress, StateLockRelease (Dynamic bool)
+    //   Maid.Uniform 또는 Maid.Return → PlayLockRelease    / 지속 상태 적용: StateLockRelease (Dynamic bool)
+    //   Maid.Return  → 전체 일회성 연출: PlayMattress      / 지속 상태 적용: StateMattress (Dynamic bool)
     //
     // - 연출은 "보이는 것"만 다룬다. 실제 문 잠금, 판정은 다른 기능이 담당한다.
     // - 모든 접속자에서 각자 로컬로 재생한다. (네트워크 동기화 필요 없음, 매니저가 신호를 전달)
     // - Transform 칸을 비워두면 움직임 없이 UnityEvent만 호출한다.
     //   → 나중에 Animator가 생기면 UnityEvent에 Animator.SetTrigger를 연결하고 Transform 칸을 비우면 된다.
+    // - 이불과 매트리스는 여러 개를 넣을 수 있다. (침대가 2개면 각각 2개씩)
     public class MaidRoomHorror : MonoBehaviour
     {
         // ============================================================
         // 1) 이불 (Maid.Enter)
         // ============================================================
         [Header("1) 이불 - Maid.Enter (숙소 최초 진입)")]
-        [SerializeField] private Transform blanket;
+        [Tooltip("움직일 이불들. 여러 개를 넣으면 약간씩 어긋나게 꿈틀거린다")]
+        [SerializeField] private Transform[] blankets = new Transform[0];
         [SerializeField, Min(0.5f)] private float blanketDuration = 5f;     // 전체 연출 시간
         [SerializeField] private float blanketLift = 0.08f;                 // 위로 들썩이는 높이(m)
         [SerializeField] private float blanketSlide = 0.05f;                // 옆으로 밀리는 거리(m, 이불 로컬 X)
@@ -39,7 +41,7 @@ namespace MJS
         [Tooltip("문 경첩 위치에 놓은 빈 오브젝트. 초록(Y)축이 경첩 방향이어야 한다. 비우면 문 자신의 피벗 기준으로 회전")]
         [SerializeField] private Transform wardrobeHinge;
         [SerializeField] private float wardrobeOpenAngle = 100f;            // 열리는 각도. 반대로 열리면 부호를 바꾼다
-        [SerializeField, Min(0f)] private float wardrobeDelay = 1.5f;       // 메모를 본 뒤 문이 열리기까지 대기(뒤에서 "끼익")
+        [SerializeField, Min(0f)] private float wardrobeDelay = 3f;         // 메모를 본 뒤 문이 열리기까지 대기(뒤에서 "끼익")
         [SerializeField, Min(0.1f)] private float wardrobeDuration = 2.5f;  // 열리는 데 걸리는 시간
         [SerializeField] private AudioSource wardrobeAudio;                 // (선택) 3D AudioSource
         [SerializeField] private AudioClip wardrobeCreak;                   // (선택) 삐걱 소리
@@ -49,7 +51,8 @@ namespace MJS
         // 3) 매트리스 (Maid.Return)
         // ============================================================
         [Header("3) 매트리스 - Maid.Return (유니폼 반납)")]
-        [SerializeField] private Transform mattress;
+        [Tooltip("내려앉을 매트리스들. 한 침대만 내려앉게 하려면 그 매트리스만 넣는다")]
+        [SerializeField] private Transform[] mattresses = new Transform[0];
         [SerializeField] private float mattressSink = 0.07f;                // 내려앉는 깊이(m, 월드 아래 방향)
         [SerializeField] private float mattressTilt = 3f;                   // 걸터앉은 쪽으로 기우는 각도(도)
         [SerializeField] private Vector3 mattressTiltAxis = Vector3.forward; // 기우는 축 (로컬)
@@ -59,12 +62,12 @@ namespace MJS
         [SerializeField] private UnityEvent onMattressPlay = new UnityEvent();
 
         // ============================================================
-        // 4) 잠금장치 해제 (퀘스트 완료)
+        // 4) 잠금장치 해제
         // ============================================================
-        [Header("4) 잠금장치 해제 - 퀘스트 완료 (보통 Maid.Return과 같은 이벤트)")]
+        [Header("4) 잠금장치 해제 - Maid.Uniform 또는 Maid.Return")]
         [SerializeField] private Transform lockBolt;                        // 움직일 빗장/걸쇠
         [SerializeField] private Vector3 lockSlideLocal = new Vector3(0.12f, 0f, 0f); // 열릴 때 로컬 이동량
-        [SerializeField, Min(0f)] private float lockDelay = 1.0f;           // 매트리스 연출 뒤에 이어지도록 대기
+        [SerializeField, Min(0f)] private float lockDelay = 0f;             // 신호를 받은 뒤 시작까지 대기
         [SerializeField, Min(0f)] private float lockShakeTime = 0.6f;       // 해제 직전 덜컹거림 시간
         [SerializeField] private float lockShakeAngle = 6f;                 // 덜컹거림 각도(도)
         [SerializeField, Min(0.05f)] private float lockSlideTime = 0.5f;    // 빗장이 빠지는 시간
@@ -79,10 +82,12 @@ namespace MJS
         [SerializeField, Min(0.1f)] private float snapDelay = 1f;
 
         // --- 초기 상태 저장 ---
+        private Vector3[] blanketPos0;
+        private Quaternion[] blanketRot0;
         private Vector3 doorPos0, doorPivot, doorAxis;
         private Quaternion doorRot0;
-        private Vector3 mattressPos0;
-        private Quaternion mattressRot0;
+        private Vector3[] mattressPos0;
+        private Quaternion[] mattressRot0;
         private Vector3 lockPos0;
 
         private bool wardrobePlayed, mattressPlayed, lockPlayed;
@@ -90,18 +95,33 @@ namespace MJS
 
         private void Awake()
         {
+            if (blankets == null) blankets = new Transform[0];
+            if (mattresses == null) mattresses = new Transform[0];
+
+            blanketPos0 = new Vector3[blankets.Length];
+            blanketRot0 = new Quaternion[blankets.Length];
+            for (int i = 0; i < blankets.Length; i++)
+            {
+                if (blankets[i] == null) continue;
+                blanketPos0[i] = blankets[i].localPosition;
+                blanketRot0[i] = blankets[i].localRotation;
+            }
+
+            mattressPos0 = new Vector3[mattresses.Length];
+            mattressRot0 = new Quaternion[mattresses.Length];
+            for (int i = 0; i < mattresses.Length; i++)
+            {
+                if (mattresses[i] == null) continue;
+                mattressPos0[i] = mattresses[i].localPosition;
+                mattressRot0[i] = mattresses[i].localRotation;
+            }
+
             if (wardrobeDoor != null)
             {
                 doorPos0 = wardrobeDoor.position;
                 doorRot0 = wardrobeDoor.rotation;
                 doorPivot = wardrobeHinge != null ? wardrobeHinge.position : doorPos0;
                 doorAxis = wardrobeHinge != null ? wardrobeHinge.up : wardrobeDoor.up;
-            }
-
-            if (mattress != null)
-            {
-                mattressPos0 = mattress.localPosition;
-                mattressRot0 = mattress.localRotation;
             }
 
             if (lockBolt != null)
@@ -162,12 +182,9 @@ namespace MJS
         private IEnumerator BlanketRoutine()
         {
             onBlanketPlay.Invoke();
-            if (blanket == null) yield break;
+            ResetBlankets();                       // 재실행되어도 항상 원래 위치에서 시작
 
-            Vector3 p0 = blanket.localPosition;
-            Quaternion r0 = blanket.localRotation;
             float t = 0f;
-
             while (t < blanketDuration)
             {
                 t += Time.deltaTime;
@@ -175,20 +192,36 @@ namespace MJS
 
                 // envelope: 0 → 1 → 0 (천천히 시작해서 커졌다가 잦아든다)
                 float envelope = Mathf.Sin(n * Mathf.PI);
-                // wave: 출렁임
-                float wave = Mathf.Sin(n * Mathf.PI * 2f * blanketWaves);
-                float up = envelope * (0.5f + 0.5f * wave);   // 위로만 들썩이도록 0~1
 
-                blanket.localPosition = p0
-                    + ToLocal(blanket, Vector3.up * (blanketLift * up))
-                    + Vector3.right * (blanketSlide * envelope * wave);
-                blanket.localRotation = r0 * Quaternion.Euler(0f, 0f, blanketTilt * envelope * wave);
+                for (int i = 0; i < blankets.Length; i++)
+                {
+                    Transform b = blankets[i];
+                    if (b == null) continue;
+
+                    // 이불마다 위상을 달리해서 똑같이 움직이지 않게 한다
+                    float wave = Mathf.Sin(n * Mathf.PI * 2f * blanketWaves + i * 1.3f);
+                    float up = envelope * (0.5f + 0.5f * wave);   // 위로만 들썩이도록 0~1
+
+                    b.localPosition = blanketPos0[i]
+                        + ToLocal(b, Vector3.up * (blanketLift * up))
+                        + Vector3.right * (blanketSlide * envelope * wave);
+                    b.localRotation = blanketRot0[i] * Quaternion.Euler(0f, 0f, blanketTilt * envelope * wave);
+                }
 
                 yield return null;
             }
 
-            blanket.localPosition = p0;
-            blanket.localRotation = r0;
+            ResetBlankets();
+        }
+
+        private void ResetBlankets()
+        {
+            for (int i = 0; i < blankets.Length; i++)
+            {
+                if (blankets[i] == null) continue;
+                blankets[i].localPosition = blanketPos0[i];
+                blankets[i].localRotation = blanketRot0[i];
+            }
         }
 
         // ============================================================
@@ -232,7 +265,6 @@ namespace MJS
         private IEnumerator MattressRoutine()
         {
             onMattressPlay.Invoke();
-            if (mattress == null) yield break;
 
             float t = 0f;
             while (t < mattressDuration)
@@ -267,13 +299,17 @@ namespace MJS
             }
         }
 
-        // e: 0 = 원래 상태, 1 = 완전히 내려앉은 상태
+        // e: 0 = 원래 상태, 1 = 완전히 내려앉은 상태 (모든 매트리스에 적용)
         private void ApplyMattress(float e)
         {
-            if (mattress == null) return;
+            for (int i = 0; i < mattresses.Length; i++)
+            {
+                Transform m = mattresses[i];
+                if (m == null) continue;
 
-            mattress.localPosition = mattressPos0 + ToLocal(mattress, Vector3.down * mattressSink) * e;
-            mattress.localRotation = mattressRot0 * Quaternion.AngleAxis(mattressTilt * e, mattressTiltAxis);
+                m.localPosition = mattressPos0[i] + ToLocal(m, Vector3.down * mattressSink) * e;
+                m.localRotation = mattressRot0[i] * Quaternion.AngleAxis(mattressTilt * e, mattressTiltAxis);
+            }
         }
 
         // ============================================================
@@ -374,7 +410,7 @@ namespace MJS
         }
 
         // ============================================================
-        // 에디터 테스트용 (우클릭 메뉴). 퀘스트 없이 연출만 확인할 때 사용
+        // 에디터 테스트용 (컴포넌트 제목 줄 우클릭). 퀘스트 없이 연출만 확인할 때 사용
         // ============================================================
         [ContextMenu("테스트/1 이불")] private void TestBlanket() => PlayBlanket();
         [ContextMenu("테스트/2 옷장")] private void TestWardrobe() => PlayWardrobe();
@@ -388,6 +424,7 @@ namespace MJS
             blanketCo = wardrobeCo = mattressCo = lockCo = null;
             wardrobePlayed = mattressPlayed = lockPlayed = false;
 
+            ResetBlankets();
             SetDoorAngle(0f);
             ApplyMattress(0f);
 
