@@ -523,7 +523,12 @@ namespace KTS
             }
 
             // E키 상호작용
-            if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
+            bool pressed = input.Buttons.WasPressed(previousButtons, PlayerButton.Interact);
+            if (!HeldItem && !Shelter && input.Buttons.IsSet(PlayerButton.Interact) &&
+                MaidRoomStory.For(Runner) is MaidRoomStory laundry && laundry.UniformHolder == Object &&
+                TryRaycastInteraction(input.LookRotation, out var tubHit) && tubHit.distance <= interactionDistance &&
+                laundry.Work(this, tubHit.collider, pressed)) return;
+            if (!pressed) return;
             bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit, 4.5f);
             if (!HeldItem && !Shelter && QuestTruck is TruckDelivery truck &&
                 truck.LookingAtOperator(new Ray(cameraRoot.position,
@@ -532,6 +537,8 @@ namespace KTS
                 truck.TalkToOperator();
                 return;
             }
+            if (hitSomething && MaidRoomStory.For(Runner) is MaidRoomStory room &&
+                room.Use(this, hit, interactionDistance)) return;
             if (hitSomething && hit.distance <= interactionDistance && !HeldItem && !Shelter &&
                 hit.collider.GetComponentInParent<StoryEventTrigger>() is StoryEventTrigger story && story.CanUse(this))
             {

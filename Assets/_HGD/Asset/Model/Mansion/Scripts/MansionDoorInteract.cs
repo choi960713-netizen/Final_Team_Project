@@ -274,6 +274,18 @@ public class MansionDoorInteract : NetworkBehaviour
     }
 
     // PlayerInteraction supplies the first hit from the host's simulation of the E input.
+    public bool TryCloseStoryDoor(string boneName)
+    {
+        if (!_spawned || !HasStateAuthority) return false;
+        foreach (var door in _doorGroups)
+        {
+            if (!door.Key || door.Key.name != boneName) continue;
+            foreach (int index in _groups[door.Value]) SetState(index, 0);
+            return true;
+        }
+        return false;
+    }
+
     public bool TryToggle(KTS.PlayerInteraction player, RaycastHit hit)
     {
         if (!_spawned || !HasStateAuthority || player.Runner != Runner ||

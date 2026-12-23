@@ -1,6 +1,6 @@
 # 서관 공통 이벤트와 스토리 퀘스트
 
-MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 둔다. 현재 자동으로 발생하는 이벤트는 메이드 숙소 중앙 구역의 Maid.Enter 하나다. 나머지는 아래 입력을 연결하거나 Play Mode 테스트 메뉴로 실행한다. 실제 문 잠금, 연출, 소지품 판정, AI 및 보상은 각 담당 기능에서 처리한다.
+MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 둔다. Maid Room Story의 Memo Text에서 메모 본문을 수정한다. Read Seconds는 메모 표시 시간, Lock Seconds는 복도 문 최대 잠금 시간이다. 침대와 바구니는 Maid.Return까지 이동할 수 없다. 마지막 식사의 식기 배치부터는 아래 입력을 연결하거나 Play Mode 테스트 메뉴로 실행한다.
 
 ## Inspector 설정 순서
 
@@ -30,7 +30,7 @@ MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 
 
 | 이벤트 순서 | 담당 기능 |
 |---|---|
-| Maid.Enter → Maid.Note → Maid.Uniform | 숙소 진입, 메모 조사, 유니폼 획득. 숙소 잠금은 대체 동선과 사망 복구 구현 후 연결한다. |
+| Maid.Enter → Maid.Note → Maid.Uniform | 숙소 진입, 메모 조사, 유니폼 획득. 복도 문은 첫 진입 때만 잠기고 유니폼 획득 또는 시간 만료 시 해제된다. |
 | Laundry.Tub → Laundry.Drain → Laundry.Wash → Maid.Return | 욕조 조사, 머리카락 제거 성공, 세탁 완료, 침대 반납. 실패 시 Drain을 보내지 않는다. |
 | Dining.Solved → Dining.Diary | 식기 정답 확정, 하인 일기장 조사 |
 | Butler.Ledger → Butler.UpstairsKey → Butler.Appear | 장부, 열쇠, 퇴실. 귀신 담당이 Appear의 Host 판정에 집사 순찰 시작을 연결한다. |
@@ -53,6 +53,17 @@ CanSignal(id)는 선행 단계와 완료 여부를 검사한다. 최종 승인 �
 
 1. Host에서 숙소 안으로 진입하고 Tab을 누른다. 왼쪽에 끝나지 않은 세탁 0/6과 메모 목표가 보인다. 오른쪽 배송 의뢰는 기존대로 진행한다.
 2. Host의 Test Event ID에 Laundry.Wash를 먼저 입력하고 컴포넌트 메뉴에서 **테스트 이벤트 실행 (Host)**을 선택한다. 거절돼야 한다.
-3. Maid.Note를 실행하면 1/6이 된다. 재실행해도 한 번만 기록된다. 순서대로 Maid.Return까지 진행하면 마지막 식사가 시작된다.
+3. 빈손으로 침대를 보고 E를 누르면 메모가 표시되고 1/6이 된다. 빨래 바구니에서 E를 누르면 2/6이 된다. MaidRoomStory.UniformHolder는 소지 플레이어의 NetworkObject다. 사망 또는 퇴장 시 다른 플레이어가 바구니에서 다시 얻을 수 있다. 재실행해도 한 번만 기록된다. 순서대로 Maid.Return까지 진행하면 마지막 식사가 시작된다.
 4. 진행 중 Client를 새로 연결해 같은 목표와 지속 상태를 확인한다. 과거 개인 연출이 재생되지 않아야 한다.
 5. 테스트 메뉴는 Editor 전용이며 실제 성공 콜백을 실행하므로 테스트 세션에서만 사용한다.
+
+## 세탁실
+West Wing Story의 Maid Room Story에서 Tub은 1F_LaundryRoom의 (-50.6, 0.49, -65.56) 빨래통이다.
+Inspection Text는 조사 결과, Drain Seconds와 Wash Seconds는 각각 머리카락 제거와 세탁에 필요한 초 단위 시간이다.
+유니폼 소지자가 빈손으로 욕조를 보고 E를 누른다. E를 뗐다가 다시 2초간 누르고, 다시 떼고 4초간 누른다.
+도중에 시선을 돌리거나 E를 놓으면 현재 단계의 시간만 초기화된다. 완료 후 UniformWashed로 세탁 여부를 읽을 수 있다.
+Laundry.Tub, Laundry.Drain, Laundry.Wash는 Host에서 자동으로 발생한다. 연출 담당자는 해당 이벤트에 연결하고 중복 호출하지 않는다.
+
+## 유니폼 반납
+세탁 후 유니폼 소지자가 빈손으로 숙소 침대를 바라보고 E를 누른다. Host가 Maid.Return을 한 번 기록하고 유니폼 소지 상태와 가구 이동 제한을 해제한다.
+팀 전체의 끝나지 않은 세탁이 완료되고 Tab에 마지막 식사 0/2가 표시된다. 세탁 후 소지자가 사망하거나 퇴장했다면 빨래 바구니에서 다시 챙겨 반납한다.
