@@ -45,7 +45,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1718813533
+  SortKey: 4054385093
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 262146
@@ -202,8 +202,9 @@ MonoBehaviour:
   overlapTolerance: 0.001
   thresholdPrefab: {fileID: 600478538338541153, guid: 1796f08bb7f74c24da45863fca11d756, type: 3}
   thresholdHeightOffset: 0.5
-  useNetwork: 0
+  useNetwork: 1
   networkSync: {fileID: 3796923416489517861}
+  autoGenerateLevel5: 1
   ghostSpawner: {fileID: 4887578951995540367}
   fallbackLibrary: {fileID: 11400000, guid: 8a4213682c06b1a4ba90ecd8b57f0855, type: 2}
   forceFallback: 0

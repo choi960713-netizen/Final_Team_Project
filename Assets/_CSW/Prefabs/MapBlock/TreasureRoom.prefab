@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8713061499003372275}
   - component: {fileID: 5552296891272473133}
   - component: {fileID: 6024952336628568992}
+  - component: {fileID: 847435798810802155}
   m_Layer: 0
   m_Name: Wall_3
   m_TagString: Untagged
@@ -3134,6 +3135,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 74757770720789790}
   m_Mesh: {fileID: 0}
+--- !u!65 &847435798810802155
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 74757770720789790}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 25.000006, y: 3.9999995, z: 0.5000011}
+  m_Center: {x: 0, y: 0.0000006556511, z: -0.0000004768373}
 --- !u!1 &695556925210436089
 GameObject:
   m_ObjectHideFlags: 0
@@ -3147,6 +3169,7 @@ GameObject:
   - component: {fileID: 8453176844184430243}
   - component: {fileID: 2566921484242374358}
   - component: {fileID: 7705358616343106454}
+  - component: {fileID: 7149169388748622463}
   m_Layer: 0
   m_Name: DoorPoint_2
   m_TagString: Untagged
@@ -3696,6 +3719,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &7149169388748622463
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 695556925210436089}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000012, y: 3, z: 0.5000001}
+  m_Center: {x: -0.0000021457672, y: 0.00000023841858, z: 0}
 --- !u!1 &840144346605392559
 GameObject:
   m_ObjectHideFlags: 0
@@ -4066,6 +4110,7 @@ GameObject:
   - component: {fileID: 1576305972605851922}
   - component: {fileID: 7032303489371738565}
   - component: {fileID: 6342755910099426302}
+  - component: {fileID: 9000702905761685939}
   m_Layer: 0
   m_Name: DoorPoint_3
   m_TagString: Untagged
@@ -4770,6 +4815,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &9000702905761685939
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1314689799766005264}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000005, y: 3, z: 0.5000019}
+  m_Center: {x: 0, y: 0.00000071525574, z: 0}
 --- !u!1 &1432854999370083306
 GameObject:
   m_ObjectHideFlags: 0
@@ -4845,6 +4911,7 @@ GameObject:
   - component: {fileID: 1889056255039659257}
   - component: {fileID: 4508175136608067877}
   - component: {fileID: 7090853447874831493}
+  - component: {fileID: 2897572513849416471}
   m_Layer: 0
   m_Name: DoorPoint_1
   m_TagString: Untagged
@@ -5332,6 +5399,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &2897572513849416471
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2566344873903426904}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000005, y: 3, z: 0.50000095}
+  m_Center: {x: -0.00000023841858, y: 0, z: -0.00000047683716}
 --- !u!1 &2706209270223382560
 GameObject:
   m_ObjectHideFlags: 0
@@ -5345,6 +5433,7 @@ GameObject:
   - component: {fileID: 2043442897870636430}
   - component: {fileID: 3661720886188669609}
   - component: {fileID: 999015184234111108}
+  - component: {fileID: 3342185188353627841}
   m_Layer: 0
   m_Name: DoorPoint_1
   m_TagString: Untagged
@@ -5832,6 +5921,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &3342185188353627841
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2706209270223382560}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000012, y: 3, z: 0.5000011}
+  m_Center: {x: 0.00000166893, y: 0, z: -0.0000004768373}
 --- !u!1 &3040387428606068587
 GameObject:
   m_ObjectHideFlags: 0
@@ -5845,6 +5955,7 @@ GameObject:
   - component: {fileID: 6343277982563309841}
   - component: {fileID: 6584449495919671736}
   - component: {fileID: 6622004318032521515}
+  - component: {fileID: 6100380463472240191}
   m_Layer: 0
   m_Name: DoorPoint_3
   m_TagString: Untagged
@@ -6549,6 +6660,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &6100380463472240191
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3040387428606068587}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000012, y: 3, z: 0.500002}
+  m_Center: {x: 0, y: 0.00000071525574, z: 0}
 --- !u!1 &3558577952226122387
 GameObject:
   m_ObjectHideFlags: 0
@@ -6592,6 +6724,7 @@ GameObject:
   - component: {fileID: 6484655016087094456}
   - component: {fileID: 5210517704384106013}
   - component: {fileID: 5232831322995583922}
+  - component: {fileID: 1402385091828111214}
   m_Layer: 0
   m_Name: Wall_1
   m_TagString: Untagged
@@ -9714,6 +9847,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3744349650379243734}
   m_Mesh: {fileID: 0}
+--- !u!65 &1402385091828111214
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3744349650379243734}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 25, y: 3.9999995, z: 0.50000095}
+  m_Center: {x: 0, y: 0.0000006556511, z: -0.00000047683716}
 --- !u!1 &3871250872129385436
 GameObject:
   m_ObjectHideFlags: 0
@@ -10444,6 +10598,7 @@ GameObject:
   - component: {fileID: 3100705759941188755}
   - component: {fileID: 7290432616389265316}
   - component: {fileID: 145744989485836124}
+  - component: {fileID: 5714643960424111846}
   m_Layer: 0
   m_Name: DoorPoint_2
   m_TagString: Untagged
@@ -10993,6 +11148,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &5714643960424111846
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4203420946661393082}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000005, y: 3, z: 0.5}
+  m_Center: {x: -0.00000023841858, y: 0.00000023841858, z: 0}
 --- !u!1 &4278118769893292177
 GameObject:
   m_ObjectHideFlags: 0
@@ -11006,6 +11182,7 @@ GameObject:
   - component: {fileID: 2497341521933851674}
   - component: {fileID: 7994687371193645115}
   - component: {fileID: 1347482071173691917}
+  - component: {fileID: 5073202595314245223}
   m_Layer: 0
   m_Name: DoorPoint_1
   m_TagString: Untagged
@@ -11493,6 +11670,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &5073202595314245223
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4278118769893292177}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000012, y: 3, z: 0.5000011}
+  m_Center: {x: 0.00000166893, y: 0, z: -0.0000004768373}
 --- !u!1 &4603273458270974374
 GameObject:
   m_ObjectHideFlags: 0
@@ -12645,6 +12843,7 @@ GameObject:
   - component: {fileID: 3429015936809197891}
   - component: {fileID: 8185578646320313789}
   - component: {fileID: 8900474503656439853}
+  - component: {fileID: 1601663402796135149}
   m_Layer: 0
   m_Name: Wall_2
   m_TagString: Untagged
@@ -15767,6 +15966,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5269776888912286448}
   m_Mesh: {fileID: 0}
+--- !u!65 &1601663402796135149
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5269776888912286448}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 25.000006, y: 3.9999995, z: 0.5000011}
+  m_Center: {x: 0, y: 0.0000006556511, z: -0.0000004768373}
 --- !u!1 &5444101849692799820
 GameObject:
   m_ObjectHideFlags: 0
@@ -17442,6 +17662,7 @@ GameObject:
   - component: {fileID: 7450109059650231375}
   - component: {fileID: 4603474328889587964}
   - component: {fileID: 5612024631159568956}
+  - component: {fileID: 2326013258902150681}
   m_Layer: 0
   m_Name: DoorPoint_1
   m_TagString: Untagged
@@ -17929,6 +18150,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &2326013258902150681
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5969419946424697598}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000005, y: 3, z: 0.50000095}
+  m_Center: {x: -0.00000023841858, y: 0, z: -0.00000047683716}
 --- !u!1 &6151742418017583173
 GameObject:
   m_ObjectHideFlags: 0
@@ -17973,6 +18215,7 @@ GameObject:
   - component: {fileID: 8840728045184561758}
   - component: {fileID: 3654986344166338001}
   - component: {fileID: 8080615816432803037}
+  - component: {fileID: 3894207337156607159}
   m_Layer: 0
   m_Name: Wall_0
   m_TagString: Untagged
@@ -21095,6 +21338,28 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6823459670333903379}
   m_Mesh: {fileID: 0}
+--- !u!64 &3894207337156607159
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6823459670333903379}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 0}
 --- !u!1 &7153555432039010068
 GameObject:
   m_ObjectHideFlags: 0
@@ -21171,6 +21436,7 @@ GameObject:
   - component: {fileID: 410203236784610841}
   - component: {fileID: 5063081478106202461}
   - component: {fileID: 7237950457925022934}
+  - component: {fileID: 2629710596781474196}
   m_Layer: 0
   m_Name: DoorPoint_3
   m_TagString: Untagged
@@ -21875,6 +22141,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &2629710596781474196
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7326197496571785427}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000012, y: 3, z: 0.500002}
+  m_Center: {x: 0, y: 0.00000071525574, z: 0}
 --- !u!1 &7442370380818186268
 GameObject:
   m_ObjectHideFlags: 0
@@ -21888,6 +22175,7 @@ GameObject:
   - component: {fileID: 1277604049648390653}
   - component: {fileID: 8120570443161156816}
   - component: {fileID: 6405291946916258446}
+  - component: {fileID: 265104837525640832}
   m_Layer: 0
   m_Name: DoorPoint_2
   m_TagString: Untagged
@@ -22437,6 +22725,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &265104837525640832
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7442370380818186268}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000012, y: 3, z: 0.5000001}
+  m_Center: {x: -0.0000021457672, y: 0.00000023841858, z: 0}
 --- !u!1 &7453357625179246206
 GameObject:
   m_ObjectHideFlags: 0
@@ -22543,6 +22852,7 @@ GameObject:
   - component: {fileID: 4025877533145415804}
   - component: {fileID: 6457297771446091337}
   - component: {fileID: 2502379596732453111}
+  - component: {fileID: 5699150541661258003}
   m_Layer: 0
   m_Name: DoorPoint_2
   m_TagString: Untagged
@@ -23092,6 +23402,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSW_DoorSocket
   socketOffset: 0.25
+--- !u!65 &5699150541661258003
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7946888306747919530}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.0000005, y: 3, z: 0.5}
+  m_Center: {x: -0.00000023841858, y: 0.00000023841858, z: 0}
 --- !u!1 &7948592321800582078
 GameObject:
   m_ObjectHideFlags: 0
@@ -23459,6 +23790,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1066016788322414945}
   - component: {fileID: 2452539637621551822}
+  - component: {fileID: 7800894820755224125}
   m_Layer: 0
   m_Name: TreasureRoom
   m_TagString: Untagged
@@ -23507,6 +23839,28 @@ MonoBehaviour:
   boundsList:
   - center: {x: 0, y: 2, z: 0}
     size: {x: 25, y: 4, z: 25}
+--- !u!64 &7800894820755224125
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8634985050183366705}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 0}
 --- !u!1 &8871963385742289427
 GameObject:
   m_ObjectHideFlags: 0
