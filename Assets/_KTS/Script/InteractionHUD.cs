@@ -173,6 +173,7 @@ namespace KTS
                 return;
             }
 
+            using var personalDoor = MaidRoomStory.ForMovement(playerInteraction);
             if (crosshair != null) crosshair.enabled = true;
 
             // 물건을 잡고 있거나 운반 중인 상태

@@ -2,6 +2,7 @@ using Fusion;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
 
 namespace KTS
 {
@@ -23,8 +24,11 @@ namespace KTS
         [SerializeField, Min(1)] private float lockSeconds = 90;
 
         [Networked] public NetworkObject UniformHolder { get; private set; }
-        [Networked] private NetworkBool Started { get; set; }
-        [Networked] private TickTimer LockTimer { get; set; }
+        private Transform leaf;
+        private Quaternion closed;
+        private StoryEventTrigger entrance;
+        private DoorPose cameraPose;
+        private Camera viewingCamera;
 
         [Networked] private float WorkTime { get; set; }
         private int lastWorkTick;
@@ -33,7 +37,84 @@ namespace KTS
         private StoryQuestManager story;
         private float readingUntil;
         private bool ready;
-        public bool Locked => ready && LockTimer.IsRunning && !LockTimer.Expired(Runner);
+        internal bool LockedFor(PlayerInteraction player) =>
+            ready && leaf && player && player.Runner == Runner && player.MaidDoorTimer.IsRunning &&
+            !player.MaidDoorTimer.Expired(Runner) && !story.IsComplete("Maid.Uniform") &&
+            !DeathView.Eliminated(player);
+
+        private void Awake()
+        {
+            foreach (var area in GetComponents<StoryEventTrigger>())
+                if (area.IsMaidEntrance) { entrance = area; break; }
+            if (!doors || !doors.doorRigRoot) return;
+            // Read the authored pose before the shared door snapshots are applied.
+            foreach (var bone in doors.doorRigRoot.GetComponentsInChildren<Transform>(true))
+                if (bone.name == doorBone) { leaf = bone; closed = bone.localRotation; break; }
+        }
+
+        // Scope the override to a single KCC simulation or local camera.
+        // Never write the mansion's shared LeafStates.
+        internal readonly struct DoorPose : System.IDisposable
+        {
+            private readonly Transform bone;
+            private readonly Quaternion previous;
+            private readonly bool physics;
+
+            internal DoorPose(Transform target, Quaternion rotation, bool sync)
+            {
+                bone = target;
+                previous = target.localRotation;
+                physics = sync;
+                bone.localRotation = rotation;
+                if (physics) Physics.SyncTransforms();
+            }
+
+            public void Dispose()
+            {
+                if (!bone) return;
+                bone.localRotation = previous;
+                if (physics) Physics.SyncTransforms();
+            }
+        }
+
+        internal static DoorPose ForMovement(PlayerInteraction player)
+        {
+            if (!player || !player.Object || !player.Object.IsValid ||
+                player.MaidDoorTimer.ExpiredOrNotRunning(player.Runner)) return default;
+            var room = For(player.Runner);
+            return room && room.LockedFor(player) && room.leaf.localRotation != room.closed
+                ? new DoorPose(room.leaf, room.closed, true) : default;
+        }
+
+        private void BeginCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (!ready || viewingCamera || camera.cameraType != CameraType.Game ||
+                camera != Camera.main || !Runner.TryGetPlayerObject(Runner.LocalPlayer, out var obj) ||
+                !obj || !obj.TryGetComponent(out PlayerInteraction player) || !LockedFor(player)) return;
+            viewingCamera = camera;
+            cameraPose = new DoorPose(leaf, closed, false);
+        }
+
+        private void EndCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != viewingCamera) return;
+            cameraPose.Dispose();
+            cameraPose = default;
+            viewingCamera = null;
+        }
+
+        private void OnEnable()
+        {
+            RenderPipelineManager.beginCameraRendering += BeginCamera;
+            RenderPipelineManager.endCameraRendering += EndCamera;
+        }
+
+        private void OnDisable()
+        {
+            RenderPipelineManager.beginCameraRendering -= BeginCamera;
+            RenderPipelineManager.endCameraRendering -= EndCamera;
+            EndCamera(default, viewingCamera);
+        }
         internal string LaundryMessage => UniformWashed ? "세탁 완료! 깨끗한 유니폼을 메이드 침대에 돌려놓자." :
             story.IsComplete("Laundry.Drain") ? "머리카락을 제거했다. 이제 유니폼을 세탁하자." :
             story.IsComplete("Laundry.Tub") ? inspectionText : null;
@@ -66,6 +147,7 @@ namespace KTS
             readingUntil = 0;
             ready = doors && bed && basket && bed != basket;
             if (!ready) { Debug.LogError("메이드 숙소의 문, 침대, 바구니 연결을 확인하세요.", this); return; }
+            if (!leaf || !entrance) Debug.LogWarning("숙소 문 또는 진입 구역이 없어 개인 잠금을 생략합니다.", this);
             Reserve(true);
         }
 
@@ -102,17 +184,19 @@ namespace KTS
             }
             if (story.IsComplete("Maid.Uniform"))
             {
-                if (LockTimer.IsRunning) LockTimer = default;
                 var holder = UniformHolder;
                 if (holder && (!Runner.TryGetPlayerObject(holder.InputAuthority, out var current) ||
                     current != holder || DeathView.Eliminated(holder))) UniformHolder = null;
                 return;
             }
-            if (Started || !bed || !basket || !doors) return;
-            Started = true;
-            if (doors.TryCloseStoryDoor(doorBone))
-                LockTimer = TickTimer.CreateFromSeconds(Runner, lockSeconds);
-            else Debug.LogWarning($"숙소 문을 찾지 못했습니다. {doorBone}", this);
+            if (!leaf || !entrance || !entrance.isActiveAndEnabled || !bed || !basket) return;
+            foreach (var id in Runner.ActivePlayers)
+            {
+                if (!Runner.TryGetPlayerObject(id, out var obj) || !obj || !obj.IsValid ||
+                    !obj.TryGetComponent(out PlayerInteraction player) || player.MaidDoorTimer.IsRunning ||
+                    DeathView.Eliminated(player) || !entrance.Contains(obj.transform.position)) continue;
+                player.MaidDoorTimer = TickTimer.CreateFromSeconds(Runner, lockSeconds);
+            }
         }
 
         private bool IsTub(Collider hit) => tub && !UniformWashed && !story.IsComplete("Maid.Return") &&
@@ -149,7 +233,7 @@ namespace KTS
 
         internal string Prompt(Collider hit, PlayerInteraction player)
         {
-            if (Locked && hit.name == doorBone && hit.GetComponentInParent<MansionDoorInteract>() == doors)
+            if (LockedFor(player) && hit.name == doorBone && hit.GetComponentInParent<MansionDoorInteract>() == doors)
                 return "문이 잠겼다. 침대와 빨래 바구니를 조사하자.";
             if (story.IsComplete("Maid.Return")) return null;
             if (IsTub(hit))
@@ -199,7 +283,6 @@ namespace KTS
                 (story.IsComplete("Maid.Uniform") || story.TrySignal("Maid.Uniform", player.gameObject)))
             {
                 UniformHolder = player.Object;
-                LockTimer = default;
             }
             return true;
         }
@@ -232,9 +315,10 @@ namespace KTS
             if (!room) { observedRoom = null; Hide(); locked = carrying = false; laundry = null; until = 0; return; }
             bool held = room.UniformHolder == player.Object;
             bool justAcquired = held && !carrying;
-            if (justAcquired || locked != room.Locked)
+            bool personalLock = room.LockedFor(player);
+            if (justAcquired || locked != personalLock)
             {
-                locked = room.Locked;
+                locked = personalLock;
                 message = justAcquired ? "유니폼을 획득했다" : locked ?
                     "숙소 문이 잠겼다. 침대의 메모를 조사하자." : "숙소 문 잠금이 풀렸다";
                 until = Time.unscaledTime + 3;

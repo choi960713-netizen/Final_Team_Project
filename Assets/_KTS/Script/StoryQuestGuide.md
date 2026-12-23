@@ -30,7 +30,7 @@ MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 
 
 | 이벤트 순서 | 담당 기능 |
 |---|---|
-| Maid.Enter → Maid.Note → Maid.Uniform | 숙소 진입, 메모 조사, 유니폼 획득. 복도 문은 첫 진입 때만 잠기고 유니폼 획득 또는 시간 만료 시 해제된다. |
+| Maid.Enter → Maid.Note → Maid.Uniform | 숙소 진입, 메모 조사, 유니폼 획득. 복도 문은 유니폼 획득 전 숙소에 처음 진입한 플레이어에게만 잠긴다. 각자 진입 시점부터 Lock Seconds가 지나면 개인 잠금이 풀린다. 팀이 유니폼을 얻으면 모두 해제되며 이후에는 잠기지 않는다. 공유 문의 기존 열림 상태는 유지된다. |
 | Laundry.Tub → Laundry.Drain → Laundry.Wash → Maid.Return | 욕조 조사, 머리카락 제거 성공, 세탁 완료, 침대 반납. 실패 시 Drain을 보내지 않는다. |
 | Dining.Solved → Dining.Diary | 식기 정답 확정, 하인 일기장 조사 |
 | Butler.Ledger → Butler.UpstairsKey → Butler.Appear | 장부, 열쇠, 퇴실. 귀신 담당이 Appear의 Host 판정에 집사 순찰 시작을 연결한다. |
