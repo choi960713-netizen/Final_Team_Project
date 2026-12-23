@@ -156,13 +156,7 @@ namespace KTS
             if (previousGrabState != IsGrabbed)
             {
                 if (playerMovement != null)
-                {
                     playerMovement.enabled = !IsGrabbed;
-                }
-
-                // [MJS 추가] 잡히는 순간 귀신 팔도 거울 쪽으로 같이 당겨온다 (연출)
-                if (IsGrabbed && ghostHands != null)
-                    ghostHands.PullBackLocal(pullDuration);
 
                 previousGrabState = IsGrabbed;
             }
@@ -291,16 +285,37 @@ namespace KTS
             if (!HasStateAuthority || !IsGrabbed)
                 return;
 
+            Debug.Log("[MirrorGrab] 플레이어 탈출 처리 시작");
+
+            // 플레이어 잡힘 해제
             IsGrabbed = false;
+
             EscapeProgress = 0f;
             LastEscapeKey = 0;
             GrabTimeRemaining = 0f;
 
-            // [MJS 추가] 끌려가는 중에 풀렸을 때를 대비해 타이머 정리
+            // 거울 끌어당김 종료
             PullTimer = TickTimer.None;
 
+            // 기존 참조가 없으면 다시 찾기
+            if (ghostHands == null)
+            {
+                ghostHands =
+                    FindFirstObjectByType<JMG_GhostHandsController>();
+            }
+
             if (ghostHands != null)
+            {
+                Debug.Log("[MirrorGrab] 귀신 손 복귀 요청");
+
                 ghostHands.ReturnFromStateAuthority();
+            }
+            else
+            {
+                Debug.LogError(
+                    "[MirrorGrab] JMG_GhostHandsController를 찾지 못했습니다!"
+                );
+            }
         }
 
         private void Update()

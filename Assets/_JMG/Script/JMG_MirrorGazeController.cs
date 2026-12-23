@@ -10,6 +10,7 @@ namespace KTS
 
         private bool hasTriggered;
 
+
         private void TryAttack(Collider other)
         {
             if (hasTriggered)
@@ -21,16 +22,28 @@ namespace KTS
             if (player == null || !player.HasInputAuthority)
                 return;
 
+            JMG_MirrorGrabController grab =
+                player.GetComponent<JMG_MirrorGrabController>();
+
+            if (grab == null)
+                return;
+
+            // 이미 붙잡힌 플레이어는 재공격하지 않음
+            if (grab.IsGrabbed)
+                return;
+
             if (ghostHands == null || !ghostHands.IsReady)
                 return;
 
             hasTriggered = true;
 
-            // 공격 요청과 동시에 플레이어 ID 전달
             ghostHands.RequestAttack(player.Object.Id);
+
+            grab.RequestStartGrab();
 
             Debug.Log("거울 귀신 출현!");
         }
+
 
         private void OnTriggerEnter(Collider other)
         {
