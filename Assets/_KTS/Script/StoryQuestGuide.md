@@ -1,0 +1,58 @@
+# 서관 공통 이벤트와 스토리 퀘스트
+
+MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 둔다. 현재 자동으로 발생하는 이벤트는 메이드 숙소 중앙 구역의 Maid.Enter 하나다. 나머지는 아래 입력을 연결하거나 Play Mode 테스트 메뉴로 실행한다. 실제 문 잠금, 연출, 소지품 판정, AI 및 보상은 각 담당 기능에서 처리한다.
+
+## Inspector 설정 순서
+
+1. Story Quest Manager의 Events에 고유 ID를 추가한다. 대소문자가 구분된다. 별도 선행 조건을 Requires에 입력하면 모두 완료돼야 한다. 최대 64개다.
+2. Quests에 제목과 시작 이벤트 ID를 입력하고 Steps에 완료 이벤트 ID와 플레이어에게 보여줄 목표를 순서대로 추가한다. 시작 이벤트는 단계에 다시 넣지 않는다. 한 퀘스트의 마지막 ID를 다음 퀘스트의 시작 ID로 사용하면 바로 이어진다. 순서와 무관한 연출은 Events에만 등록한다.
+3. 컴포넌트 메뉴에서 **스토리 설정 검사**를 실행한다. 배열을 복제하면 중복된 ID를 수정한다. 같은 단계 ID를 두 퀘스트에 넣으면 양쪽 선행 조건을 모두 요구하므로 개별 단계에는 별도 ID를 쓴다.
+4. 이벤트 ID나 목록 순서를 바꿀 때는 Play Mode를 종료하고 Host와 Client에 같은 씬과 스크립트를 배포한다. 진행도는 해당 세션용이며 새 게임에서는 초기화된다.
+
+## 이벤트를 발생시키는 세 가지 방법
+
+- **구역 진입**은 씬의 빈 오브젝트에 Story Event Trigger를 추가하고 관리자를 드래그한 다음 ID와 로컬 중심 및 크기를 지정한다. Scene 창에서 녹색 박스를 확인한다. 별도 Collider는 필요 없다. Host가 플레이어 발 위치를 검사한다. 선행 조건 충족 시 이미 안에 있어도 실행한다. 반복은 전원이 나갔다가 재진입해야 한다. 구역은 관리자가 Spawn될 때 씬에서 수집한다.
+- **바라보고 E**는 기존 상호작용 레이어에 있는 일반 Collider 또는 그 부모에 같은 컴포넌트를 추가한다. 관리자, ID, E키 안내를 설정한다. 기존 빈손 E 입력과 사거리 및 시야 판정을 쓴다. 장식용 메모처럼 별도 조사 대상을 권장한다. 같은 물체의 운반 입력보다 먼저 처리된다.
+- **외부 호출**은 동료의 성공 UnityEvent에 관리자 오브젝트를 드래그하고 StoryQuestManager.Signal(string)을 선택한 다음 정적 문자열 인수에 ID를 입력한다. 실행자 정보가 필요하면 Story Event Trigger에 ID를 넣고 FireFor(GameObject)에 플레이어 루트를 전달한다. Fire()는 실행자 없이 요청한다. Host에서 발생하는 성공 콜백만 연결한다.
+
+## 이벤트를 받는 쪽
+
+| Inspector 항목 | 연결할 기능 |
+|---|---|
+| Host 판정 | AI 시작, 게임 규칙 변경. 전달 값은 실행자 플레이어 루트이며 외부 시스템 신호라면 null일 수 있다. |
+| 전체 일회성 연출 | 현재 접속자의 소리, 흔들림, 애니메이션. 중간 접속자에게 과거 연출은 재생되지 않는다. |
+| 실행자 개인 연출 | 메모 UI, 개인 시야 연출. 플레이어가 전달된 경우만 실행한다. |
+| 지속 상태 적용 | 최초 로딩과 상태 변경 시 bool을 받는다. 열린 서랍이나 배수 완료 표시 등 재적용 가능한 함수에 연결한다. 시작 시 false도 전달된다. |
+
+반복 허용은 재발생 시에도 첫 완료 기록을 유지한다. 지속 상태는 최초 완료 이후 true로 남으므로 촛불의 현재 점등 여부나 청소 중인지 등 되돌릴 수 있는 상태는 담당 NetworkBehaviour에서 별도로 관리한다. 같은 결과를 Host와 전체 연출에 이중 등록하지 않는다.
+
+## 서관 연결표
+
+| 이벤트 순서 | 담당 기능 |
+|---|---|
+| Maid.Enter → Maid.Note → Maid.Uniform | 숙소 진입, 메모 조사, 유니폼 획득. 숙소 잠금은 대체 동선과 사망 복구 구현 후 연결한다. |
+| Laundry.Tub → Laundry.Drain → Laundry.Wash → Maid.Return | 욕조 조사, 머리카락 제거 성공, 세탁 완료, 침대 반납. 실패 시 Drain을 보내지 않는다. |
+| Dining.Solved → Dining.Diary | 식기 정답 확정, 하인 일기장 조사 |
+| Butler.Ledger → Butler.UpstairsKey → Butler.Appear | 장부, 열쇠, 퇴실. 귀신 담당이 Appear의 Host 판정에 집사 순찰 시작을 연결한다. |
+| Vase.Broken → Butler.KeyStolen | 함정 담당이 파손 확정 시 Broken을 보낸다. 귀신 담당이 실제 청소 상태와 거리, 열쇠 소유 여부를 Host에서 확인한 뒤 탈취 성공을 보낸다. |
+| Storage.Open → Storage.Loot | 실제 창고 개방 및 귀중품 획득 확정 |
+| Butler.Cleaning, Candle.Out | 반복 가능한 보조 연출. 파손 위치나 촛불별 상태는 담당 시스템에서 전달한다. |
+
+## 코드 예시
+
+```csharp
+// Fusion NetworkBehaviour의 Host에서 미니게임 성공을 확정한 뒤 호출
+var story = KTS.StoryQuestManager.For(Runner);
+if (story != null && story.TrySignal("Laundry.Drain", player.gameObject))
+    print("배수구 제거 성공 기록");
+```
+
+CanSignal(id)는 선행 단계와 완료 여부를 검사한다. 최종 승인 여부는 TrySignal의 반환값으로 확인한다. 게임 조건과 실제 입력 검증은 호출자가 담당한다. 클라이언트에서 직접 호출하면 진행되지 않는다. HostEvent(string, GameObject)와 Presentation(string, PlayerRef)을 구독할 수 있다. 구독은 Despawn 시 해제한다. 중간 접속이나 늦은 구독 시 IsComplete(id)를 조회한다.
+
+## 통합 테스트
+
+1. Host에서 숙소 안으로 진입하고 Tab을 누른다. 왼쪽에 끝나지 않은 세탁 0/6과 메모 목표가 보인다. 오른쪽 배송 의뢰는 기존대로 진행한다.
+2. Host의 Test Event ID에 Laundry.Wash를 먼저 입력하고 컴포넌트 메뉴에서 **테스트 이벤트 실행 (Host)**을 선택한다. 거절돼야 한다.
+3. Maid.Note를 실행하면 1/6이 된다. 재실행해도 한 번만 기록된다. 순서대로 Maid.Return까지 진행하면 마지막 식사가 시작된다.
+4. 진행 중 Client를 새로 연결해 같은 목표와 지속 상태를 확인한다. 과거 개인 연출이 재생되지 않아야 한다.
+5. 테스트 메뉴는 Editor 전용이며 실제 성공 콜백을 실행하므로 테스트 세션에서만 사용한다.

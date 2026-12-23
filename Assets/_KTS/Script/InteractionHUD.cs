@@ -24,6 +24,7 @@ namespace KTS
         private HoldProgressRing boardRing;
         private bool showBoardProgress;
         private readonly OperatorDialogue dialogue = new();
+        private readonly StoryQuestHUD storyHUD = new();
         private bool lookingAtOperator;
 
         private void ShowBoards(EntranceBarricade boards, Collider plank, Vector3 hit)
@@ -134,13 +135,21 @@ namespace KTS
                 available = Application.isFocused && !GameOptionManager.IsOpen && !CharacterCabinet.IsOpen &&
                     !EmoteMenu.IsOpen && !DeliveryScoreboard.IsOpen;
                 if (available && Keyboard.current != null && Keyboard.current.tabKey.isPressed)
+                {
                     dialogue.Track(truck, interactionText);
-                else dialogue.HideTracker();
+                    storyHUD.Refresh(StoryQuestManager.For(runner), interactionText);
+                }
+                else
+                {
+                    dialogue.HideTracker();
+                    storyHUD.Hide();
+                }
             }
             else
             {
                 dialogue.Hide();
                 dialogue.HideTracker();
+                storyHUD.Hide();
             }
             UpdateEntranceTip(available);
             if (boardRing && boardRing.enabled != showBoardProgress)
@@ -249,6 +258,14 @@ namespace KTS
             }
             if (hitSomething)
             {
+                if (hit.collider.GetComponentInParent<StoryEventTrigger>() is StoryEventTrigger story &&
+                    story.CanUse(playerInteraction))
+                {
+                    SetOutline(null);
+                    itemInfoText.text = "";
+                    interactionText.text = story.Prompt;
+                    return;
+                }
                 if (hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
                 {
                     ShowBoards(boards, hit.collider, hit.point);
@@ -415,6 +432,7 @@ namespace KTS
         {
             dialogue.Hide();
             dialogue.HideTracker();
+            storyHUD.Hide();
             if (entranceTip) entranceTip.SetActive(false);
             if (boardRing) boardRing.enabled = false;
             ClearUI();
