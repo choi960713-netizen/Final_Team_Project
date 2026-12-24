@@ -1,4 +1,5 @@
-﻿using Fusion;
+﻿
+using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
 
@@ -19,38 +20,39 @@ namespace KTS
         [Header("Interaction UI")]
         [SerializeField] private GameObject interactionCanvas;
 
-        // =====================================================
-        // [MJS 추가] 거울로 끌려가기 + 거울 응시 설정
-        // =====================================================
         [Header("Mirror Pull [MJS]")]
-        [SerializeField] private Transform mirrorLookTarget;   // 바라볼 거울 중심 (씬 오브젝트)
-        [SerializeField] private Transform pullStandPoint;     // 끌려와서 서게 될 거울 앞 위치 (씬 오브젝트)
-        [SerializeField] private Transform cameraRoot;         // 플레이어의 cameraRoot (PlayerMovement와 같은 것)
-        [SerializeField] private float pullDuration = 0.6f;    // 끌려오는 시간(초)
-        [SerializeField] private float lookTurnSpeed = 12f;    // 카메라가 거울을 향해 도는 속도
+        [SerializeField] private Transform cameraRoot;
+        [SerializeField] private float pullDuration = 0.6f;
+        [SerializeField] private float lookTurnSpeed = 12f;
 
         [Header("Grab Shake [MJS]")]
-        [SerializeField] private float shakeAmplitude = 0.04f;  // 좌우로 흔들리는 거리(m)
-        [SerializeField] private float shakeFrequency = 9f;     // 흔들리는 속도
-        [SerializeField] private float shakeRoll = 1.5f;        // 카메라 좌우 기울기(도)
+        [SerializeField] private float shakeAmplitude = 0.04f;
+        [SerializeField] private float shakeFrequency = 9f;
+        [SerializeField] private float shakeRoll = 1.5f;
 
         [Header("Escape Gauge Decay [MJS]")]
-        [SerializeField] private float escapeDecayPerSecond = 4f; // 초당 줄어드는 게이지 (0~100 기준)
+        [SerializeField] private float escapeDecayPerSecond = 4f;
 
-        // 흔들림을 얹기 전의 "거울을 향한 기본 회전" (흔들림이 누적되지 않게 따로 보관)
-        private Quaternion mirrorViewRotation;
-        private bool mirrorViewInitialized;
-
-
-        // 호스트가 시작하고 모든 피어가 같은 값으로 이동을 계산한다 (올라오기/넉백과 같은 방식)
         [Networked] private TickTimer PullTimer { get; set; }
         [Networked] private Vector3 PullStart { get; set; }
-        private SimpleKCC kcc;
-        // =====================================================
 
-        private JMG_GhostHandsController ghostHands;
+        // 공격한 거울의 위치를 네트워크로 저장
+        [Networked] private Vector3 MirrorLookPosition { get; set; }
+        [Networked] private Vector3 PullStandPosition { get; set; }
+
+        // 공격한 GhostHands의 NetworkId 저장
+        [Networked] private NetworkId ActiveGhostHandsId { get; set; }
+
+        private SimpleKCC kcc;
+        private JMG_GhostHandsController activeGhostHands;
+
         private PlayerStatus playerStatus;
         private JMG_MirrorGrabUI grabUI;
+        private PlayerInteraction playerInteraction;
+
+        private Quaternion mirrorViewRotation;
+        private bool mirrorViewInitialized;
+        private bool previousGrabState;
 
         [Networked]
         public NetworkBool IsGrabbed { get; private set; }
@@ -61,11 +63,8 @@ namespace KTS
         [Networked]
         public float GrabTimeRemaining { get; private set; }
 
-        // 0 = 처음 상태, 1 = A, 2 = D
         [Networked]
         private int LastEscapeKey { get; set; }
-
-        private bool previousGrabState;
 
         public override void Spawned()
         {
@@ -73,23 +72,9 @@ namespace KTS
                 playerMovement = GetComponent<PlayerMovement>();
 
             playerStatus = GetComponent<PlayerStatus>();
+            playerInteraction = GetComponent<PlayerInteraction>();
 
-            // [MJS 추가]
             kcc = GetComponent<SimpleKCC>();
-            // [MJS 추가] 프리팹은 씬 오브젝트를 직접 참조할 수 없으므로 이름으로 찾는다
-            if (mirrorLookTarget == null)
-            {
-                GameObject t = GameObject.Find("MirrorLookTarget");
-                if (t != null) mirrorLookTarget = t.transform;
-            }
-            if (pullStandPoint == null)
-            {
-                GameObject p = GameObject.Find("MirrorStandPoint");
-                if (p != null) pullStandPoint = p.transform;
-            }
-
-            ghostHands =
-                FindFirstObjectByType<JMG_GhostHandsController>();
 
             grabUI = FindFirstObjectByType<JMG_MirrorGrabUI>(
                 FindObjectsInactive.Include
@@ -111,17 +96,30 @@ namespace KTS
 
         public override void FixedUpdateNetwork()
         {
-            // [MJS 추가] 잡힌 동안: 거울 앞으로 끌려가고, 몸을 거울 쪽으로 돌린다.
-            // 호스트와 입력 권한 클라이언트에서 실행된다.
-            if (IsGrabbed && kcc != null && mirrorLookTarget != null)
+            // 잡힌 동안 해당 거울 앞으로 이동
+            if (IsGrabbed && kcc != null)
             {
-                if (PullTimer.IsRunning && pullStandPoint != null)
+                if (PullTimer.IsRunning)
                 {
-                    float remaining = PullTimer.RemainingTime(Runner) ?? 0f;
-                    float t = 1f - remaining / Mathf.Max(pullDuration, 0.01f);
-                    t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+                    float remaining =
+                        PullTimer.RemainingTime(Runner) ?? 0f;
 
-                    kcc.SetPosition(Vector3.Lerp(PullStart, pullStandPoint.position, t));
+                    float t = 1f -
+                        remaining / Mathf.Max(pullDuration, 0.01f);
+
+                    t = Mathf.SmoothStep(
+                        0f,
+                        1f,
+                        Mathf.Clamp01(t)
+                    );
+
+                    kcc.SetPosition(
+                        Vector3.Lerp(
+                            PullStart,
+                            PullStandPosition,
+                            t
+                        )
+                    );
 
                     if (HasStateAuthority && remaining <= 0f)
                         PullTimer = TickTimer.None;
@@ -134,10 +132,14 @@ namespace KTS
                 return;
 
             GrabTimeRemaining -= Runner.DeltaTime;
-            // [MJS 추가] 탈출 게이지가 시간이 지나면 천천히 줄어든다 (호스트가 계산 → 복제)
+
             if (EscapeProgress > 0f)
             {
-                EscapeProgress = Mathf.Max(0f, EscapeProgress - escapeDecayPerSecond * Runner.DeltaTime);
+                EscapeProgress = Mathf.Max(
+                    0f,
+                    EscapeProgress -
+                    escapeDecayPerSecond * Runner.DeltaTime
+                );
             }
 
             if (GrabTimeRemaining <= 0f)
@@ -156,13 +158,7 @@ namespace KTS
             if (previousGrabState != IsGrabbed)
             {
                 if (playerMovement != null)
-                {
                     playerMovement.enabled = !IsGrabbed;
-                }
-
-                // [MJS 추가] 잡히는 순간 귀신 팔도 거울 쪽으로 같이 당겨온다 (연출)
-                if (IsGrabbed && ghostHands != null)
-                    ghostHands.PullBackLocal(pullDuration);
 
                 previousGrabState = IsGrabbed;
             }
@@ -192,97 +188,158 @@ namespace KTS
             }
         }
 
-        // [MJS 추가] 몸(KCC)을 거울 쪽으로 회전: 거울을 향하는 pitch/yaw 계산
         private void LookAtMirror()
         {
             Vector3 eye = cameraRoot != null
                 ? cameraRoot.position
                 : transform.position + Vector3.up;
 
-            Vector3 dir = mirrorLookTarget.position - eye;
+            Vector3 dir = MirrorLookPosition - eye;
+
             if (dir.sqrMagnitude < 0.0001f)
                 return;
 
             Quaternion rot = Quaternion.LookRotation(dir);
 
             float pitch = rot.eulerAngles.x;
+
             if (pitch > 180f)
                 pitch -= 360f;
 
-            // PlayerMovement의 SetLookRotation(input.LookRotation)과 같은 형식 (x = pitch, y = yaw)
-            kcc.SetLookRotation(new Vector2(pitch, rot.eulerAngles.y));
+            kcc.SetLookRotation(
+                new Vector2(pitch, rot.eulerAngles.y)
+            );
         }
 
-        // [MJS 추가] 카메라: 잡히는 동안 PlayerMovement가 꺼져서 카메라가 멈추므로 여기서 직접 거울을 향하게 한다.
         private void LateUpdate()
         {
             if (Object == null || !HasInputAuthority)
                 return;
 
-            // 잡힘이 풀리면 다음 번을 위해 초기화
             if (!IsGrabbed)
             {
                 mirrorViewInitialized = false;
                 return;
             }
 
-            if (mirrorLookTarget == null || cameraRoot == null)
+            if (cameraRoot == null)
                 return;
 
             Camera cam = Camera.main;
+
             if (cam == null)
                 return;
 
             Vector3 camPos = cameraRoot.position;
 
-            // 잡히는 순간의 카메라 방향에서 시작해서 거울 쪽으로 돈다
             if (!mirrorViewInitialized)
             {
                 mirrorViewRotation = cam.transform.rotation;
                 mirrorViewInitialized = true;
             }
 
-            Vector3 dir = mirrorLookTarget.position - camPos;
+            Vector3 dir = MirrorLookPosition - camPos;
+
             if (dir.sqrMagnitude > 0.0001f)
             {
                 mirrorViewRotation = Quaternion.Slerp(
                     mirrorViewRotation,
                     Quaternion.LookRotation(dir),
-                    1f - Mathf.Exp(-lookTurnSpeed * Time.deltaTime)
+                    1f - Mathf.Exp(
+                        -lookTurnSpeed * Time.deltaTime
+                    )
                 );
             }
 
-            // 좌우 흔들림: 사인 파형 두 개를 섞어 규칙적이지 않게
-            float sway = Mathf.Sin(Time.time * shakeFrequency) * 0.7f
-                       + Mathf.Sin(Time.time * shakeFrequency * 1.7f + 1.3f) * 0.3f;
+            float sway =
+                Mathf.Sin(Time.time * shakeFrequency) * 0.7f
+                + Mathf.Sin(
+                    Time.time * shakeFrequency * 1.7f + 1.3f
+                ) * 0.3f;
 
-            // 기본 회전 위에 살짝 기울기를 얹고, 카메라 오른쪽 방향으로 위치도 흔든다
-            cam.transform.rotation = mirrorViewRotation * Quaternion.AngleAxis(sway * shakeRoll, Vector3.forward);
-            cam.transform.position = camPos + cam.transform.right * (sway * shakeAmplitude);
+            cam.transform.rotation =
+                mirrorViewRotation *
+                Quaternion.AngleAxis(
+                    sway * shakeRoll,
+                    Vector3.forward
+                );
+
+            cam.transform.position =
+                camPos +
+                cam.transform.right * (sway * shakeAmplitude);
         }
 
+        // 기존 StartGrab 유지
         public void StartGrab()
         {
             if (!HasStateAuthority || IsGrabbed)
                 return;
+
+            PlayerInteraction interaction =
+                GetComponent<PlayerInteraction>();
+
+            if (interaction != null && interaction.IsCarrying)
+            {
+                interaction.ReleaseOnDisconnect();
+            }
 
             IsGrabbed = true;
             EscapeProgress = 0f;
             LastEscapeKey = 0;
             GrabTimeRemaining = escapeTimeLimit;
 
-            // [MJS 추가] 끌려가기 시작 (시작 위치 저장 + 타이머)
             PullStart = transform.position;
-            PullTimer = TickTimer.CreateFromSeconds(Runner, pullDuration);
+
+            PullTimer = TickTimer.CreateFromSeconds(
+                Runner,
+                pullDuration
+            );
         }
-        public void RequestStartGrab()
+
+        // 거울에서 손과 위치를 함께 전달
+        public void RequestStartGrab(
+            NetworkId ghostHandsId,
+            Vector3 mirrorLookPosition,
+            Vector3 pullStandPosition)
         {
-            RPC_RequestStartGrab();
+            RPC_RequestStartGrab(
+                ghostHandsId,
+                mirrorLookPosition,
+                pullStandPosition
+            );
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_RequestStartGrab()
+        private void RPC_RequestStartGrab(
+            NetworkId ghostHandsId,
+            Vector3 mirrorLookPosition,
+            Vector3 pullStandPosition)
         {
+            if (IsGrabbed)
+                return;
+
+            if (!Runner.TryFindObject(
+                ghostHandsId,
+                out NetworkObject ghostHandsObject))
+            {
+                Debug.LogError(
+                    "[MirrorGrab] GhostHands를 찾지 못했습니다."
+                );
+                return;
+            }
+
+            JMG_GhostHandsController selectedGhostHands =
+                ghostHandsObject.GetComponent<JMG_GhostHandsController>();
+
+            if (selectedGhostHands == null)
+                return;
+
+            activeGhostHands = selectedGhostHands;
+            ActiveGhostHandsId = ghostHandsId;
+
+            MirrorLookPosition = mirrorLookPosition;
+            PullStandPosition = pullStandPosition;
+
             StartGrab();
         }
 
@@ -291,16 +348,30 @@ namespace KTS
             if (!HasStateAuthority || !IsGrabbed)
                 return;
 
+            Debug.Log("[MirrorGrab] 플레이어 탈출 처리 시작");
+
             IsGrabbed = false;
+
             EscapeProgress = 0f;
             LastEscapeKey = 0;
             GrabTimeRemaining = 0f;
 
-            // [MJS 추가] 끌려가는 중에 풀렸을 때를 대비해 타이머 정리
             PullTimer = TickTimer.None;
 
-            if (ghostHands != null)
-                ghostHands.ReturnFromStateAuthority();
+            // NetworkId로 공격했던 손을 다시 찾음
+            if (Runner.TryFindObject(
+                ActiveGhostHandsId,
+                out NetworkObject ghostHandsObject))
+            {
+                JMG_GhostHandsController selectedGhostHands =
+                    ghostHandsObject.GetComponent<JMG_GhostHandsController>();
+
+                if (selectedGhostHands != null)
+                    selectedGhostHands.RequestReturn();
+            }
+
+            activeGhostHands = null;
+            ActiveGhostHandsId = default;
         }
 
         private void Update()
@@ -314,7 +385,6 @@ namespace KTS
             else if (Input.GetKeyDown(KeyCode.D))
                 RPC_EscapeInput(2);
 
-            // 임시 테스트용 G키
             if (Input.GetKeyDown(KeyCode.G))
                 RPC_ToggleGrab(!IsGrabbed);
         }

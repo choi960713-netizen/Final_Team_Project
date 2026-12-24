@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿
+using UnityEngine;
 
 namespace KTS
 {
@@ -7,13 +8,12 @@ namespace KTS
         [Header("References")]
         [SerializeField] private JMG_GhostHandsController ghostHands;
 
-        // [MJS 수정] 2초 대기(requiredTime/detectionTimer)를 없애고
-        // 콜라이더에 들어오자마자 바로 팔이 나오게 변경
+        [Header("Mirror Positions")]
+        [SerializeField] private Transform mirrorLookTarget;
+        [SerializeField] private Transform pullStandPoint;
+
         private bool hasTriggered;
 
-        // [MJS 추가] 진입/머무름 모두 같은 판정을 사용
-        // - Enter만 쓰면 팔이 복귀 중(IsReady == false)일 때 들어온 경우 영영 발동하지 않으므로
-        //   Stay에서도 계속 재시도한다.
         private void TryAttack(Collider other)
         {
             if (hasTriggered)
@@ -22,18 +22,40 @@ namespace KTS
             PlayerMovement player =
                 other.GetComponentInParent<PlayerMovement>();
 
-            // 내 로컬 플레이어만 요청 (중복 요청 방지)
             if (player == null || !player.HasInputAuthority)
                 return;
 
-            // 팔이 준비된 상태에서만 공격
+            JMG_MirrorGrabController grab =
+                player.GetComponent<JMG_MirrorGrabController>();
+
+            if (grab == null)
+                return;
+
+            if (grab.IsGrabbed)
+                return;
+
             if (ghostHands == null || !ghostHands.IsReady)
                 return;
 
-            hasTriggered = true;
-            ghostHands.RequestAttack();
+            if (mirrorLookTarget == null || pullStandPoint == null)
+                return;
 
-            Debug.Log("거울 귀신 출현!");
+            if (ghostHands.Object == null)
+                return;
+
+            hasTriggered = true;
+
+            // 해당 거울의 귀신 손 공격
+            ghostHands.RequestAttack(player.Object.Id);
+
+            // 해당 거울의 손과 위치를 플레이어에게 전달
+            grab.RequestStartGrab(
+                ghostHands.Object.Id,
+                mirrorLookTarget.position,
+                pullStandPoint.position
+            );
+
+            Debug.Log("[MirrorGaze] 해당 거울 공격 실행");
         }
 
         private void OnTriggerEnter(Collider other)

@@ -1,4 +1,4 @@
-using Fusion;
+﻿using Fusion;
 using HGD.Mansion;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -614,6 +614,26 @@ namespace KTS
             }
 
             HeldItem = null;
+        }
+
+        // 거울 귀신에게 붙잡혔을 때 강제로 물건 내려놓기
+        public void DropItemForMirrorGrab()
+        {
+            if (!HasStateAuthority)
+                return;
+
+            if (HeldItem == null)
+                return;
+
+            // 진행 중인 던지기 동작 취소
+            actionItem = null;
+            ActionKind = 0;
+            PushSpeed = 0f;
+
+            // 기존 내려놓기 기능 사용
+            TryDrop();
+
+            Debug.Log("[PlayerInteraction] 거울 귀신에게 붙잡혀 물건을 떨어뜨렸습니다.");
         }
 
         // 이삿짐에서 운반 상태를 해제할 때 호출
