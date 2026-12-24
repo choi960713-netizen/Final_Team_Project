@@ -8,8 +8,11 @@ namespace KTS
         [Header("References")]
         [SerializeField] private JMG_GhostHandsController ghostHands;
 
-        private bool hasTriggered;
+        [Header("Mirror Positions")]
+        [SerializeField] private Transform mirrorLookTarget;
+        [SerializeField] private Transform pullStandPoint;
 
+        private bool hasTriggered;
 
         private void TryAttack(Collider other)
         {
@@ -28,22 +31,32 @@ namespace KTS
             if (grab == null)
                 return;
 
-            // 이미 붙잡힌 플레이어는 재공격하지 않음
             if (grab.IsGrabbed)
                 return;
 
             if (ghostHands == null || !ghostHands.IsReady)
                 return;
 
+            if (mirrorLookTarget == null || pullStandPoint == null)
+                return;
+
+            if (ghostHands.Object == null)
+                return;
+
             hasTriggered = true;
 
+            // 해당 거울의 귀신 손 공격
             ghostHands.RequestAttack(player.Object.Id);
 
-            grab.RequestStartGrab();
+            // 해당 거울의 손과 위치를 플레이어에게 전달
+            grab.RequestStartGrab(
+                ghostHands.Object.Id,
+                mirrorLookTarget.position,
+                pullStandPoint.position
+            );
 
-            Debug.Log("거울 귀신 출현!");
+            Debug.Log("[MirrorGaze] 해당 거울 공격 실행");
         }
-
 
         private void OnTriggerEnter(Collider other)
         {

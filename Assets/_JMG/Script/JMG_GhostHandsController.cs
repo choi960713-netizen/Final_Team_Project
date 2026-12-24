@@ -323,7 +323,7 @@ public class JMG_GhostHandsController : NetworkBehaviour
     // 손 복귀 요청
     // ==========================================
 
-    public void ReturnFromStateAuthority()
+    public void RequestReturn()
     {
         if (!isSpawned)
             return;
@@ -338,7 +338,6 @@ public class JMG_GhostHandsController : NetworkBehaviour
             return;
 
         returnStarted = true;
-
         IsAttacking = false;
 
         RPC_PlayReturn();
@@ -449,6 +448,7 @@ public class JMG_GhostHandsController : NetworkBehaviour
         SetHandsVisible(false);
 
         IsReturning = false;
+        returnStarted = false;
 
         nextReadyTime =
             Time.time + attackCooldown;

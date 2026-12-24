@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1991111398180584487}
   - component: {fileID: 1072095444396538407}
   - component: {fileID: 8462092763862505414}
+  - component: {fileID: 3652396286148694765}
   m_Layer: 0
   m_Name: NetworkManager
   m_TagString: Untagged
@@ -47,7 +48,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.NetworkPlayerSpawner
   playerPrefab:
-    RawGuidValue: 891040376fa2d244ebb3ce32f1d39d06
+    RawGuidValue: 4caa77ae5f69855498b1ecac1bee0841
   spawnPoint: {fileID: 0}
 --- !u!114 &1072095444396538407
 MonoBehaviour:
@@ -61,7 +62,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 407ae78e745ecfa479051606412108ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.PlayerInputHandler
-  mouseSensitivity: 0.15
 --- !u!114 &8462092763862505414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -76,3 +76,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KTS.NetworkManager
   roomName: HauntedMovers_KTS_Test
   maxPlayers: 4
+  voiceAppId: aec0eecb-933f-480c-945e-e5455704e204
+--- !u!114 &3652396286148694765
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1624784621300043967}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc78f875f6aa5014f92a5a4bb19a368b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.VoiceTest
