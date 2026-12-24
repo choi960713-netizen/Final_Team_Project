@@ -410427,13 +410427,37 @@ MonoBehaviour:
         m_Calls: []
     onEveryone:
       m_PersistentCalls:
-        m_Calls: []
+        m_Calls:
+        - m_Target: {fileID: 416457868}
+          m_TargetAssemblyTypeName: MJS.LaundryTubHorror, Assembly-CSharp
+          m_MethodName: PlayTubInspect
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument:
+            m_BoolArgument: 0
+          m_CallState: 2
     onActor:
       m_PersistentCalls:
         m_Calls: []
     onState:
       m_PersistentCalls:
-        m_Calls: []
+        m_Calls:
+        - m_Target: {fileID: 416457868}
+          m_TargetAssemblyTypeName: MJS.LaundryTubHorror, Assembly-CSharp
+          m_MethodName: StateTub
+          m_Mode: 0
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument:
+            m_BoolArgument: 0
+          m_CallState: 2
   - id: Laundry.Drain
     requires: []
     repeat: 0
@@ -410443,13 +410467,37 @@ MonoBehaviour:
         m_Calls: []
     onEveryone:
       m_PersistentCalls:
-        m_Calls: []
+        m_Calls:
+        - m_Target: {fileID: 416457868}
+          m_TargetAssemblyTypeName: MJS.LaundryTubHorror, Assembly-CSharp
+          m_MethodName: PlayDrain
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument:
+            m_BoolArgument: 0
+          m_CallState: 2
     onActor:
       m_PersistentCalls:
         m_Calls: []
     onState:
       m_PersistentCalls:
-        m_Calls: []
+        m_Calls:
+        - m_Target: {fileID: 416457868}
+          m_TargetAssemblyTypeName: MJS.LaundryTubHorror, Assembly-CSharp
+          m_MethodName: StateDrain
+          m_Mode: 0
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument:
+            m_BoolArgument: 0
+          m_CallState: 2
   - id: Laundry.Wash
     requires: []
     repeat: 0
@@ -410693,7 +410741,7 @@ MonoBehaviour:
     - eventId: Maid.Uniform
       text: "\uC138\uD0C1 \uBC14\uAD6C\uB2C8\uC5D0\uC11C \uC720\uB2C8\uD3FC \uAEBC\uB0B4\uAE30"
     - eventId: Laundry.Tub
-      text: "\uC138\uD0C1\uC2E4 \uC695\uC870 \uC870\uC0AC\uD558\uAE30"
+      text: "1\uCE35 \uC695\uC2E4 \uAD6C\uB9AC \uC695\uC870 \uC870\uC0AC\uD558\uAE30"
     - eventId: Laundry.Drain
       text: "\uBC30\uC218\uAD6C\uC758 \uBA38\uB9AC\uCE74\uB77D \uC81C\uAC70\uD558\uAE30"
     - eventId: Laundry.Wash
@@ -410772,14 +410820,16 @@ MonoBehaviour:
   doorBone: Door_1F_24
   bed: {fileID: 652287648}
   basket: {fileID: 626363027}
-  tub: {fileID: 156135869}
+  tub: {fileID: 662015475}
+  inspectDelay: 3
+  refillDelay: 10.2
   drainSeconds: 2
   washSeconds: 4
   inspectionText: "\uBC30\uC218\uAD6C\uAC00 \uBA38\uB9AC\uCE74\uB77D\uC73C\uB85C
     \uB9C9\uD600 \uC788\uB2E4. \uBA3C\uC800 \uBA38\uB9AC\uCE74\uB77D\uC744 \uAC77\uC5B4
     \uB0B4\uC790."
   memoText: "\uBE68\uB798 \uBC14\uAD6C\uB2C8\uC5D0 \uC5BC\uB8E9\uC9C4 \uC720\uB2C8\uD3FC\uC744
-    \uC228\uACA8 \uB450\uC5C8\uB2E4.\n\uC138\uD0C1\uC2E4 \uC695\uC870\uC5D0\uC11C
+    \uC228\uACA8 \uB450\uC5C8\uB2E4.\n1\uCE35 \uC695\uC2E4 \uAD6C\uB9AC \uC695\uC870\uC5D0\uC11C
     \uAE68\uB057\uC774 \uBE68\uC544 \uB0B4 \uCE68\uB300\uC5D0 \uB3CC\uB824\uB193\uC544
     \uC918.\n\uBD80\uD0C1\uC774\uC57C. \uB2E4\uB978 \uC0AC\uB78C\uC774 \uBCF4\uAE30
     \uC804\uC5D0."

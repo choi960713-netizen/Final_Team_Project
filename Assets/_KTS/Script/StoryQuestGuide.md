@@ -57,10 +57,10 @@ CanSignal(id)는 선행 단계와 완료 여부를 검사한다. 최종 승인 �
 4. 진행 중 Client를 새로 연결해 같은 목표와 지속 상태를 확인한다. 과거 개인 연출이 재생되지 않아야 한다.
 5. 테스트 메뉴는 Editor 전용이며 실제 성공 콜백을 실행하므로 테스트 세션에서만 사용한다.
 
-## 세탁실
-West Wing Story의 Maid Room Story에서 Tub은 1F_LaundryRoom의 (-50.6, 0.49, -65.56) 빨래통이다.
+## 1층 욕실
+West Wing Story의 Maid Room Story에서 Tub은 1F_Bathroom의 RE_Bathtub_CopperBateau 루트 Transform이다.
 Inspection Text는 조사 결과, Drain Seconds와 Wash Seconds는 각각 머리카락 제거와 세탁에 필요한 초 단위 시간이다.
-유니폼 소지자가 빈손으로 욕조를 보고 E를 누른다. E를 뗐다가 다시 2초간 누르고, 다시 떼고 4초간 누른다.
+유니폼 소지자가 빈손으로 욕조를 보고 E를 누른다. 조사 연출 후 E를 2초간 눌러 머리카락을 제거한다. 깨끗한 물이 차면 다시 4초간 누른다. Inspect Delay(3초)와 Refill Delay(10.2초)는 LaundryTubFX의 연출 시간에 맞춘다.
 도중에 시선을 돌리거나 E를 놓으면 현재 단계의 시간만 초기화된다. 완료 후 UniformWashed로 세탁 여부를 읽을 수 있다.
 Laundry.Tub, Laundry.Drain, Laundry.Wash는 Host에서 자동으로 발생한다. 연출 담당자는 해당 이벤트에 연결하고 중복 호출하지 않는다.
 

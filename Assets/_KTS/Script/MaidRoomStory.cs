@@ -13,7 +13,11 @@ namespace KTS
         [SerializeField] private CarryableItem bed;
         [SerializeField] private CarryableItem basket;
         [Header("Laundry")]
-        [SerializeField] private CarryableItem tub;
+        [SerializeField] private Transform tub;
+        [SerializeField, Min(0)] private float inspectDelay = 3f;
+        [SerializeField, Min(0)] private float refillDelay = 10.2f;
+        [Networked] private TickTimer TubEffect { get; set; }
+        private CarryableItem movableTub;
         [SerializeField, Min(.2f)] private float drainSeconds = 2;
         [SerializeField, Min(.2f)] private float washSeconds = 4;
         [SerializeField, TextArea(2, 6)] private string inspectionText = "배수구가 머리카락으로 막혀 있다. 먼저 머리카락을 걷어 내자.";
@@ -130,7 +134,7 @@ namespace KTS
         }
 
         internal string LaundryMessage => UniformWashed ? "세탁 완료! 깨끗한 유니폼을 메이드 침대에 돌려놓자." :
-            story.IsComplete("Laundry.Drain") ? "머리카락을 제거했다. 이제 유니폼을 세탁하자." :
+            story.IsComplete("Laundry.Drain") ? "머리카락을 제거했다. 깨끗한 물이 차면 세탁하자." :
             story.IsComplete("Laundry.Tub") ? inspectionText : null;
         internal bool Returned => ready && story.IsComplete("Maid.Return");
         internal string ReturnNotice()
@@ -162,6 +166,7 @@ namespace KTS
             ready = doors && bed && basket && bed != basket;
             if (!ready) { Debug.LogError("메이드 숙소의 문, 침대, 바구니 연결을 확인하세요.", this); return; }
             if (!leaf || !entrance) Debug.LogWarning("숙소 문 또는 진입 구역이 없어 개인 잠금을 생략합니다.", this);
+            movableTub = tub ? tub.GetComponentInParent<CarryableItem>() : null;
             BindDoorSkin();
             Reserve(true);
         }
@@ -170,7 +175,7 @@ namespace KTS
         {
             if (bed) bed.ReservedForStory = value;
             if (basket) basket.ReservedForStory = value;
-            if (tub) tub.ReservedForStory = value && !UniformWashed;
+            if (movableTub) movableTub.ReservedForStory = value && !UniformWashed;
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)
@@ -185,7 +190,7 @@ namespace KTS
             ShowLocked(ready && Runner.TryGetPlayerObject(Runner.LocalPlayer, out var obj) &&
                 obj && obj.IsValid && obj.TryGetComponent(out PlayerInteraction player) && LockedFor(player));
             if (ready && story.IsComplete("Maid.Return")) Reserve(false);
-            else if (tub && UniformWashed) tub.ReservedForStory = false;
+            else if (movableTub && UniformWashed) movableTub.ReservedForStory = false;
         }
 
         public override void FixedUpdateNetwork()
@@ -193,7 +198,7 @@ namespace KTS
             if (!ready || !HasStateAuthority || !story.IsComplete("Maid.Enter")) return;
             if (WorkTime > 0 && ((int)Runner.Tick - lastWorkTick > 1 || !UniformHolder))
                 WorkTime = 0;
-            if (UniformWashed && tub) tub.ReservedForStory = false;
+            if (UniformWashed && movableTub) movableTub.ReservedForStory = false;
             if (story.IsComplete("Maid.Return"))
             {
                 Reserve(false);
@@ -218,7 +223,7 @@ namespace KTS
         }
 
         private bool IsTub(Collider hit) => tub && !UniformWashed && !story.IsComplete("Maid.Return") &&
-            hit.GetComponentInParent<CarryableItem>() == tub;
+            hit.transform.IsChildOf(tub);
 
         // Require a new press for each stage, and uninterrupted host ray hits while holding E.
         internal bool Work(PlayerInteraction player, Collider hit, bool pressed)
@@ -228,10 +233,12 @@ namespace KTS
                 !story.IsComplete("Maid.Uniform") || DeathView.Eliminated(player)) return true;
             if (!story.IsComplete("Laundry.Tub"))
             {
-                if (pressed) story.TrySignal("Laundry.Tub", player.gameObject);
+                if (pressed && story.TrySignal("Laundry.Tub", player.gameObject))
+                    TubEffect = TickTimer.CreateFromSeconds(Runner, inspectDelay);
                 return true;
             }
             bool wash = story.IsComplete("Laundry.Drain");
+            if (!TubEffect.ExpiredOrNotRunning(Runner)) return true;
             int tick = (int)Runner.Tick;
             if (pressed)
             {
@@ -244,7 +251,8 @@ namespace KTS
             if (WorkTime >= (wash ? washSeconds : drainSeconds))
             {
                 WorkTime = 0;
-                story.TrySignal(wash ? "Laundry.Wash" : "Laundry.Drain", player.gameObject);
+                if (story.TrySignal(wash ? "Laundry.Wash" : "Laundry.Drain", player.gameObject) && !wash)
+                    TubEffect = TickTimer.CreateFromSeconds(Runner, refillDelay);
             }
             return true;
         }
@@ -258,8 +266,13 @@ namespace KTS
             {
                 if (!UniformHolder) return "세탁용 욕조 · 먼저 유니폼을 가져오자";
                 if (UniformHolder != player.Object) return "세탁용 욕조 · 유니폼 소지자가 사용할 수 있다";
-                if (!story.IsComplete("Laundry.Tub")) return "[E] 세탁용 욕조 조사";
+                if (!story.IsComplete("Laundry.Tub")) return "[E] 구리 욕조 조사";
                 bool wash = story.IsComplete("Laundry.Drain");
+                if (!TubEffect.ExpiredOrNotRunning(Runner))
+                {
+                    string effect = wash ? "깨끗한 물로 바뀌는 중" : "배수구 조사 중";
+                    return $"{effect}  {Mathf.CeilToInt(TubEffect.RemainingTime(Runner) ?? 0f)}초";
+                }
                 string action = wash ? "유니폼 세탁" : "머리카락 제거";
                 int percent = Mathf.Clamp(Mathf.FloorToInt(100 * WorkTime / (wash ? washSeconds : drainSeconds)), 0, 100);
                 return $"[E 길게] {action}  {percent}%";
