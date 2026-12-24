@@ -6519,6 +6519,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5545776894341145875, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
       insertIndex: -1
       addedObject: {fileID: 271448997}
+    - targetCorrespondingSourceObject: {fileID: 7783668515620412330, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 977306353}
     - targetCorrespondingSourceObject: {fileID: 1174884823002131868, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
       insertIndex: -1
       addedObject: {fileID: 832304790}
@@ -214363,6 +214366,33 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 977291697}
   m_Mesh: {fileID: 4300000, guid: cfdcf4dfc36a5514abfbb48de2e693e3, type: 2}
+--- !u!1 &977306349 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7783668515620412330, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
+  m_PrefabInstance: {fileID: 11905454}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &977306353
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 977306349}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -1207500939305785186, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
 --- !u!1 &977350348
 GameObject:
   m_ObjectHideFlags: 0
@@ -228858,7 +228888,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1597066748590017591, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 78.7
+      value: 57.72
       objectReference: {fileID: 0}
     - target: {fileID: 1597066748590017591, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
       propertyPath: m_LocalPosition.y
@@ -228866,7 +228896,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1597066748590017591, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -9.7
+      value: -18.64
       objectReference: {fileID: 0}
     - target: {fileID: 1597066748590017591, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
       propertyPath: m_LocalRotation.w
@@ -228900,6 +228930,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: BasementMapSystem
       objectReference: {fileID: 0}
+    - target: {fileID: 4887578951995540367, guid: 0860066371a5b3146bb4e1ee1598a855, type: 3}
+      propertyPath: ghostPrefab
+      value: 
+      objectReference: {fileID: 7311408953297366582, guid: e96275469f273514987322c97a24ce4d, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -22,6 +22,7 @@ public class CSW_MapNetworkSync : NetworkBehaviour
     public NetworkArray<CSW_MapPartData> Parts => default;
     [Networked] public int PartCount { get; set; }
     [Networked] public int MapVersion { get; set; }
+    [Networked] public int MapDifficulty { get; set; }
 
     private bool ready;
     private int pendingDifficulty;
@@ -72,6 +73,7 @@ public class CSW_MapNetworkSync : NetworkBehaviour
         // 하나의 네트워크 상태로 확정 결과를 저장합니다.
         for (int i = 0; i < data.Length; i++) Parts.Set(i, data[i]);
         PartCount = data.Length;
+        MapDifficulty = difficulty;
         MapVersion++;
         // 호스트는 렌더 프레임을 기다리지 않고 충돌체를 생성합니다.
         ApplyLatestMap();
@@ -92,6 +94,10 @@ public class CSW_MapNetworkSync : NetworkBehaviour
         if (mapGenerator.BuildFromData(data))
         {
             appliedVersion = MapVersion;
+            // 클라이언트는 맵만 복원한다. 귀신은 Host/Single의 Runner.Spawn으로 수신.
+            if (Object.HasStateAuthority)
+                mapGenerator.SpawnNetworkGhosts(Runner, MapDifficulty);
+
             Debug.Log($"공유 맵 적용 완료: Version {appliedVersion}, 파츠 {data.Length}개");
         }
     }

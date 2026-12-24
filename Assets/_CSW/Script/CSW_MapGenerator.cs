@@ -144,7 +144,7 @@ public class CSW_MapGenerator : MonoBehaviour
         };
     }
 
-    [Header("유령 생성 (로컬 테스트)")]
+    [Header("유령 생성 (로컬 / 네트워크)")]
     public CSW_GhostSpawner ghostSpawner;
     private int localDifficulty = 1;
 
@@ -1169,10 +1169,35 @@ public class CSW_MapGenerator : MonoBehaviour
         surface.BuildNavMesh();
 
         Debug.Log("지하실 NavMesh 생성 완료");
-        // 네트워크 유령 스폰은 팀원의 권한/동기화 구현과 연동 후 적용.
+        // 로컬 테스트만 여기서 생성. 네트워크 귀신은 MapNetworkSync가 권한 확인 후 생성.
         if (!useNetwork && ghostSpawner != null && CurrentStartRoom != null)
             ghostSpawner.SpawnGhosts(generatedMap, CurrentStartRoom.transform, localDifficulty, surface.agentTypeID);
         return true;
+    }
+
+    // BuildFromData 성공 및 NavMesh Bake 이후에 네트워크 권한자가 한 번 호출.
+    public void SpawnNetworkGhosts(Fusion.NetworkRunner runner, int difficulty)
+    {
+        if (!useNetwork || networkSync == null || networkSync.Object == null ||
+            !networkSync.Object.IsValid || !networkSync.Object.HasStateAuthority ||
+            runner == null || networkSync.Runner != runner)
+            return;
+
+        if (ghostSpawner == null || generatedMap == null || CurrentStartRoom == null)
+        {
+            Debug.LogWarning("[BasementGhost] GhostSpawner 또는 생성된 맵/시작 방을 확인하세요.", this);
+            return;
+        }
+
+        NavMeshSurface surface = generatedMap.GetComponent<NavMeshSurface>();
+        if (surface == null || surface.navMeshData == null)
+        {
+            Debug.LogWarning("[BasementGhost] 생성된 NavMesh가 없습니다.", this);
+            return;
+        }
+
+        ghostSpawner.SpawnNetworkGhosts(generatedMap, CurrentStartRoom.transform,
+            difficulty, surface.agentTypeID, runner);
     }
 
     // 확정된 열린 소켓을 서로 짝지어 연결부마다 문지방 하나를 생성합니다.

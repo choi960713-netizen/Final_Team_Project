@@ -1,5 +1,4 @@
-﻿
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.AI;
 using System.Collections;
 
@@ -69,6 +68,53 @@ public class CSW_GhostPatrol : MonoBehaviour
     private const int COMBAT_IDLE = 6;
 
     private NavMeshAgent agent;
+
+    private bool simulationAllowed = true;
+    private bool navigationReady;
+    private bool hasExpectedSpawnPosition;
+    private Vector3 expectedSpawnPosition;
+
+    // 검증된 스폰 좌표를 보존한다. Fusion의 생성 직후 좌표와 Agent 등록 시점이 달라도 보정 가능.
+    public void SetSpawnPosition(Vector3 position)
+    {
+        expectedSpawnPosition = position;
+        hasExpectedSpawnPosition = true;
+        if (agent == null) agent = GetComponent<NavMeshAgent>();
+        if (agent != null) agent.enabled = false;
+    }
+    private int currentGhostState = IDLE;
+    private bool currentGhostVisible = true;
+    public int CurrentGhostState => currentGhostState;
+    public bool CurrentGhostVisible => currentGhostVisible;
+
+    // NetworkSync의 Spawned에서 호출. Proxy는 AI/Agent를 실행하지 않는다.
+    public void SetNetworkSimulation(bool allowed)
+    {
+        simulationAllowed = allowed;
+        if (agent == null) agent = GetComponent<NavMeshAgent>();
+        if (animator == null) animator = GetComponentInChildren<Animator>(true);
+
+        if (!allowed)
+        {
+            navigationReady = false;
+            StopAllCoroutines();
+            if (agent != null) agent.enabled = false;
+            if (animator != null) animator.applyRootMotion = false;
+            enabled = false;
+        }
+        else
+        {
+            // Agent 활성화는 Start에서 NavMesh 위에 배치된 후 수행.
+            enabled = true;
+        }
+    }
+
+    // AI와 무관하게 Proxy에서 표현만 갱신한다.
+    public void ApplyNetworkPresentation(int state, bool visible)
+    {
+        SetGhostState(state);
+        SetGhostVisible(visible);
+    }
     private Renderer[] ghostRenderers;
 
     private int currentIndex = -1;
@@ -111,20 +157,44 @@ public class CSW_GhostPatrol : MonoBehaviour
             ghostRenderers = animator.GetComponentsInChildren<Renderer>(true);
     }
 
-    private void Start()
+    private IEnumerator Start()
     {
-        if (agent == null || !agent.isOnNavMesh)
+        if (!simulationAllowed) yield break;
+        if (agent == null)
         {
-            Debug.LogError("Ghost NavMeshAgent를 확인하세요.");
+            Debug.LogError("[GhostNav] 루트에 NavMeshAgent가 없습니다.", this);
             enabled = false;
-            return;
+            yield break;
         }
+
+        // Runner.Spawn, NetworkTransform 초기화 및 NavMesh 등록 다음 프레임부터 연결 시도.
+        yield return null;
+
+        bool bound = false;
+        for (int i = 0; i < 10 && simulationAllowed; i++)
+        {
+            if (TryBindSpawnNavMesh())
+            {
+                bound = true;
+                break;
+            }
+            yield return null;
+        }
+
+        if (!simulationAllowed) yield break;
+        if (!bound)
+        {
+            Debug.LogError($"[GhostNav] NavMesh 연결 실패 | 실제 위치: {transform.position} | 예정 위치: {(hasExpectedSpawnPosition ? expectedSpawnPosition : transform.position)} | AgentTypeID: {agent.agentTypeID} | AreaMask: {agent.areaMask}", this);
+            enabled = false;
+            yield break;
+        }
+        Debug.Log($"[GhostNav] NavMesh 연결 완료 | 위치: {transform.position}", this);
 
         if (animator == null || !animator.runtimeAnimatorController)
         {
             Debug.LogError("Ghost Animator 또는 Controller가 없습니다.");
             enabled = false;
-            return;
+            yield break;
         }
 
         bool hasGhostState = false;
@@ -143,14 +213,14 @@ public class CSW_GhostPatrol : MonoBehaviour
         {
             Debug.LogError("Animator에 GhostState Int 파라미터가 없습니다.");
             enabled = false;
-            return;
+            yield break;
         }
 
         if (waypoints == null || waypoints.Length == 0)
         {
             Debug.LogError("Waypoints가 연결되지 않았습니다.");
             enabled = false;
-            return;
+            yield break;
         }
 
         agent.speed = patrolSpeed;
@@ -160,12 +230,46 @@ public class CSW_GhostPatrol : MonoBehaviour
         cryCheckTimer = cryCheckInterval;
         teleportTimer = teleportInterval;
 
+        navigationReady = true;
         FindPlayer();
         MoveToWaypoint();
     }
 
+    private bool TryBindSpawnNavMesh()
+    {
+        Vector3 source = hasExpectedSpawnPosition ? expectedSpawnPosition : transform.position;
+
+        if (agent.enabled && agent.isOnNavMesh &&
+            (!hasExpectedSpawnPosition || (transform.position - source).sqrMagnitude < 0.04f))
+            return true;
+
+        var filter = new NavMeshQueryFilter
+        {
+            agentTypeID = agent.agentTypeID,
+            areaMask = agent.areaMask
+        };
+
+        // 짧은 거리에서 같은 Agent Type을 사용하여 다른 층으로 이동하는 것을 방지.
+        if (!NavMesh.SamplePosition(source, out NavMeshHit hit, 0.75f, filter) ||
+            Mathf.Abs(hit.position.y - source.y) > 0.75f)
+            return false;
+
+        agent.enabled = false;
+        transform.position = hit.position;
+        agent.enabled = true;
+
+        if (!agent.isOnNavMesh) return false;
+
+        // 스폰 좌표를 보정한 경우 네트워크 위치도 즉시 맞춘다.
+        if (TryGetComponent<CSW_GhostNetworkSync>(out var sync))
+            sync.NotifyTeleport(hit.position, transform.rotation);
+
+        return true;
+    }
+
     private void Update()
     {
+        if (!simulationAllowed || !navigationReady) return;
         if (isTeleporting)
             return;
 
@@ -266,6 +370,7 @@ public class CSW_GhostPatrol : MonoBehaviour
 
     private void SetGhostState(int state)
     {
+        currentGhostState = state;
         if (animator == null)
             return;
 
@@ -611,13 +716,16 @@ public class CSW_GhostPatrol : MonoBehaviour
 
         if (warped)
         {
+            if (TryGetComponent<CSW_GhostNetworkSync>(out var sync))
+                sync.NotifyTeleport(hit.position, transform.rotation);
+
             currentIndex = System.Array.IndexOf(waypoints, target);
             previousIndex = currentIndex;
 
             agent.ResetPath();
 
             // 순간이동한 위치에서 대기
-            isWaiting = true; 
+            isWaiting = true;
             waitTimer = 1.5f;
 
             SetGhostState(IDLE);
@@ -676,6 +784,7 @@ public class CSW_GhostPatrol : MonoBehaviour
 
     private void SetGhostVisible(bool visible)
     {
+        currentGhostVisible = visible;
         if (ghostRenderers == null)
             return;
 
@@ -693,6 +802,7 @@ public class CSW_GhostPatrol : MonoBehaviour
     // 플레이어가 달리는 동안 외부에서 호출
     public void ReportNoise(Vector3 position, float noiseRadius)
     {
+        if (!simulationAllowed || !navigationReady || !isActiveAndEnabled || agent == null || !agent.isOnNavMesh) return;
         if (isChasing || isAngry || isAttacking ||
             isRecovering || isTeleporting)
             return;
@@ -960,9 +1070,9 @@ public class CSW_GhostPatrol : MonoBehaviour
     {
         waypoints = newWaypoints;
     }
-    public void OnAttackAnimationHit() 
+    public void OnAttackAnimationHit()
     {
-        if (!isAttacking || hasAppliedAttackDamage)
+        if (!simulationAllowed || !isAttacking || hasAppliedAttackDamage)
             return;
 
         if (player == null)
@@ -986,10 +1096,11 @@ public class CSW_GhostPatrol : MonoBehaviour
 
     private void ApplyAttackDamage()
     {
+        if (!simulationAllowed) return;
         if (player == null)
             return;
 
-        KTS.PlayerStatus playerStatus = 
+        KTS.PlayerStatus playerStatus =
             player.GetComponent<KTS.PlayerStatus>();
 
         if (playerStatus == null)
