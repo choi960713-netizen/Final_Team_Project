@@ -281,10 +281,10 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 1, g: 0.95686275, b: 0.8627451, a: 1}
-  m_Intensity: 5
-  m_Range: 10
-  m_SpotAngle: 89.68964
-  m_InnerSpotAngle: 59.689655
+  m_Intensity: 12
+  m_Range: 25
+  m_SpotAngle: 65
+  m_InnerSpotAngle: 35
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 2
@@ -2238,10 +2238,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.JMG_MirrorGrabController
   playerMovement: {fileID: 4307342640429251910}
-  escapePerPress: 10
-  escapeTimeLimit: 10
+  escapePerPress: 5
+  escapeTimeLimit: 5
   timeoutDamage: 1
   interactionCanvas: {fileID: 5915785806698732712, guid: 495ac56481a81cb429315ba19ce3e59d, type: 3}
+  mirrorLookTarget: {fileID: 0}
+  pullStandPoint: {fileID: 0}
+  cameraRoot: {fileID: 5482762363296881696}
+  pullDuration: 5
+  lookTurnSpeed: 5
+  shakeAmplitude: 0.04
+  shakeFrequency: 9
+  shakeRoll: 1.5
+  escapeDecayPerSecond: 12
   _IsGrabbed:
     RawValue: 0
   _EscapeProgress: 0

@@ -47,6 +47,14 @@ namespace KTS
 
         [Networked] private NetworkButtons PreviousButtons { get; set; }
         [Networked] public NetworkBool IsCrouching { get; set; }
+        // [MJS 추가] 벽잡기 올라오기 상태 (호스트가 시작, 값은 모든 피어에 복제)
+        [Networked] private TickTimer ClimbTimer { get; set; }
+        [Networked] private Vector3 ClimbStart { get; set; }
+        [Networked] private Vector3 ClimbEnd { get; set; }
+        [Networked] private float ClimbDuration { get; set; }
+
+        // 애니메이션 담당 팀원이 이걸 보고 애니메이션을 틀면 됨
+        public bool IsClimbing => ClimbTimer.IsRunning;
 
         //소년 귀신 이벤트 전용 [JMG]
         // 플레이어의 시선 방향을 모든 클라이언트에 공유
@@ -124,10 +132,45 @@ namespace KTS
             // 이미 넉백 중이면 합산 (여러 번 맞아도 값이 사라지지 않게)
             KnockbackVelocity += velocity;
         }
+        // [MJS 추가] 호스트에서만 호출 (LedgeClimbPoint가 부름)
+        public void StartClimb(Vector3 end, float duration)
+        {
+            if (!HasStateAuthority) return;
 
+            ClimbStart = transform.position;
+            ClimbEnd = end;
+            ClimbDuration = duration;
+            ClimbTimer = TickTimer.CreateFromSeconds(Runner, duration);
+            KnockbackVelocity = Vector3.zero;   // 남은 넉백 제거
+        }
+
+        // 올라가는 경로: 먼저 위로 → 그 다음 앞으로 (t: 0~1)
+        private Vector3 EvaluateClimb(float t)
+        {
+            float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.6f));
+            float forward = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.4f) / 0.6f));
+
+            Vector3 p = Vector3.Lerp(ClimbStart, ClimbEnd, forward);
+            p.y = Mathf.Lerp(ClimbStart.y, ClimbEnd.y, up);
+            return p;
+        }
         public override void FixedUpdateNetwork()
         {
             if (DeathView.Eliminated(this)) return;
+            // [MJS 추가] 올라오는 중에는 일반 이동 대신 경로를 따라 이동
+            if (ClimbTimer.IsRunning)
+            {
+                float remaining = ClimbTimer.RemainingTime(Runner) ?? 0f;
+                float t = 1f - remaining / Mathf.Max(ClimbDuration, 0.01f);
+                t = Mathf.Clamp01(t);
+
+                kcc.SetPosition(EvaluateClimb(t));
+
+                if (t >= 1f && HasStateAuthority)
+                    ClimbTimer = TickTimer.None;   // 끝나면 다음 틱부터 일반 이동
+
+                return;
+            }
             if (GetInput(out GameplayInput input))
             {
                 //타깃 플레이어의 시선 방향 네트워크 동기화
@@ -212,6 +255,7 @@ namespace KTS
                     Transform grip = cooperativeItem.GetCarrierGripPoint(Object);
                     velocity = grip && Vector3.Dot(reverse, grip.forward) > 0f
                         ? reverse * (back * speed) : Vector3.zero;
+                    if (!cooperativeItem.CanDragStatue(velocity)) velocity = Vector3.zero;
                 }
                 else if (cooperativeItem != null && cooperativeItem.IsCooperativeCarrying)
                     velocity = cooperativeItem.GetCooperativeVelocity(Object, moveIntent);
@@ -267,11 +311,14 @@ namespace KTS
                 }
 
                 // 네트워크 예측 이동
-                kcc.Move(velocity, jumpImpulse);
+                using (MaidRoomStory.ForMovement(interaction))
+                {
+                    kcc.Move(velocity, jumpImpulse);
 
-                // 이삿짐 상호작용
-                if (interaction != null)
-                    interaction.ProcessInput(input, PreviousButtons);
+                    // 이삿짐 상호작용
+                    if (interaction != null)
+                        interaction.ProcessInput(input, PreviousButtons);
+                }
 
                 // R키 리듬 입력 (Host에서만 현재 입력 틱 판정)
                 if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.Rhythm))
@@ -315,7 +362,7 @@ namespace KTS
             if (interaction && interaction.Shelter && interaction.Shelter.Concealed)
             {
                 var cabinet = interaction.Shelter.transform;
-                mainCamera.transform.SetPositionAndRotation(cabinet.TransformPoint(0,1.42f,.72f), cabinet.rotation);
+                mainCamera.transform.SetPositionAndRotation(cabinet.TransformPoint(0, 1.42f, .72f), cabinet.rotation);
                 return;
             }
             Vector2 look = inputHandler.LookRotation;
@@ -335,17 +382,17 @@ namespace KTS
         {
             if (Event.current.type != EventType.Repaint || !Object || !Object.IsValid || !HasInputAuthority ||
                 !interaction || !interaction.Shelter || !interaction.Shelter.Concealed) return;
-            float shut = 1f - Mathf.Clamp01(Quaternion.Angle(Quaternion.identity, interaction.Shelter.left.localRotation)/101f);
-            float w = Screen.width*.436f*shut;
-            var color=GUI.color;
-            GUI.color=new Color(.027f,.016f,.012f,1);
-            GUI.DrawTexture(new Rect(0,0,w,Screen.height),Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(Screen.width-w,0,w,Screen.height),Texture2D.whiteTexture);
-            GUI.color=color;
+            float shut = 1f - Mathf.Clamp01(Quaternion.Angle(Quaternion.identity, interaction.Shelter.left.localRotation) / 101f);
+            float w = Screen.width * .436f * shut;
+            var color = GUI.color;
+            GUI.color = new Color(.027f, .016f, .012f, 1);
+            GUI.DrawTexture(new Rect(0, 0, w, Screen.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(Screen.width - w, 0, w, Screen.height), Texture2D.whiteTexture);
+            GUI.color = color;
         }
         private Animator firstPersonModel;
         private Renderer[] fullBody;
-        private ShadowCastingMode[] shadows;
+        private bool[] previousForceRenderingOff;
         private readonly System.Collections.Generic.List<SkinnedMeshRenderer> hands = new();
         private bool showingHands;
 
@@ -356,7 +403,7 @@ namespace KTS
             if (!model) return;
             firstPersonModel = model;
             fullBody = model.GetComponentsInChildren<Renderer>(true);
-            shadows = new ShadowCastingMode[fullBody.Length];
+            previousForceRenderingOff = new bool[fullBody.Length];
             var library = Resources.Load<FirstPersonHands>("KTSFirstPersonHands");
             foreach (var renderer in fullBody)
             {
@@ -391,8 +438,8 @@ namespace KTS
             {
                 var part = fullBody[i];
                 if (!part) continue;
-                shadows[i] = part.shadowCastingMode;
-                part.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                previousForceRenderingOff[i] = part.forceRenderingOff;
+                part.forceRenderingOff = true; // Exclude the local body from both color and shadow passes.
             }
             foreach (var hand in hands)
                 if (hand) hand.enabled = true;
@@ -410,7 +457,7 @@ namespace KTS
             foreach (var hand in hands)
                 if (hand) hand.enabled = false;
             for (int i = 0; i < fullBody.Length; i++)
-                if (fullBody[i]) fullBody[i].shadowCastingMode = shadows[i];
+                if (fullBody[i]) fullBody[i].forceRenderingOff = previousForceRenderingOff[i];
         }
 
         private void ClearFirstPerson()
@@ -421,7 +468,7 @@ namespace KTS
             hands.Clear();
             firstPersonModel = null;
             fullBody = null;
-            shadows = null;
+            previousForceRenderingOff = null;
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)

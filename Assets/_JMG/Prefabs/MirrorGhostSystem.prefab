@@ -199,9 +199,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a280722e5e85db74594650c0b42c64a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostHandsController
-  attackOffset: {x: 0, y: 0, z: 1.4}
-  attackDuration: 0.8
-  returnDuration: 1.2
+  attackOffset: {x: 0, y: 0, z: 10}
+  attackDuration: 0.2
+  returnDuration: 1
+  holdOffset: {x: 0, y: 0, z: 0.5}
+  attackCooldown: 10
   movementCurve:
     serializedVersion: 2
     m_Curve:
@@ -492,7 +494,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.JMG_MirrorGazeController
   ghostHands: {fileID: 4738789867168083294}
-  requiredTime: 1.2
 --- !u!1 &6650252028258182757
 GameObject:
   m_ObjectHideFlags: 0

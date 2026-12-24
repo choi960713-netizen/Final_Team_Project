@@ -1,6 +1,7 @@
 using Fusion;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace KTS
 {
@@ -20,13 +21,148 @@ namespace KTS
         private PlayerInteraction playerInteraction;
         private Camera mainCamera;
         private ItemOutline currentOutline;
+        private HoldProgressRing boardRing;
+        private bool showBoardProgress;
+        private readonly OperatorDialogue dialogue = new();
+        private readonly DiningRoomHUD diningHUD = new();
+        private readonly MaidRoomHUD maidHUD = new();
+        private readonly StoryQuestHUD storyHUD = new();
+        private bool lookingAtOperator;
+
+        private void ShowBoards(EntranceBarricade boards, Collider plank, Vector3 hit)
+        {
+            SetOutline(plank.GetComponent<ItemOutline>());
+            int index = boards.IndexOf(plank);
+            if (itemInfoText) itemInfoText.text = "";
+            if (!boards.InReach(index, playerInteraction.transform.position, hit))
+            {
+                interactionText.text = "판자 정면으로 가까이 다가가세요";
+                return;
+            }
+            bool holding = Keyboard.current != null && Keyboard.current.eKey.isPressed;
+            float seconds = holding && playerInteraction.HeldPlankIndex == index ? playerInteraction.BoardHoldTime : 0f;
+            interactionText.text = seconds > 0f
+                ? $"판자 뜯는 중   {Mathf.Max(0f, boards.HoldSeconds - seconds):0.0}초"
+                : "[E] 꾹 눌러 판자 뜯기";
+            if (seconds <= 0f) return;
+            if (!boardRing)
+            {
+                var go = new GameObject("Board Hold Gauge", typeof(RectTransform), typeof(CanvasRenderer), typeof(HoldProgressRing));
+                boardRing = go.GetComponent<HoldProgressRing>();
+                boardRing.raycastTarget = false;
+                var rect = boardRing.rectTransform;
+                rect.SetParent(crosshair ? crosshair.transform.parent : interactionText.transform.parent, false);
+                rect.sizeDelta = new Vector2(106, 106);
+                rect.anchoredPosition = Vector2.zero;
+            }
+            boardRing.SetProgress(seconds / boards.HoldSeconds);
+            showBoardProgress = true;
+        }
+
+        private EntranceBarricade entrance;
+        private GameObject entranceTip;
+        private bool entranceShown, statueShown;
+        private TMP_Text tipTitle, tipInstructions;
+        private float tipRemaining;
 
         private void Start()
         {
+            foreach (var barrier in FindObjectsByType<EntranceBarricade>(FindObjectsSortMode.None))
+                if (barrier.gameObject.scene == gameObject.scene)
+                {
+                    entrance = barrier;
+                    break;
+                }
             ClearUI();
         }
 
+        // 각 클라이언트에서 처음 문 앞에 온 순간만 안내한다. 메뉴나 대화 중에는 표시 시간을 보존한다.
+        private void UpdateEntranceTip(bool available)
+        {
+            bool boards = entrance && entrance.NeedsRemoval;
+            bool statues = entrance && !boards && available && (!statueShown || tipRemaining > 0f) &&
+                entrance.InsideFoyer(playerInteraction.transform.position) && entrance.StatuesBlockPath();
+            if (!available || dialogue.IsVisible || (!boards && !statues))
+            {
+                if (entranceTip && entranceTip.activeSelf) entranceTip.SetActive(false);
+                return;
+            }
+            if (boards && !entranceShown && !entrance.AtEntrance(playerInteraction.transform.position)) return;
+            if (!entranceTip)
+            {
+                entranceTip = new GameObject("EntranceTutorial", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                var rect = (RectTransform)entranceTip.transform;
+                rect.SetParent(interactionText.canvas.transform, false);
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
+                rect.anchoredPosition = new Vector2(0, -32);
+                rect.sizeDelta = new Vector2(Mathf.Min(840f, ((RectTransform)rect.parent).rect.width * 0.65f), 144f);
+                var background = entranceTip.GetComponent<UnityEngine.UI.Image>();
+                background.color = new Color(0.045f, 0.065f, 0.078f, 0.95f);
+                background.raycastTarget = false;
+                tipTitle = OperatorDialogue.Label(rect, "Title", interactionText, 12, 38, 27,
+                    new Color32(249, 207, 125, 255));
+                tipInstructions = OperatorDialogue.Label(rect, "Instructions", interactionText, 50, 80, 26, Color.white);
+            }
+            if (statues && !statueShown)
+            {
+                statueShown = true;
+                tipRemaining = 7f;
+                tipTitle.text = "동상이 길을 막고 있어요";
+                tipInstructions.text = "안쪽 문 앞의 동상을 옮겨 통로를 만드세요.\n동상 앞에서 <color=#9AE7C9>[E]</color>로 잡고 <color=#9AE7C9>[S]</color>로 뒤로 당기세요.";
+            }
+            else if (boards && !entranceShown)
+            {
+                entranceShown = true;
+                tipRemaining = 6f;
+                tipTitle.text = "저택 입구";
+                tipInstructions.text =
+                    "판자를 모두 뜯어야 저택 문을 열 수 있어요.\n판자 가까이 다가가 하나씩 바라보며 <color=#9AE7C9>[E]</color>를 꾹 누르세요.";
+            }
+            bool visible = tipRemaining > 0f;
+            if (entranceTip.activeSelf != visible) entranceTip.SetActive(visible);
+            if (visible) tipRemaining -= Time.unscaledDeltaTime;
+        }
+
         private void LateUpdate()
+        {
+            showBoardProgress = false;
+            lookingAtOperator = false;
+            UpdatePrompt();
+            bool available = false;
+            if (playerInteraction && playerInteraction.Object && playerInteraction.Object.IsValid && runner && runner.IsRunning &&
+                !DeathView.LocalDead && Cursor.lockState == CursorLockMode.Locked && interactionText && !playerInteraction.Shelter)
+            {
+                var truck = playerInteraction.QuestTruck;
+                dialogue.Refresh(truck, interactionText, lookingAtOperator);
+                available = Application.isFocused && !GameOptionManager.IsOpen && !CharacterCabinet.IsOpen &&
+                    !EmoteMenu.IsOpen && !DeliveryScoreboard.IsOpen;
+                if (available && Keyboard.current != null && Keyboard.current.tabKey.isPressed)
+                {
+                    dialogue.Track(truck, interactionText);
+                    storyHUD.Refresh(StoryQuestManager.For(runner), interactionText);
+                }
+                else
+                {
+                    dialogue.HideTracker();
+                    storyHUD.Hide();
+                }
+            }
+            else
+            {
+                dialogue.Hide();
+                dialogue.HideTracker();
+                storyHUD.Hide();
+            }
+            if (available) maidHUD.Refresh(MaidRoomStory.For(runner), playerInteraction, interactionText);
+            else maidHUD.Hide();
+            if (available) diningHUD.Refresh(DiningRoomStory.For(runner), interactionText);
+            else diningHUD.Hide();
+            UpdateEntranceTip(available);
+            if (boardRing && boardRing.enabled != showBoardProgress)
+                boardRing.enabled = showBoardProgress;
+        }
+
+        private void UpdatePrompt()
         {
             if (DeathView.LocalDead || !FindLocalPlayer())
             {
@@ -40,6 +176,7 @@ namespace KTS
                 return;
             }
 
+            using var personalDoor = MaidRoomStory.ForMovement(playerInteraction);
             if (crosshair != null) crosshair.enabled = true;
 
             // 물건을 잡고 있거나 운반 중인 상태
@@ -59,14 +196,32 @@ namespace KTS
 
             if (playerInteraction.IsCarrying)
             {
-                SetOutline(null);
-
                 CarryableItem heldItem = playerInteraction.HeldCarryable;
+                if (heldItem && heldItem.Size == ItemSize.Small && runner.TryGetComponent(out PlayerInputHandler handler) && handler.AimingThrow)
+                {
+                    SetOutline(null);
+                    ShowItemInfo(heldItem);
+                    interactionText.text = handler.ThrowBlocked
+                        ? "던질 공간이 부족합니다" : "[좌클릭 떼기] 던지기";
+                    return;
+                }
+                if (heldItem && heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp &&
+                    Physics.Raycast(mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)),
+                        out var boxHit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore) &&
+                    boxHit.collider.GetComponentInParent<PackingBox>() is PackingBox box &&
+                    box.Object && box.Object.IsValid)
+                {
+                    SetOutline(box.GetComponent<ItemOutline>());
+                    ShowItemInfo(heldItem);
+                    string action = box.Full ? "상자가 가득 찼습니다" : box.Available ? "[E] 상자에 담기" : "상자 이동 중";
+                    interactionText.text = $"{action}  ({box.Count}/{box.Capacity})";
+                    return;
+                }
+                SetOutline(null);
 
                 if (heldItem != null)
                 {
                     ShowItemInfo(heldItem);
-
                     if (heldItem.Size == ItemSize.Large)
                     {
                         if (heldItem.IsWaitingForPartner)
@@ -89,7 +244,7 @@ namespace KTS
                     else
                     {
                         interactionText.text = heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp
-                            ? "[E] 내려놓기  [좌클릭] 던지기" : "[E] 내려놓기";
+                            ? "[E] 내려놓기  [좌클릭 유지] 조준" : "[E] 내려놓기";
                     }
                 }
 
@@ -99,8 +254,45 @@ namespace KTS
             // 바라보고 있는 물건 감지
             Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
 
-            if (Physics.Raycast(ray, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore))
+            bool hitSomething = Physics.Raycast(ray, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore);
+            if (playerInteraction.QuestTruck is TruckDelivery truck && truck.LookingAtOperator(ray, interactionDistance, hit))
             {
+                lookingAtOperator = true;
+                SetOutline(null);
+                itemInfoText.text = "";
+                interactionText.text = "";
+                return;
+            }
+            if (hitSomething)
+            {
+                if (!playerInteraction.HeldItem && (DiningRoomStory.For(runner)?.Prompt(hit, playerInteraction) ??
+                    MaidRoomStory.For(runner)?.Prompt(hit.collider, playerInteraction)) is string hint)
+                {
+                    SetOutline(null);
+                    itemInfoText.text = "";
+                    interactionText.text = hint;
+                    return;
+                }
+                if (hit.collider.GetComponentInParent<StoryEventTrigger>() is StoryEventTrigger story &&
+                    story.CanUse(playerInteraction))
+                {
+                    SetOutline(null);
+                    itemInfoText.text = "";
+                    interactionText.text = story.Prompt;
+                    return;
+                }
+                if (hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
+                {
+                    ShowBoards(boards, hit.collider, hit.point);
+                    return;
+                }
+                if (EntranceBarricade.BlocksDoor(hit.collider))
+                {
+                    SetOutline(null);
+                    if (itemInfoText) itemInfoText.text = "";
+                    interactionText.text = "판자를 모두 뜯어야 합니다";
+                    return;
+                }
                 var wardrobe = hit.collider.GetComponentInParent<HidingWardrobe>();
                 if (wardrobe && wardrobe.InFront(playerInteraction.transform.position))
                 {
@@ -111,16 +303,23 @@ namespace KTS
                 }
                 CarryableItem item = hit.collider.GetComponentInParent<CarryableItem>();
 
-                if (item != null && item.Object != null && item.Object.IsValid && !item.IsCarried && !item.IsFalling)
+                if (item != null && item.Object != null && item.Object.IsValid && !item.IsFalling &&
+                    (item.Size == ItemSize.Large ? item.HasLargeSlot : !item.IsCarried))
                 {
                     SetOutline(item.GetComponent<ItemOutline>());
                     ShowItemInfo(item);
 
                     if (item.Size == ItemSize.Large)
                     {
-                        if (item.IsWaitingForPartner)
+                        if (!item.CanGrip(playerInteraction.Object, out var face, out _))
                         {
-                            interactionText.text = "<color=#66FF99>동료가 기다리는 중 (1/2)</color>\n[E] 운반 합류";
+                            interactionText.text = face == LargeCarryGrip.GripEnd.None
+                                ? (item.Carrier ? "가까이 이동 후 [E] 운반 합류" : "가까이 이동 후 [E] 잡기")
+                                : "동료와 조금 떨어진 후 [E] 운반 합류";
+                        }
+                        else if (item.Carrier != null)
+                        {
+                            interactionText.text = "<color=#66FF99>동료 운반 중 (1/2)</color>\n[E] 운반 합류";
                         }
                         else
                         {
@@ -165,6 +364,12 @@ namespace KTS
 
         private void ShowItemInfo(CarryableItem item)
         {
+            if (item.Container)
+            {
+                var box = item.Container;
+                itemInfoText.text = $"포장 상자  ({box.Count}/{box.Capacity})\n내용물 가치 {box.ContentsValue:N0} G";
+                return;
+            }
             string sizeName = item.Size switch
             {
                 ItemSize.Small => "소형",
@@ -240,6 +445,13 @@ namespace KTS
 
         private void OnDisable()
         {
+            diningHUD.Hide();
+            maidHUD.Hide();
+            dialogue.Hide();
+            dialogue.HideTracker();
+            storyHUD.Hide();
+            if (entranceTip) entranceTip.SetActive(false);
+            if (boardRing) boardRing.enabled = false;
             ClearUI();
         }
     }

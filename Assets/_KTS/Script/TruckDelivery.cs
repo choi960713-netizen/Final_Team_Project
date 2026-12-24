@@ -10,6 +10,96 @@ namespace KTS
     {
         [SerializeField] private DeliveryExperience experience = new();
 
+        [Header("Operator / Team Quests")]
+        [SerializeField] private Transform operatorNpc;
+        [SerializeField] private string operatorRootName = "female";
+        [SerializeField, InspectorName("퀘스트 목록 (진행 순서)")] private OperatorQuest[] quests = { new OperatorQuest() };
+        [Networked] public int QuestIndex { get; private set; }
+        [Networked, Capacity(OperatorQuest.MaxRequirements)] private NetworkArray<int> QuestItems => default;
+        internal int RequirementCount(int index) => QuestActive ? QuestItems[index] : 0;
+        [Networked] public int QuestCount { get; private set; }
+        [Networked] public NetworkBool QuestActive { get; private set; }
+        [Networked] private TickTimer QuestCooldown { get; set; }
+
+        internal OperatorQuest QuestAt(int i) => quests != null && i >= 0 && i < quests.Length ? quests[i] : null;
+        internal OperatorQuest CurrentQuest => QuestAt(QuestIndex);
+        internal bool HasOperator => operatorNpc && operatorNpc.gameObject.activeInHierarchy && QuestAt(0) != null;
+
+        // 배송 확정 후 Despawn 전에만 집계한다. 초과 수량은 다른 항목으로 넘어가지 않는다.
+        private void CountQuestItem(OperatorQuest quest, ItemSize size, string name)
+        {
+            if (!quest.TrySlot(size, name, out int slot)) return;
+            int before = QuestItems[slot];
+            if (before >= quest.requirements[slot].quantity) return;
+            QuestItems.Set(slot, before + 1);
+            QuestCount++;
+        }
+
+        private void BindOperator()
+        {
+            if (operatorNpc || string.IsNullOrEmpty(operatorRootName)) return;
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                if (root.name != operatorRootName) continue;
+                operatorNpc = root.transform;
+                break;
+            }
+        }
+
+        // 모델에 물리 충돌체를 넣지 않고 시선과 앞쪽 장애물 거리를 함께 검사한다.
+        internal bool LookingAtOperator(Ray ray, float range, RaycastHit hit)
+        {
+            if (!HasOperator) return false;
+            var bounds = new Bounds(operatorNpc.position + Vector3.up * 0.95f, new Vector3(0.82f, 1.9f, 0.82f));
+            if (!bounds.IntersectRay(ray, out float distance) || distance > range) return false;
+            return !hit.collider || hit.distance >= distance || hit.collider.transform.IsChildOf(operatorNpc);
+        }
+
+        internal void TalkToOperator()
+        {
+            if (!HasStateAuthority || !HasOperator || !QuestCooldown.ExpiredOrNotRunning(Runner)) return;
+            var quest = CurrentQuest;
+            if (quest == null || !quest.Configured) return;
+            if (!QuestActive)
+            {
+                QuestCount = 0;
+                if (quest.Specific)
+                    for (int i = 0; i < quest.requirements.Length; i++) QuestItems.Set(i, 0);
+                QuestActive = true;
+            }
+            else if (QuestCount >= quest.Goal)
+            {
+                QuestIndex++;
+                QuestActive = false;
+                QuestCount = 0;
+                GrantQuestRewards(quest);
+            }
+            else return;
+            // 같은 틱에 여러 팀원이 보고해도 다음 의뢰가 함께 수락되지 않게 한다.
+            QuestCooldown = TickTimer.CreateFromSeconds(Runner, QuestActive ? 0.5f : 4f);
+        }
+
+        // 완료 보고를 확정한 Host만 호출한다. 배송 실적과 별개로 팀 지갑에 한 번 지급한다.
+        private void GrantQuestRewards(OperatorQuest quest)
+        {
+            if (!HasStateAuthority) return;
+            TeamMoney = (int)System.Math.Min(int.MaxValue, (long)TeamMoney + quest.Money);
+            if (quest.XP == 0) return;
+
+            var credited = new HashSet<string>();
+            foreach (var player in Runner.ActivePlayers)
+            {
+                if (!Runner.TryGetPlayerObject(player, out var obj) || !obj || !obj.IsValid ||
+                    !obj.TryGetComponent(out PlayerStatus status) || status.ExperienceId == null ||
+                    !credited.Add(status.ExperienceId)) continue;
+
+                // 팀 의뢰 XP는 운반 기여도와 구분해 기존 팀 경험치에 합산한다.
+                int amount = Mathf.Min(quest.XP, int.MaxValue - status.TotalExperience);
+                if (amount > 0) ExperienceStore.Credit(Runner, status.ExperienceId, amount, 0);
+            }
+            PlayerPrefs.Save();
+        }
+
         [Header("Truck Components")]
         [SerializeField] private GameObject truckVisual;
         [SerializeField] private BoxCollider cargoZone;
@@ -56,6 +146,7 @@ namespace KTS
         [SerializeField] private TMP_Text dispatchPromptText;
 
         [SerializeField] private GameObject truckPanel;
+        internal bool TruckPanelVisible => truckPanel && truckPanel.activeInHierarchy;
         // 네트워크 배송 정보
         [Networked] public int TeamMoney { get; set; }
         [Networked] public int TotalEarned { get; set; }   // [MJS 추가] 누적 배송 수익 (상점에서 써도 줄지 않음)
@@ -119,6 +210,11 @@ namespace KTS
 
         public override void Spawned()
         {
+            BindOperator();
+            if (quests != null)
+                foreach (var quest in quests)
+                    if (quest != null && !quest.Prepare())
+                        Debug.LogWarning($"[퀘스트] {quest.title} 배송 목록 오류. 1~8개 항목, 빈 참조, 중복 종류, 수량, 포장 상자 여부를 확인하세요.", this);
             InitializeVisual();
             UpdateVisual();
         }
@@ -220,6 +316,15 @@ namespace KTS
                     Mathf.Abs(localCenter.z) > halfSize.z)
                     continue;
 
+                if (item.Container)
+                {
+                    var box = item.Container;
+                    if (box.Count == 0 || !loadedItems.Add(item)) continue;
+                    foreach (var entry in box.contents) entry.progress.loaded = true;
+                    CargoCount += box.Count;
+                    CargoValue += box.ContentsValue;
+                    continue;
+                }
                 // 동일한 이삿짐 중복 계산 방지
                 if (!loadedItems.Add(item)) continue;
                 // 첫 실제 적재 이후 꺼내서 다시 운반해도 기여도를 추가하지 않는다.
@@ -263,8 +368,18 @@ namespace KTS
             int deliveredCount = CargoCount;
             // 출발 직전 중복 제거된 적재 목록에만 최고 보너스 한 번 적용.
             int points = 0;
+            int small = 0, medium = 0, large = 0;
             foreach (var cargo in loadedItems)
             {
+                if (cargo.Container)
+                {
+                    small += cargo.Container.Count;
+                    points += cargo.Container.Count;
+                    continue;
+                }
+                if (cargo.Size == ItemSize.Small) small++;
+                else if (cargo.Size == ItemSize.Medium) medium++;
+                else if (cargo.Size == ItemSize.Large) large++;
                 points += cargo.Size switch
                 {
                     ItemSize.Small => 1,
@@ -288,6 +403,23 @@ namespace KTS
             TeamMoney = previousMoney + earnedMoney;
             TotalEarned += earnedMoney;   // [MJS 추가] 진행도용 누적값. TeamMoney와 달리 차감하지 않는다.
             DeliveryCount++;
+            var quest = CurrentQuest;
+            if (QuestActive && quest != null && quest.Configured)
+            {
+                if (quest.Specific)
+                {
+                    foreach (var cargo in loadedItems)
+                    {
+                        if (cargo.Container)
+                        {
+                            foreach (var entry in cargo.Container.contents)
+                                CountQuestItem(quest, ItemSize.Small, entry.name);
+                        }
+                        else CountQuestItem(quest, cargo.Size, cargo.ItemName);
+                    }
+                }
+                else QuestCount = quest.Advance(QuestCount, deliveredCount, small, medium, large, earnedMoney);
+            }
             experience.Commit(Runner, shipment);
 
             print($"기존 수익 : {previousMoney:N0}원");

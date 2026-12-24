@@ -15,6 +15,8 @@ namespace KTS
         [SerializeField] private float interactionDistance = 2.5f;
         [SerializeField] private LayerMask interactionMask = ~0;
 
+        // Expired timers stay assigned so re-entering cannot restart the lock.
+        [Networked] internal TickTimer MaidDoorTimer { get; set; }
         [Networked] public NetworkObject HeldItem { get; private set; }
 
         [Networked] public HidingWardrobe Shelter { get; internal set; }
@@ -74,6 +76,7 @@ namespace KTS
         internal const float HitDuration = 32f / 30f;
         [SerializeField, Min(0.1f)] private float slapRange = 1.25f;
         [Networked] private int SlapTick { get; set; }
+        [Networked] internal int LocalHitYaw { get; private set; }
         [Networked] private int HitTick { get; set; }
         private bool slapPending;
         private readonly RaycastHit[] slapHits = new RaycastHit[32];
@@ -131,8 +134,21 @@ namespace KTS
                 best = distance;
                 target = other;
             }
-            if (target) target.HitTick = (int)Runner.Tick;
+            if (!target) return;
+            // Freeze the impact side in the victim's frame, independent of camera offsets.
+            Vector3 away = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up);
+            if (away.sqrMagnitude < 0.0001f) away = transform.forward;
+            target.LocalHitYaw = Mathf.RoundToInt(Vector3.SignedAngle(target.transform.forward, away, Vector3.up));
+            target.HitTick = (int)Runner.Tick;
         }
+
+        private static Vector3 ThrowDirection(Vector2 look) =>
+            Quaternion.Euler(Mathf.Clamp(look.x, -85f, 45f), look.y, 0f) * Vector3.forward;
+
+        private Vector3 ThrowVelocity(Vector3 direction) => direction * throwSpeed + Vector3.up * throwLift;
+
+        internal int PreviewThrow(CarryableItem item, Vector2 look, Vector3[] path, out RaycastHit hit) =>
+            item.PredictThrow(holdPoint, ThrowVelocity(ThrowDirection(look)), path, out hit);
 
         private void StartThrow(Vector2 look)
         {
@@ -140,7 +156,7 @@ namespace KTS
             if (!item || item.Size != ItemSize.Small || item.Carrier != Object || !item.IsCarried) return;
             if (!float.IsFinite(look.x) || !float.IsFinite(look.y)) return;
             actionItem = item;
-            actionDirection = Quaternion.Euler(Mathf.Clamp(look.x, -85f, 45f), look.y, 0f) * Vector3.forward;
+            actionDirection = ThrowDirection(look);
             ActionKind = 1;
             ActionTick = (int)Runner.Tick;
         }
@@ -344,6 +360,8 @@ namespace KTS
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
+            if (BoardHoldTime > 0f && ((int)Runner.Tick - lastBoardTick > 1 || Shelter || DeathView.Eliminated(this)))
+                CancelBoards();
             CheckSlapContact();
             if (Pushing)
             {
@@ -375,14 +393,97 @@ namespace KTS
                 return;
             }
             if (elapsed < ReleaseTime) return;
-            actionItem.ThrowFrom(Object, actionDirection * throwSpeed + Vector3.up * throwLift);
+            actionItem.ThrowFrom(Object, ThrowVelocity(actionDirection));
             actionItem = null;
+        }
+
+        [Networked] internal float BoardHoldTime { get; private set; }
+        [Networked] internal int HeldPlankIndex { get; private set; }
+        [Networked] private NetworkObject BoardTarget { get; set; }
+        [Networked] private float BoardGripAlong { get; set; }
+        private EntranceBarricade heldBoards;
+
+        internal bool TryBoardPose(out Pose grip, out float progress)
+        {
+            grip = default;
+            progress = 0f;
+            if (BoardHoldTime <= 0f || !BoardTarget || !BoardTarget.IsValid ||
+                !BoardTarget.TryGetComponent(out EntranceBarricade boards)) return false;
+            progress = Mathf.Clamp01(BoardHoldTime / boards.HoldSeconds);
+            return boards.GripPose(HeldPlankIndex, BoardGripAlong, out grip);
+        }
+
+        private int lastBoardTick;
+
+        private void CancelBoards()
+        {
+            BoardHoldTime = 0f;
+            heldBoards = null;
+            BoardTarget = null;
+            HeldPlankIndex = -1;
+        }
+
+        private void HoldBoards(EntranceBarricade boards, int index, Vector3 hit)
+        {
+            if (index < 0 || boards.Runner != Runner || !boards.HasStateAuthority) return;
+            if (!boards.InReach(index, transform.position, hit) ||
+                (heldBoards && Mathf.Abs(Vector3.Dot(transform.position - boards.transform.position,
+                    boards.transform.forward) - BoardGripAlong) > 0.24f))
+            {
+                CancelBoards();
+                return;
+            }
+            if (!heldBoards)
+            {
+                BoardTarget = boards.Object;
+                BoardGripAlong = boards.GripAlong(index, transform.position, hit);
+            }
+            HeldPlankIndex = index;
+            heldBoards = boards;
+            lastBoardTick = (int)Runner.Tick;
+            BoardHoldTime += Runner.DeltaTime;
+            if (BoardHoldTime + 0.00001f < boards.HoldSeconds) return;
+            boards.RemovePlank(index);
+            CancelBoards();
+        }
+
+        private TruckDelivery questTruck;
+        private float nextTruckSearch;
+        internal TruckDelivery QuestTruck
+        {
+            get
+            {
+                if (!questTruck || !questTruck.Object || !questTruck.Object.IsValid)
+                {
+                    if (Time.unscaledTime < nextTruckSearch) return null;
+                    nextTruckSearch = Time.unscaledTime + 1f;
+                    foreach (var truck in FindObjectsByType<TruckDelivery>(FindObjectsSortMode.None))
+                        if (truck.Object && truck.Object.IsValid && truck.Runner == Runner)
+                            return questTruck = truck;
+                    return null;
+                }
+                return questTruck;
+            }
         }
 
         public void ProcessInput(GameplayInput input, NetworkButtons previousButtons)
         {
             if (!HasStateAuthority) return;
             if (cameraRoot == null || holdPoint == null) return;
+
+            if (BoardHoldTime > 0f)
+            {
+                if (!HeldItem && !Shelter && !ActionActive && !DeathView.Eliminated(this) &&
+                    input.Buttons.IsSet(PlayerButton.Interact) && heldBoards &&
+                    (int)Runner.Tick - lastBoardTick == 1 &&
+                    TryRaycastInteraction(input.LookRotation, out var boardHit) &&
+                    heldBoards.IndexOf(boardHit.collider) == HeldPlankIndex)
+                {
+                    HoldBoards(heldBoards, HeldPlankIndex, boardHit.point);
+                    return;
+                }
+                CancelBoards();
+            }
 
             // 소형 및 중형 운반 처리
             if (HeldItem != null)
@@ -412,16 +513,48 @@ namespace KTS
             }
 
             if (ActionActive || DeathView.Eliminated(this)) return;
+            if (HeldItem && HeldItem.Id == input.ThrowReleaseItem)
+            {
+                StartThrow(input.LookRotation);
+                return;
+            }
             if (input.Buttons.WasPressed(previousButtons, PlayerButton.ItemAction))
             {
-                if (HeldItem) StartThrow(input.LookRotation);
-                else StartSlap(input.LookRotation);
+                if (!HeldItem) StartSlap(input.LookRotation);
                 return;
             }
 
             // E키 상호작용
-            if (!input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)) return;
+            bool pressed = input.Buttons.WasPressed(previousButtons, PlayerButton.Interact);
+            if (!HeldItem && !Shelter && input.Buttons.IsSet(PlayerButton.Interact) &&
+                MaidRoomStory.For(Runner) is MaidRoomStory laundry && laundry.UniformHolder == Object &&
+                TryRaycastInteraction(input.LookRotation, out var tubHit) && tubHit.distance <= interactionDistance &&
+                laundry.Work(this, tubHit.collider, pressed)) return;
+            if (!pressed) return;
             bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit, 4.5f);
+            if (!HeldItem && !Shelter && QuestTruck is TruckDelivery truck &&
+                truck.LookingAtOperator(new Ray(cameraRoot.position,
+                    Quaternion.Euler(input.LookRotation.x, input.LookRotation.y, 0f) * Vector3.forward), interactionDistance, hit))
+            {
+                truck.TalkToOperator();
+                return;
+            }
+            if (hitSomething && hit.distance <= interactionDistance &&
+                DiningRoomStory.For(Runner) is DiningRoomStory dining && dining.Use(hit, this)) return;
+            if (hitSomething && MaidRoomStory.For(Runner) is MaidRoomStory room &&
+                room.Use(this, hit, interactionDistance)) return;
+            if (hitSomething && hit.distance <= interactionDistance && !HeldItem && !Shelter &&
+                hit.collider.GetComponentInParent<StoryEventTrigger>() is StoryEventTrigger story && story.CanUse(this))
+            {
+                story.FireFor(gameObject);
+                return;
+            }
+            if (hitSomething && !HeldItem && hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
+            {
+                if (hit.distance <= interactionDistance) HoldBoards(boards, boards.IndexOf(hit.collider), hit.point);
+                return;
+            }
+            if (hitSomething && EntranceBarricade.BlocksDoor(hit.collider)) return;
             if (hitSomething && hit.collider.GetComponentInParent<MansionDoorInteract>() is MansionDoorInteract mansion &&
                 mansion.TryToggle(this, hit)) return;
             hitSomething = hitSomething && hit.distance <= interactionDistance;
@@ -430,7 +563,17 @@ namespace KTS
                 wardrobe.Enter(this);
                 return;
             }
+            if (hitSomething && HeldCarryable is CarryableItem small && small.Size == ItemSize.Small &&
+                hit.collider.GetComponentInParent<PackingBox>() is PackingBox box)
+            {
+                // A rejected deposit must never fall through to TryDrop.
+                box.Pack(this, small);
+                return;
+            }
             if (hitSomething && MansionDoorNetwork.TryInteract(hit.collider)) return;
+            // [MJS 추가] 구덩이 벽잡기 (물건을 든 상태에서는 불가)
+            if (hitSomething && !IsCarrying
+                && MJS.LedgeClimbPoint.TryInteract(hit.collider, GetComponent<PlayerMovement>())) return;
             if (HeldItem != null)
                 TryDrop();
             else if (hitSomething)

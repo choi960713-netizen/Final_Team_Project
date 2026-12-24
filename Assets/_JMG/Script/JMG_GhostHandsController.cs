@@ -10,6 +10,13 @@ public class JMG_GhostHandsController : NetworkBehaviour
     [SerializeField] private float attackDuration = 0.8f;
     [SerializeField] private float returnDuration = 1.2f;
 
+    // [MJS 추가] 플레이어를 잡고 거울 쪽으로 끌어올 때, 팔이 멈춰 있을 위치(시작 위치 기준)
+    [Header("Grab Pull [MJS]")]
+    [SerializeField] private Vector3 holdOffset = new Vector3(0f, 0f, 0.5f);
+    [Header("Cooldown [MJS]")]
+    [SerializeField] private float attackCooldown = 5f;   // 팔이 숨은 뒤 다음 공격까지 대기(초)
+    private float nextReadyTime;                           // 이 시간이 지나야 다시 공격 가능
+
     [Header("Animation")]
     [SerializeField]
     private AnimationCurve movementCurve =
@@ -18,7 +25,7 @@ public class JMG_GhostHandsController : NetworkBehaviour
     [Networked]
     private NetworkBool IsAttacking { get; set; }
     public bool IsReturning { get; private set; }
-    public bool IsReady => !IsAttacking && !IsReturning;
+    public bool IsReady => !IsAttacking && !IsReturning && Time.time >= nextReadyTime;
 
     private Vector3 startPosition;
     private Coroutine movementCoroutine;
@@ -96,6 +103,21 @@ public class JMG_GhostHandsController : NetworkBehaviour
             grab.ResetGrab();
     }
 
+    // [MJS 추가] 잡힌 플레이어를 끌어올 때 팔도 같이 거울 쪽으로 당긴다.
+    // - IsAttacking(네트워크 상태)은 바꾸지 않는다. (복귀/해제 로직과 섞이지 않게)
+    // - 연출용이라 각 피어가 자기 화면에서 재생한다. (JMG_MirrorGrabController.Render에서 호출)
+    public void PullBackLocal(float duration)
+    {
+        if (movementCoroutine != null)
+            StopCoroutine(movementCoroutine);
+
+        SetHandsVisible(true);
+
+        movementCoroutine = StartCoroutine(
+            MoveHands(startPosition + holdOffset, duration)
+        );
+    }
+
     // 네트워크 상태 변경을 각 클라이언트에서 반영
     public override void Render()
     {
@@ -150,6 +172,8 @@ public class JMG_GhostHandsController : NetworkBehaviour
         SetHandsVisible(false);
 
         IsReturning = false;
+
+        nextReadyTime = Time.time + attackCooldown;   // [MJS 추가] 숨은 뒤부터 쿨타임 시작
     }
 
     private IEnumerator MoveHands(Vector3 target, float duration)
