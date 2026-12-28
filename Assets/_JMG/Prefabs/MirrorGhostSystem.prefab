@@ -199,10 +199,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a280722e5e85db74594650c0b42c64a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostHandsController
-  attackOffset: {x: 0, y: 0, z: 10}
+  hands:
+  - {fileID: 5911713630676745999}
+  - {fileID: 7404256397997378031}
+  - {fileID: 8314106113451798152}
+  - {fileID: 5817788401752654351}
+  handOffsets:
+  - {x: -0.3, y: 1.35, z: 0.15}
+  - {x: 0.3, y: 1.35, z: 0.15}
+  - {x: -0.3, y: 0.85, z: 0.15}
+  - {x: 0.3, y: 0.85, z: 0.15}
   attackDuration: 0.2
+  holdFollowSpeed: 20
   returnDuration: 1
-  holdOffset: {x: 0, y: 0, z: 0.5}
   attackCooldown: 10
   movementCurve:
     serializedVersion: 2

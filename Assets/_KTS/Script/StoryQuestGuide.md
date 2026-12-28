@@ -1,6 +1,6 @@
 # 서관 공통 이벤트와 스토리 퀘스트
 
-MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 둔다. Maid Room Story의 Memo Text에서 메모 본문을 수정한다. Read Seconds는 메모 표시 시간, Lock Seconds는 복도 문 최대 잠금 시간이다. 침대와 바구니는 Maid.Return까지 이동할 수 없다. 마지막 식사의 식기 배치부터는 아래 입력을 연결하거나 Play Mode 테스트 메뉴로 실행한다.
+MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 둔다. Maid Room Story의 Memo Text에서 메모 본문을 수정한다. Read Seconds는 메모 표시 시간, Lock Seconds는 복도 문 최대 잠금 시간이다. 침대와 바구니는 Maid.Return까지 이동할 수 없다. 집사 등장 이후의 단계는 아래 입력을 연결하거나 Play Mode 테스트 메뉴로 실행한다.
 
 ## Inspector 설정 순서
 
@@ -33,7 +33,7 @@ MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 
 | Maid.Enter → Maid.Note → Maid.Uniform | 숙소 진입, 메모 조사, 유니폼 획득. 복도 문은 유니폼 획득 전 숙소에 처음 진입한 플레이어에게만 잠긴다. 각자 진입 시점부터 Lock Seconds가 지나면 개인 잠금이 풀린다. 팀이 유니폼을 얻으면 모두 해제되며 이후에는 잠기지 않는다. 공유 문의 기존 열림 상태는 유지된다. |
 | Laundry.Tub → Laundry.Drain → Laundry.Wash → Maid.Return | 욕조 조사, 머리카락 제거 성공, 세탁 완료, 침대 반납. 실패 시 Drain을 보내지 않는다. |
 | Dining.Solved → Dining.Diary | 식기 정답 확정, 하인 일기장 조사 |
-| Butler.Ledger → Butler.UpstairsKey → Butler.Appear | 장부, 열쇠, 퇴실. 귀신 담당이 Appear의 Host 판정에 집사 순찰 시작을 연결한다. |
+| Butler.Ledger → Butler.UpstairsKey → Butler.Appear | 장부, 열쇠, 퇴실. Butler Room Story가 퇴실을 판정하고 AI를 생성한다. |
 | Vase.Broken → Butler.KeyStolen | 함정 담당이 파손 확정 시 Broken을 보낸다. 귀신 담당이 실제 청소 상태와 거리, 열쇠 소유 여부를 Host에서 확인한 뒤 탈취 성공을 보낸다. |
 | Storage.Open → Storage.Loot | 실제 창고 개방 및 귀중품 획득 확정 |
 | Butler.Cleaning, Candle.Out | 반복 가능한 보조 연출. 파손 위치나 촛불별 상태는 담당 시스템에서 전달한다. |
@@ -57,13 +57,34 @@ CanSignal(id)는 선행 단계와 완료 여부를 검사한다. 최종 승인 �
 4. 진행 중 Client를 새로 연결해 같은 목표와 지속 상태를 확인한다. 과거 개인 연출이 재생되지 않아야 한다.
 5. 테스트 메뉴는 Editor 전용이며 실제 성공 콜백을 실행하므로 테스트 세션에서만 사용한다.
 
-## 세탁실
-West Wing Story의 Maid Room Story에서 Tub은 1F_LaundryRoom의 (-50.6, 0.49, -65.56) 빨래통이다.
+## 1층 욕실
+West Wing Story의 Maid Room Story에서 Tub은 1F_Bathroom의 RE_Bathtub_CopperBateau 루트 Transform이다.
 Inspection Text는 조사 결과, Drain Seconds와 Wash Seconds는 각각 머리카락 제거와 세탁에 필요한 초 단위 시간이다.
-유니폼 소지자가 빈손으로 욕조를 보고 E를 누른다. E를 뗐다가 다시 2초간 누르고, 다시 떼고 4초간 누른다.
+유니폼 소지자가 빈손으로 욕조를 보고 E를 누른다. 조사 연출 후 E를 2초간 눌러 머리카락을 제거한다. 깨끗한 물이 차면 다시 4초간 누른다. Inspect Delay(3초)와 Refill Delay(10.2초)는 LaundryTubFX의 연출 시간에 맞춘다.
 도중에 시선을 돌리거나 E를 놓으면 현재 단계의 시간만 초기화된다. 완료 후 UniformWashed로 세탁 여부를 읽을 수 있다.
 Laundry.Tub, Laundry.Drain, Laundry.Wash는 Host에서 자동으로 발생한다. 연출 담당자는 해당 이벤트에 연결하고 중복 호출하지 않는다.
 
 ## 유니폼 반납
 세탁 후 유니폼 소지자가 빈손으로 숙소 침대를 바라보고 E를 누른다. Host가 Maid.Return을 한 번 기록하고 유니폼 소지 상태와 가구 이동 제한을 해제한다.
 팀 전체의 끝나지 않은 세탁이 완료되고 Tab에 마지막 식사 0/2가 표시된다. 세탁 후 소지자가 사망하거나 퇴장했다면 빨래 바구니에서 다시 챙겨 반납한다.
+
+## 마지막 식사
+MainScene → West Wing Story → Dining Room Story에서 Table과 Drawer는 하인 전실의 TeaTable과 Dresser_Tallboy다. 두 가구는 일기장 발견까지 들거나 밀 수 없다.
+Maid.Return 후 소파 쪽에서 식탁을 바라본다. E로 두 자리를 차례로 선택하면 교환된다. 같은 자리를 선택하면 취소되며 8초가 지나도 선택이 풀린다.
+소파에서 보아 왼쪽부터 포크, 접시, 나이프 순서가 되면 Host가 Dining.Solved를 기록한다. Clue는 표시 문구만 변경한다. Table Top은 식탁 중심 기준 식기 높이, Spacing은 식기 중심 간격이다.
+높은 서랍장에서 E를 누르면 Dining.Diary가 기록되고 집사의 비밀이 시작된다. Diary Text와 Read Seconds로 일기장 본문과 표시 시간을 설정한다. J로 각자 닫거나 다시 읽고 긴 글은 좌우 방향키로 넘긴다.
+
+## 집사의 비밀
+MainScene → West Wing Story → Butler Room Story에서 Desk는 1층 집사 숙소의 RollTopLedger 책상, Key Drawer는 1층 욕실의 거울 달린 세면대 루트다.
+Ledger Text의 빈 줄은 페이지 구분이고 각 페이지 첫 줄은 제목이다. Read Seconds는 페이지 표시 시간이다.
+Dining.Diary 이후 빈손으로 책상에서 E를 누르면 Butler.Ledger가 기록되고 팀에 장부가 열린다. L로 다시 열거나 닫고 좌우 방향키로 페이지를 넘긴다.
+세면대 서랍에서 E를 누르면 Butler.UpstairsKey가 기록된다. 실제 소지자는 ButlerRoomStory.UpstairsKeyHolder로 확인한다. 사망·퇴장 시 세면대에서 다시 얻을 수 있다. 재획득은 스토리 이벤트를 반복하지 않는다.
+Butler.Appear는 별도의 퇴실 이벤트다. 2층 열쇠와 물품창고 열쇠(Butler.KeyStolen)를 구분한다.
+
+## 집사 등장 및 AI 연결
+MainScene의 West Wing Story → Butler Room Story에서 설정한다. 열쇠 소지자가 숙소와 욕실의 공통 영역(청록색) 안에 있다가 복도 또는 세탁실 출구(노란색)에 들어가면 Host가 Butler.Appear를 한 번 기록한다. 내부 문 통과나 동료의 퇴실은 제외한다.
+Corridor Spawn과 Laundry Spawn은 각 출구의 등장 위치(빨간색)이며 모두 West Wing Story 로컬 좌표다. NavMesh 위의 빈 곳으로 지정한다.
+- Butler Ai Prefab을 비워 두면 각 화면에 Appearance Model과 Idle Controller로 대기 모델만 표시한다. 이동, 공격, 충돌은 없다.
+- 실제 AI는 Fusion 프리팹 목록에 등록한 루트 NetworkObject와 NetworkTransform이 있는 프리팹을 Butler Ai Prefab에 넣는다. 프리팹의 AI는 Spawned에서 State Authority만 순찰을 시작하고 원격에서는 애니메이션을 동기화한다. 생성 성공 시 임시 모델은 표시되지 않는다.
+- 기존 Story Quest Manager → Butler.Appear → onHost(GameObject)는 퇴실한 플레이어를 받는다. 이 이벤트는 AI 생성 전에 호출되므로 여기서 두 번째 생성기를 호출하지 않는다. 생성 후에는 ButlerRoomStory.SpawnedButler를 조회한다. 추가 연출은 onEveryone, 중도 접속 상태 복원은 onState에 연결한다.
+- 테스트할 때 새 세션에서 열쇠 없이 퇴실, 획득 후 내부 이동, 동료 먼저 퇴실, 소지자 퇴실, 재진입과 재퇴실을 확인한다. 다른 출구는 새 세션에서 검증한다.
