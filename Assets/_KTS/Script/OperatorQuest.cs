@@ -258,7 +258,9 @@ namespace KTS
             if (panel && panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
         }
 
-        internal void Refresh(TruckDelivery truck, TMP_Text sample, bool looking)
+        private bool calledPlayer;
+
+        internal void Refresh(TruckDelivery truck, TMP_Text sample, bool looking, bool atEntrance)
         {
             if (!truck || !truck.Object || !truck.Object.IsValid || !truck.HasOperator)
             {
@@ -274,6 +276,7 @@ namespace KTS
             if (source != truck)
             {
                 source = truck;
+                calledPlayer = false;
                 until = 0;
             }
             else if (index != lastIndex || active != lastActive || count != lastCount)
@@ -293,6 +296,17 @@ namespace KTS
             lastIndex = index;
             lastActive = active;
             lastCount = count;
+            // 팀이 첫 의뢰를 받지 않은 상태로 정문에 도착하면 개인별로 한 번만 안내한다.
+            if (!calledPlayer && !looking && atEntrance && !active && index == 0)
+            {
+                calledPlayer = true;
+                noticeTitle = "잠깐만요!";
+                noticeBody = "아직 의뢰를 안 받으셨어요! 저택에 들어가기 전에 제게 돌아와 주세요.";
+                noticeFooter = "오퍼레이터에게 가까이 가서 바라본 뒤 [E] 의뢰 수락";
+                until = Time.unscaledTime + 5f;
+                changed = true;
+            }
+            if (looking && !active && index == 0) until = 0f;
             bool notice = Time.unscaledTime < until && (!looking || !active);
             if (!looking && !notice) { Hide(); return; }
             if (!panel) Build(sample);

@@ -53,8 +53,12 @@ namespace KTS
         internal const float ThrowTime = 49f / 30f;
         internal const float ReleaseTime = 11f / 30f;
         private const float PushStart = 0.14f;
+        [Header("소형 이삿짐 던지기")]
+        [Tooltip("수평 속도만 조절합니다. 1은 기존 거리, 1.5는 같은 높이에서 약 1.5배입니다.")]
+        [SerializeField, Range(0.5f, 3f), InspectorName("투척 거리 배율")] private float throwDistanceMultiplier = 1.5f;
         [SerializeField, Min(0f)] private float throwSpeed = 8f;
         [SerializeField, Min(0f)] private float throwLift = 2.6f;
+        [Header("이삿짐 밀기")]
         [SerializeField, Min(0f)] private float mediumPushSpeed = 0.8f;
         [SerializeField, Min(0f)] private float largePushSpeed = 0.5f;
 
@@ -145,7 +149,13 @@ namespace KTS
         private static Vector3 ThrowDirection(Vector2 look) =>
             Quaternion.Euler(Mathf.Clamp(look.x, -85f, 45f), look.y, 0f) * Vector3.forward;
 
-        private Vector3 ThrowVelocity(Vector3 direction) => direction * throwSpeed + Vector3.up * throwLift;
+        private Vector3 ThrowVelocity(Vector3 direction)
+        {
+            Vector3 velocity = direction * throwSpeed + Vector3.up * throwLift;
+            velocity.x *= throwDistanceMultiplier;
+            velocity.z *= throwDistanceMultiplier;
+            return velocity;
+        }
 
         internal int PreviewThrow(CarryableItem item, Vector2 look, Vector3[] path, out RaycastHit hit) =>
             item.PredictThrow(holdPoint, ThrowVelocity(ThrowDirection(look)), path, out hit);

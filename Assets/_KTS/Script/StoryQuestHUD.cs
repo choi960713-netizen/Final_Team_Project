@@ -37,6 +37,14 @@ namespace KTS
                 text.Append(q.steps[count].text);
                 lines += 3;
             }
+            if (story.East.enabled && story.IsComplete(EastWingStory.Dining) && !story.IsComplete(EastWingStory.Complete))
+            {
+                if (lines > 0) text.AppendLine();
+                text.AppendLine("<color=#F9CF7D>[필수] 동관 이삿짐</color>");
+                text.AppendLine(story.East.CargoLine(story, true));
+                text.Append(story.East.CargoLine(story, false));
+                lines += 4;
+            }
             if (lines == 0) { Hide(); return; }
             if (!panel)
             {
