@@ -527,6 +527,14 @@ namespace KTS
             // E키 상호작용
             bool pressed = input.Buttons.WasPressed(previousButtons, PlayerButton.Interact);
             if (!HeldItem && !Shelter && input.Buttons.IsSet(PlayerButton.Interact) &&
+                ButlerRoomStory.For(Runner) is ButlerRoomStory theft && theft.IsCleaning)
+            {
+                Physics.SyncTransforms();
+                var aim = new Ray(cameraRoot.position,
+                    Quaternion.Euler(input.LookRotation.x, input.LookRotation.y, 0f) * Vector3.forward);
+                if (theft.TrySteal(this, aim, interactionMask, pressed)) return;
+            }
+            if (!HeldItem && !Shelter && input.Buttons.IsSet(PlayerButton.Interact) &&
                 MaidRoomStory.For(Runner) is MaidRoomStory laundry && laundry.UniformHolder == Object &&
                 TryRaycastInteraction(input.LookRotation, out var tubHit) && tubHit.distance <= interactionDistance &&
                 laundry.Work(this, tubHit.collider, pressed)) return;
@@ -557,6 +565,8 @@ namespace KTS
                 return;
             }
             if (hitSomething && EntranceBarricade.BlocksDoor(hit.collider)) return;
+            if (hitSomething && ButlerRoomStory.For(Runner) is ButlerRoomStory storage &&
+                storage.UseStorageDoor(this, hit, interactionDistance)) return;
             if (hitSomething && hit.collider.GetComponentInParent<MansionDoorInteract>() is MansionDoorInteract mansion &&
                 mansion.TryToggle(this, hit)) return;
             hitSomething = hitSomething && hit.distance <= interactionDistance;

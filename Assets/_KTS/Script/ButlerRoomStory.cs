@@ -4,7 +4,7 @@ using UnityEngine;
 namespace KTS
 {
     [RequireComponent(typeof(StoryQuestManager))]
-    public sealed class ButlerRoomStory : NetworkBehaviour
+    public sealed partial class ButlerRoomStory : NetworkBehaviour
     {
         [SerializeField] private CarryableItem desk;
         [SerializeField] private Transform keyDrawer;
@@ -54,6 +54,8 @@ namespace KTS
             ReadUntil = NoticeUntil = 0;
             insideWithKey = false;
             trackingHolder = false;
+            keyAssigned = false;
+            lastCleaning = 0;
             ready = desk && keyDrawer;
             if (!ready)
             {
@@ -61,22 +63,35 @@ namespace KTS
                 return;
             }
             desk.ReservedForStory = !LedgerRead;
+            ReserveValuables(!StorageUnlocked);
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            if (shards) Destroy(shards);
+            shards = null;
+            if (lureVase) lureVase.gameObject.SetActive(true);
             if (visual) Destroy(visual);
             visual = null;
+            if (ready) ReserveValuables(false);
             if (ready && desk) desk.ReservedForStory = false;
             ready = false;
         }
 
         public override void Render()
         {
+            if (valuablesReserved && StorageUnlocked) ReserveValuables(false);
             if (LedgerRead && desk) desk.ReservedForStory = false;
             // Replicated state also presents the stand-in to late joiners.
-            if (!ready || visual || appearanceExit == 0 || !appearanceModel) return;
+            if (!ready) return;
+            RefreshVase();
+            if (appearanceExit == 0 || !appearanceModel) return;
             GetPose(appearanceExit, out var position, out var rotation);
+            if (visual)
+            {
+                visual.transform.SetPositionAndRotation(position, rotation);
+                return;
+            }
             visual = Instantiate(appearanceModel, position, rotation, transform);
             visual.name = "Butler (visual only)";
             visual.transform.localScale *= appearanceScale;
@@ -90,7 +105,11 @@ namespace KTS
 
         public override void FixedUpdateNetwork()
         {
-            if (!ready || !HasStateAuthority || !trackingHolder) return;
+            if (!ready || !HasStateAuthority) return;
+            TickTheft();
+            TickVase();
+            CheckStorageLoot();
+            if (!trackingHolder) return;
             var holder = UpstairsKeyHolder;
             if (!holder || !holder.IsValid || !Runner.TryGetPlayerObject(holder.InputAuthority, out var current) ||
                 current != holder || DeathView.Eliminated(holder))
@@ -118,6 +137,13 @@ namespace KTS
 
         private void GetPose(int exit, out Vector3 position, out Quaternion rotation)
         {
+            // The stand-in uses the same pose for display and the host's rear-angle check.
+            if (lureVase && brokenIncident != 0 && brokenIncident == VaseIncident && IsCleaning)
+            {
+                position = lureVase.position + lureVase.forward * 1.2f;
+                rotation = Quaternion.LookRotation(-lureVase.forward, Vector3.up);
+                return;
+            }
             var point = exit == 1 ? corridorSpawn : laundrySpawn;
             position = transform.TransformPoint(point);
             var facing = (exit == 1 ? corridorExit.center : laundryExit.center) - point;
@@ -160,6 +186,12 @@ namespace KTS
 
         internal string Prompt(Collider hit)
         {
+            if (IsLure(hit))
+            {
+                if (!Appeared) return "복도 항아리";
+                if (StorageUnlocked || StorageKeyHolder) return "이미 물품창고 열쇠를 확보했다";
+                return IsCleaning ? "집사가 청소 중이다" : "소형 이삿짐을 던져 항아리 깨기";
+            }
             if (!LedgerRead && desk && hit.transform.IsChildOf(desk.transform))
                 return story.IsComplete("Dining.Diary") ? "[E] 집사의 비밀 장부 조사" : "책상 서랍이 잠겨 있다";
             if (!keyDrawer || !hit.transform.IsChildOf(keyDrawer) || !story.IsComplete("Dining.Diary")) return null;
@@ -173,6 +205,7 @@ namespace KTS
         {
             if (!HasStateAuthority || player.Runner != Runner || player.HeldItem || player.Shelter ||
                 DeathView.Eliminated(player) || Prompt(hit) == null) return false;
+            if (IsLure(hit)) return true;
             if (!LedgerRead)
             {
                 if (desk && hit.transform.IsChildOf(desk.transform) &&
