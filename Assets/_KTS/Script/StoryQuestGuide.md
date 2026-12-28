@@ -145,3 +145,8 @@ MainScene → West Wing Story → Butler Room Story → Hidden Wealth. Storage D
 Valuables는 씬의 CarryableItem 배열이다. 팀원 누구든 하나를 실제로 들어 올리면 Storage.Loot가 한 번 발생한다. 밀기, 단순 조준, 픽업 준비, 리듬게임 대기, 완전 파손품은 제외한다.
 1F_UtilityStorage의 MediciUrn(중형)과 TravelCases(대형)만 각각 Value 2400, 3600으로 지정했다. 가격은 각 씬 오브젝트의 Carryable Item에서 조정한다. 수익은 기존의 내구도 반영 배송 계산을 따른다.
 테스트 시 2층 열쇠만으로 열리지 않는지, 동료가 먼저 열 수 없는지, 소지자가 열고 다른 팀원이 귀중품을 들어도 진행되는지 확인한다. Host 테스트 메뉴에서 Butler.KeyStolen 신호만 실행하면 실제 소지자는 생기지 않으므로 위 청소 테스트에서 직접 획득한다.
+
+## 고정 유인 항아리
+MainScene → West Wing Story → Butler Lure Vase는 집사 숙소 복도에 배치한 고정 소품이다. 위치를 옮기면 유인 지점도 따라간다. 파란색 +Z 방향으로 1.2m 떨어진 곳에서 임시 집사가 항아리를 바라보므로 뒤에 플레이어 공간을 남겨 둔다.
+집사 등장 후 소형 이삿짐을 들고 좌클릭을 유지해 조준한 뒤 놓는다. 실제 투척의 첫 충돌이 고정 항아리일 때만 Host가 ReportVaseBroken을 호출한다. E키, 예측 궤적, 일반 낙하로는 깨지지 않는다. 이 소품에는 별도 파괴 스크립트나 CarryableItem을 붙이지 않는다. 운반용 항아리와 창고 귀중품은 그대로 둔다.
+AI가 없으면 Stand In Delay(2초) 뒤 임시 집사가 파편 앞에 나타나 Stand In Cleaning(12초) 동안 탈취를 허용한다. 실제 AI 사용 시에는 BeginCleaning/EndCleaning을 사용한다. AI Arrival Timeout(25초) 내에 청소가 시작되지 않거나 청소 후 열쇠를 얻지 못하면 Vase Retry Delay(5초) 뒤 항아리가 복원된다.

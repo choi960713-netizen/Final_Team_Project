@@ -12,6 +12,85 @@ namespace KTS
 
     public sealed partial class ButlerRoomStory
     {
+        [Header("Fixed lure vase")]
+        [SerializeField] private Transform lureVase;
+        [SerializeField] private GameObject shatteredVase;
+        [SerializeField, Min(1)] private float vaseRetryDelay = 5;
+        [SerializeField, Min(3)] private float aiArrivalTimeout = 25;
+        [SerializeField, Min(.1f)] private float standInDelay = 2;
+        [SerializeField, Min(3)] private float standInCleaning = 12;
+        [Networked] private int brokenIncident { get; set; }
+        [Networked] private TickTimer vaseTimer { get; set; }
+        [Networked] private NetworkBool clearedShards { get; set; }
+        private GameObject shards;
+
+        private bool IsLure(Collider hit) => lureVase && hit.transform.IsChildOf(lureVase);
+
+        internal bool TryBreakLureFromThrow(CarryableItem item, Collider hit)
+        {
+            if (!ready || !HasStateAuthority || !Appeared || !item || !item.HasStateAuthority ||
+                item.Runner != Runner || item.Size != ItemSize.Small || !hit || !IsLure(hit) ||
+                brokenIncident != 0 || StorageUnlocked || StorageKeyHolder || IsCleaning) return false;
+            int previous = VaseIncident;
+            ReportVaseBroken(lureVase.position);
+            if (VaseIncident == previous) return false;
+            brokenIncident = VaseIncident;
+            clearedShards = false;
+            vaseTimer = TickTimer.CreateFromSeconds(Runner, appearanceExit != 0 ? standInDelay : aiArrivalTimeout);
+            RefreshVase();
+            RPC_LureNotice(false);
+            return true;
+        }
+
+        private void TickVase()
+        {
+            if (brokenIncident == 0 || !lureVase || StorageUnlocked) return;
+            if (clearedShards)
+            {
+                if (!keyAssigned && vaseTimer.Expired(Runner))
+                {
+                    brokenIncident = 0;
+                    clearedShards = false;
+                    RefreshVase();
+                }
+                return;
+            }
+            if (IsCleaning) return;
+            if (lastCleaning != brokenIncident && VaseIncident == brokenIncident)
+            {
+                if (!vaseTimer.Expired(Runner)) return;
+                if (appearanceExit != 0 && StartWindow(brokenIncident, standInCleaning))
+                {
+                    RPC_LureNotice(true);
+                    return;
+                }
+            }
+            clearedShards = true;
+            vaseTimer = TickTimer.CreateFromSeconds(Runner, vaseRetryDelay);
+            RefreshVase();
+        }
+
+        private void RefreshVase()
+        {
+            if (!lureVase) return;
+            bool intact = brokenIncident == 0;
+            if (lureVase.gameObject.activeSelf != intact) lureVase.gameObject.SetActive(intact);
+            bool debris = !intact && !clearedShards && !StorageUnlocked;
+            if (debris && !shards && shatteredVase)
+            {
+                shards = Instantiate(shatteredVase, lureVase.position, lureVase.rotation, lureVase.parent);
+                shards.transform.localScale = lureVase.localScale;
+            }
+            if (shards && shards.activeSelf != debris) shards.SetActive(debris);
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_LureNotice(NetworkBool cleaning)
+        {
+            Notice = cleaning ? "집사가 청소를 시작했다. 뒤에서 열쇠를 훔치자." : "항아리가 깨졌다. 집사가 오기 전에 비켜서자.";
+            NoticeUntil = Time.unscaledTime + 2;
+        }
+
         [Header("Storage key theft")]
         [SerializeField, Min(.2f)] private float stealSeconds = 2f;
         [SerializeField, Range(.5f, 3f)] private float stealRange = 1.6f;
