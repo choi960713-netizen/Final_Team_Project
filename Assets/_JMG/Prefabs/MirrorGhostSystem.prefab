@@ -503,6 +503,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.JMG_MirrorGazeController
   ghostHands: {fileID: 4738789867168083294}
+  mirrorLookTarget: {fileID: 0}
+  pullStandPoint: {fileID: 0}
+  obstructionMask:
+    serializedVersion: 2
+    m_Bits: 128
+  playerSightHeight: 1
 --- !u!1 &6650252028258182757
 GameObject:
   m_ObjectHideFlags: 0
