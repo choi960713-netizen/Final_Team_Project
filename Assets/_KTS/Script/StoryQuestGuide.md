@@ -1,6 +1,6 @@
 # 서관 공통 이벤트와 스토리 퀘스트
 
-MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 둔다. Maid Room Story의 Memo Text에서 메모 본문을 수정한다. Read Seconds는 메모 표시 시간, Lock Seconds는 복도 문 최대 잠금 시간이다. 침대와 바구니는 Maid.Return까지 이동할 수 없다. 집사 등장 이후의 단계는 아래 입력을 연결하거나 Play Mode 테스트 메뉴로 실행한다.
+MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 둔다. Maid Room Story의 Memo Text에서 메모 본문을 수정한다. Read Seconds는 메모 표시 시간, Lock Seconds는 복도 문 최대 잠금 시간이다. 침대와 바구니는 Maid.Return까지 이동할 수 없다. 항아리와 집사 청소 연동은 아래 침묵의 대가 항목을 참고한다.
 
 ## Inspector 설정 순서
 
@@ -34,7 +34,7 @@ MainScene의 West Wing Story를 선택한다. 한 Runner에 관리자 하나를 
 | Laundry.Tub → Laundry.Drain → Laundry.Wash → Maid.Return | 욕조 조사, 머리카락 제거 성공, 세탁 완료, 침대 반납. 실패 시 Drain을 보내지 않는다. |
 | Dining.Solved → Dining.Diary | 식기 정답 확정, 하인 일기장 조사 |
 | Butler.Ledger → Butler.UpstairsKey → Butler.Appear | 장부, 열쇠, 퇴실. Butler Room Story가 퇴실을 판정하고 AI를 생성한다. |
-| Vase.Broken → Butler.KeyStolen | 함정 담당이 파손 확정 시 Broken을 보낸다. 귀신 담당이 실제 청소 상태와 거리, 열쇠 소유 여부를 Host에서 확인한 뒤 탈취 성공을 보낸다. |
+| Vase.Broken → Butler.KeyStolen | 파손과 청소는 아래 API로 알린다. 탈취 성공은 ButlerRoomStory가 판정한다. |
 | Storage.Open → Storage.Loot | 실제 창고 개방 및 귀중품 획득 확정 |
 | Butler.Cleaning, Candle.Out | 반복 가능한 보조 연출. 파손 위치나 촛불별 상태는 담당 시스템에서 전달한다. |
 
@@ -88,3 +88,65 @@ Corridor Spawn과 Laundry Spawn은 각 출구의 등장 위치(빨간색)이며 
 - 실제 AI는 Fusion 프리팹 목록에 등록한 루트 NetworkObject와 NetworkTransform이 있는 프리팹을 Butler Ai Prefab에 넣는다. 프리팹의 AI는 Spawned에서 State Authority만 순찰을 시작하고 원격에서는 애니메이션을 동기화한다. 생성 성공 시 임시 모델은 표시되지 않는다.
 - 기존 Story Quest Manager → Butler.Appear → onHost(GameObject)는 퇴실한 플레이어를 받는다. 이 이벤트는 AI 생성 전에 호출되므로 여기서 두 번째 생성기를 호출하지 않는다. 생성 후에는 ButlerRoomStory.SpawnedButler를 조회한다. 추가 연출은 onEveryone, 중도 접속 상태 복원은 onState에 연결한다.
 - 테스트할 때 새 세션에서 열쇠 없이 퇴실, 획득 후 내부 이동, 동료 먼저 퇴실, 소지자 퇴실, 재진입과 재퇴실을 확인한다. 다른 출구는 새 세션에서 검증한다.
+
+## 침묵의 대가 · 팀원 연동
+
+MainScene → West Wing Story → Butler Room Story에서 설정한다. Butler Ai Prefab에 등록한 NetworkObject가 청소 주체다. 모든 호출은 Host에서 실행한다. 아래 API가 스토리 이벤트를 보내므로 Vase.Broken, Butler.Cleaning, Butler.KeyStolen을 따로 Signal하지 않는다.
+
+### 함정 담당
+항아리가 실제로 깨진 순간 제거 전에 월드 좌표를 한 번 전달한다. Host에서 실행되는 UnityEvent<Vector3>가 있다면 ReportVaseBroken을 Dynamic Vector3로 연결해도 된다.
+
+~~~csharp
+if (HasStateAuthority)
+{
+    var manager = KTS.StoryQuestManager.For(Runner);
+    if (manager && manager.TryGetComponent(out KTS.ButlerRoomStory quest))
+        quest.ReportVaseBroken(transform.position);
+}
+~~~
+
+### 귀신 담당
+집사 프리팹의 순찰 스크립트가 KTS.IButlerVaseListener를 구현하면 다음 메서드로 파손 위치가 전달된다. 이동 중 새 사건을 받으면 최신 위치와 번호를 사용한다. Inspector의 On Vase Broken Host(Vector3)로 받는 경우에는 quest.VaseIncident로 번호를 얻는다. 두 경로 중 하나만 사용한다.
+
+~~~csharp
+private KTS.ButlerRoomStory theftQuest;
+private int currentIncident;
+public void InvestigateVase(KTS.ButlerRoomStory quest, Vector3 position, int incident)
+{
+    theftQuest = quest;
+    currentIncident = incident;
+    // 기존 AI의 이동 목적지를 position으로 설정
+}
+~~~
+
+파편에 도착해 몸을 숙일 때 루트 NetworkObject와 청소 시간을 초 단위로 전달한다. 집사 루트의 로컬 +Z가 정면이다. 아래는 코루틴 예시다.
+
+~~~csharp
+int incident = currentIncident;
+if (theftQuest.BeginCleaning(GetComponentInParent<Fusion.NetworkObject>(), incident, 6f))
+{
+    // 이 시점에 청소 모션 시작
+    yield return new WaitForSeconds(6f);
+    theftQuest.EndCleaning(incident);
+}
+~~~
+
+추격 전환 등으로 청소가 끊길 때도 EndCleaning을 호출한다. 시간 만료나 파편으로부터 Cleaning Radius(기본 2.5m)를 벗어나면 자동 종료된다. 실제 청소 여부는 IsCleaning을 사용한다. IsComplete("Butler.Cleaning")은 과거 이력이다.
+
+### 플레이 및 검사
+- 빈손으로 집사 뒤쪽 좌우 55도, 거리 1.6m 안에서 허리(루트 높이 +1.05m)를 조준한다. E를 새로 눌러 2초 유지한다. 청소 시간은 탈취 시간보다 길게 둔다.
+- Host가 동시 시도 중 한 명만 승인한다. 성공 시 StorageKeyHolder가 물품창고 열쇠 소지자다. HasStorageKey(playerObject)로 확인한다. UpstairsKeyHolder와 별개다.
+- 창고를 열기 전에 소지자가 사망 또는 이탈하면 집사를 다시 유인해 재획득한다. Butler.KeyStolen은 중복 발생하지 않는다.
+- Editor Host에서 임시 집사가 등장한 후 Butler Room Story 컴포넌트 메뉴의 "테스트 - 임시 집사 항아리 파괴 및 청소 15초 (Host)"를 실행한다. 실제 AI 이동과 애니메이션 없이 15초 동안 판정만 재현하며 현 세션의 퀘스트가 진행된다. 앞/뒤, 가림, 입력 해제, 동시 시도, 시간 초과를 확인한다.
+
+## 감춰진 재산
+MainScene → West Wing Story → Butler Room Story → Hidden Wealth. Storage Doors는 저택 문 관리자, Storage Leaves는 1F_UtilityStorage의 옆문 Door_1F_10과 복도 양문 Door_1F_22_L, Door_1F_22_R이다.
+실제 물품창고 열쇠 소지자가 빈손으로 E를 누르면 해당 문을 열고 열쇠를 사용한다. Storage.Open 이후 두 출입구 모두 팀원이 일반 문처럼 사용할 수 있다. 두 번째 문이 자동으로 열리지는 않는다.
+Valuables는 씬의 CarryableItem 배열이다. 팀원 누구든 하나를 실제로 들어 올리면 Storage.Loot가 한 번 발생한다. 밀기, 단순 조준, 픽업 준비, 리듬게임 대기, 완전 파손품은 제외한다.
+1F_UtilityStorage의 MediciUrn(중형)과 TravelCases(대형)만 각각 Value 2400, 3600으로 지정했다. 가격은 각 씬 오브젝트의 Carryable Item에서 조정한다. 수익은 기존의 내구도 반영 배송 계산을 따른다.
+테스트 시 2층 열쇠만으로 열리지 않는지, 동료가 먼저 열 수 없는지, 소지자가 열고 다른 팀원이 귀중품을 들어도 진행되는지 확인한다. Host 테스트 메뉴에서 Butler.KeyStolen 신호만 실행하면 실제 소지자는 생기지 않으므로 위 청소 테스트에서 직접 획득한다.
+
+## 고정 유인 항아리
+MainScene → West Wing Story → Butler Lure Vase는 집사 숙소 복도에 배치한 고정 소품이다. 위치를 옮기면 유인 지점도 따라간다. 파란색 +Z 방향으로 1.2m 떨어진 곳에서 임시 집사가 항아리를 바라보므로 뒤에 플레이어 공간을 남겨 둔다.
+집사 등장 후 소형 이삿짐을 들고 좌클릭을 유지해 조준한 뒤 놓는다. 실제 투척의 첫 충돌이 고정 항아리일 때만 Host가 ReportVaseBroken을 호출한다. E키, 예측 궤적, 일반 낙하로는 깨지지 않는다. 이 소품에는 별도 파괴 스크립트나 CarryableItem을 붙이지 않는다. 운반용 항아리와 창고 귀중품은 그대로 둔다.
+AI가 없으면 Stand In Delay(2초) 뒤 임시 집사가 파편 앞에 나타나 Stand In Cleaning(12초) 동안 탈취를 허용한다. 실제 AI 사용 시에는 BeginCleaning/EndCleaning을 사용한다. AI Arrival Timeout(25초) 내에 청소가 시작되지 않거나 청소 후 열쇠를 얻지 못하면 Vase Retry Delay(5초) 뒤 항아리가 복원된다.

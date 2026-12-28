@@ -1208,11 +1208,15 @@ namespace KTS
             transform.position += delta;
             if (stop)
             {
+                // Only authoritative flight can break the vase, never the shared prediction step.
+                bool brokeVase = itemSize == ItemSize.Small &&
+                    ButlerRoomStory.For(Runner) is ButlerRoomStory room && room.TryBreakLureFromThrow(this, hit.collider);
                 bool landed = hit.normal.y >= 0.6f && throwVelocity.y <= 0f;
                 if (landed) HandleImpact(throwVelocity.magnitude);
                 else ApplyDamage(wallDamage);
                 FallSpeed = landed ? 0f : Mathf.Max(0f, -throwVelocity.y);
-                IsFalling = !landed;
+                // A shattered vase can no longer support a throw that hit its top.
+                IsFalling = !landed || brokeVase;
                 throwVelocity = Vector3.zero;
             }
             if (transform.position.y < -20f) ResetToOriginalPosition();
