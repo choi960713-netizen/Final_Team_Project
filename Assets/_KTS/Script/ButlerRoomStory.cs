@@ -4,7 +4,7 @@ using UnityEngine;
 namespace KTS
 {
     [RequireComponent(typeof(StoryQuestManager))]
-    public sealed class ButlerRoomStory : NetworkBehaviour
+    public sealed partial class ButlerRoomStory : NetworkBehaviour
     {
         [SerializeField] private CarryableItem desk;
         [SerializeField] private Transform keyDrawer;
@@ -54,6 +54,8 @@ namespace KTS
             ReadUntil = NoticeUntil = 0;
             insideWithKey = false;
             trackingHolder = false;
+            keyAssigned = false;
+            lastCleaning = 0;
             ready = desk && keyDrawer;
             if (!ready)
             {
@@ -61,18 +63,21 @@ namespace KTS
                 return;
             }
             desk.ReservedForStory = !LedgerRead;
+            ReserveValuables(!StorageUnlocked);
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             if (visual) Destroy(visual);
             visual = null;
+            if (ready) ReserveValuables(false);
             if (ready && desk) desk.ReservedForStory = false;
             ready = false;
         }
 
         public override void Render()
         {
+            if (valuablesReserved && StorageUnlocked) ReserveValuables(false);
             if (LedgerRead && desk) desk.ReservedForStory = false;
             // Replicated state also presents the stand-in to late joiners.
             if (!ready || visual || appearanceExit == 0 || !appearanceModel) return;
@@ -90,7 +95,10 @@ namespace KTS
 
         public override void FixedUpdateNetwork()
         {
-            if (!ready || !HasStateAuthority || !trackingHolder) return;
+            if (!ready || !HasStateAuthority) return;
+            TickTheft();
+            CheckStorageLoot();
+            if (!trackingHolder) return;
             var holder = UpstairsKeyHolder;
             if (!holder || !holder.IsValid || !Runner.TryGetPlayerObject(holder.InputAuthority, out var current) ||
                 current != holder || DeathView.Eliminated(holder))

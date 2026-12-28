@@ -125580,7 +125580,7 @@ MonoBehaviour:
   itemName: TravelCases
   itemSize: 2
   weight: 50
-  value: 380
+  value: 3600
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.65
@@ -345987,7 +345987,7 @@ MonoBehaviour:
   itemName: MediciUrn
   itemSize: 1
   weight: 20
-  value: 445
+  value: 2400
   smallSpeed: 1
   mediumSpeed: 0.5
   largeSpeed: 0.35
@@ -410783,9 +410783,9 @@ MonoBehaviour:
     start: Butler.KeyStolen
     steps:
     - eventId: Storage.Open
-      text: "\uBB3C\uD488\uCC3D\uACE0 \uC5F4\uAE30"
+      text: "\uc5f4\uc1e0\ub85c 1\uce35 \uc11c\uad00 \ubb3c\ud488\ucc3d\uace0 \uc5f4\uae30"
     - eventId: Storage.Loot
-      text: "\uCC3D\uACE0 \uADC0\uC911\uD488 \uD655\uBCF4\uD558\uAE30"
+      text: "\uc7a5\uc2dd \ud56d\uc544\ub9ac \ub610\ub294 \uc5ec\ud589 \uac00\ubc29 \uc138\ud2b8 \ub4e4\uc5b4 \uc62c\ub9ac\uae30"
   debugEvents: 0
   testEvent: Maid.Enter
 --- !u!114 &1856670105
@@ -410925,6 +410925,23 @@ MonoBehaviour:
   appearanceModel: {fileID: 6577554835287970177, guid: b06690fe7499a0343a7eca83a7f14c7e, type: 3}
   idleController: {fileID: 9100000, guid: 3c146715246553748851c5af9f78b637, type: 2}
   appearanceScale: 3.6
+  stealSeconds: 2
+  stealRange: 1.6
+  rearHalfAngle: 55
+  aimHeight: 1.05
+  aimRadius: 0.55
+  cleaningRadius: 2.5
+  onVaseBrokenHost:
+    m_PersistentCalls:
+      m_Calls: []
+  storageDoors: {fileID: 1899959969}
+  storageLeaves:
+  - Door_1F_10
+  - Door_1F_22_L
+  - Door_1F_22_R
+  valuables:
+  - {fileID: 1569587707}
+  - {fileID: 547818582}
 --- !u!1001 &1856671000
 PrefabInstance:
   m_ObjectHideFlags: 0
