@@ -207,7 +207,8 @@ namespace KTS
         private RectTransform panel;
         private TMP_Text title, body, hint;
         private DiningRoomStory source;
-        private float seen, until;
+        private float seen, until, ledgerSeen, noticeSeen;
+        private bool ledgerOpen;
         private string displayedDiary;
 
         private static string FormatDiary(string raw)
@@ -231,29 +232,47 @@ namespace KTS
             if (panel) panel.gameObject.SetActive(false);
         }
 
-        internal void Refresh(DiningRoomStory room, TMP_Text sample)
+        internal void Refresh(DiningRoomStory room, ButlerRoomStory butler, TMP_Text sample)
         {
             if (source != room)
             {
                 source = room;
-                seen = until = 0;
+                seen = until = ledgerSeen = noticeSeen = 0;
+                ledgerOpen = false;
             }
             if (!room) { Hide(); return; }
             var keys = Keyboard.current;
             float now = Time.unscaledTime;
             if (room.ReadUntil > seen)
             {
+                ledgerOpen = false;
                 seen = room.ReadUntil;
                 until = seen;
                 page = 1;
             }
-            if (room.Read && keys != null && keys.jKey.wasPressedThisFrame)
+            if (butler && butler.ReadUntil > ledgerSeen)
             {
-                until = now < until ? 0 : now + room.Duration;
+                ledgerOpen = true;
+                until = ledgerSeen = butler.ReadUntil;
                 page = 1;
             }
-            bool reading = now < until;
-            if (!reading && (room.Read || now >= room.SolvedUntil)) { Hide(); return; }
+            if (butler && butler.NoticeUntil > noticeSeen)
+            {
+                noticeSeen = butler.NoticeUntil;
+                until = 0;
+            }
+            bool openDiary = room.Read && keys != null && keys.jKey.wasPressedThisFrame;
+            bool openLedger = butler && butler.LedgerRead && keys != null && keys.lKey.wasPressedThisFrame;
+            if (openDiary || openLedger)
+            {
+                bool close = now < until && ledgerOpen == openLedger;
+                ledgerOpen = openLedger;
+                until = close ? 0 : now + (ledgerOpen ? butler.Duration : room.Duration);
+                page = 1;
+            }
+            bool reading = now < until && (!ledgerOpen || butler);
+            bool keyNotice = butler && now < butler.NoticeUntil;
+            if (!reading && !keyNotice && (room.Read || now >= room.SolvedUntil)) { Hide(); return; }
             if (!panel)
             {
                 panel = new GameObject("Last Meal", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
@@ -274,13 +293,15 @@ namespace KTS
             }
             panel.gameObject.SetActive(true);
             panel.sizeDelta = new Vector2(800, reading ? 410 : 72);
-            title.text = reading ? "하인의 일기장" : "식기를 모두 맞췄다. 하인 전실의 높은 서랍장을 조사하자.";
+            title.text = reading ? (ledgerOpen ? "집사의 비밀 장부" : "하인의 일기장") :
+                keyNotice ? butler.Notice : "식기를 모두 맞췄다. 하인 전실의 높은 서랍장을 조사하자.";
             body.gameObject.SetActive(reading);
             hint.gameObject.SetActive(reading);
             if (!reading) return;
-            if (displayedDiary != room.Diary || body.textInfo.pageCount == 0)
+            string document = ledgerOpen ? butler.Ledger : room.Diary;
+            if (displayedDiary != document || body.textInfo.pageCount == 0)
             {
-                displayedDiary = room.Diary;
+                displayedDiary = document;
                 body.text = FormatDiary(displayedDiary);
                 body.ForceMeshUpdate();
             }
@@ -289,11 +310,11 @@ namespace KTS
             {
                 int delta = (keys.rightArrowKey.wasPressedThisFrame ? 1 : 0) -
                     (keys.leftArrowKey.wasPressedThisFrame ? 1 : 0);
-                if (delta != 0) { page += delta; until = now + room.Duration; }
+                if (delta != 0) { page += delta; until = now + (ledgerOpen ? butler.Duration : room.Duration); }
             }
             page = Mathf.Clamp(page, 1, pages);
             body.pageToDisplay = page;
-            hint.text = (pages > 1 ? $"[좌우 방향키] {page}/{pages}     " : "") + "[J] 닫기 / 다시 읽기";
+            hint.text = (pages > 1 ? $"[좌우 방향키] {page}/{pages}     " : "") + (ledgerOpen ? "[L] 장부 닫기 / 다시 읽기" : "[J] 일기장 닫기 / 다시 읽기");
         }
     }
 }

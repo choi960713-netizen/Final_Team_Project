@@ -1,4 +1,4 @@
-using Fusion;
+﻿using Fusion;
 using HGD.Mansion;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -527,6 +527,14 @@ namespace KTS
             // E키 상호작용
             bool pressed = input.Buttons.WasPressed(previousButtons, PlayerButton.Interact);
             if (!HeldItem && !Shelter && input.Buttons.IsSet(PlayerButton.Interact) &&
+                ButlerRoomStory.For(Runner) is ButlerRoomStory theft && theft.IsCleaning)
+            {
+                Physics.SyncTransforms();
+                var aim = new Ray(cameraRoot.position,
+                    Quaternion.Euler(input.LookRotation.x, input.LookRotation.y, 0f) * Vector3.forward);
+                if (theft.TrySteal(this, aim, interactionMask, pressed)) return;
+            }
+            if (!HeldItem && !Shelter && input.Buttons.IsSet(PlayerButton.Interact) &&
                 MaidRoomStory.For(Runner) is MaidRoomStory laundry && laundry.UniformHolder == Object &&
                 TryRaycastInteraction(input.LookRotation, out var tubHit) && tubHit.distance <= interactionDistance &&
                 laundry.Work(this, tubHit.collider, pressed)) return;
@@ -539,6 +547,8 @@ namespace KTS
                 truck.TalkToOperator();
                 return;
             }
+            if (hitSomething && hit.distance <= interactionDistance &&
+                ButlerRoomStory.For(Runner) is ButlerRoomStory butler && butler.Use(hit.collider, this)) return;
             if (hitSomething && hit.distance <= interactionDistance &&
                 DiningRoomStory.For(Runner) is DiningRoomStory dining && dining.Use(hit, this)) return;
             if (hitSomething && MaidRoomStory.For(Runner) is MaidRoomStory room &&
@@ -555,6 +565,8 @@ namespace KTS
                 return;
             }
             if (hitSomething && EntranceBarricade.BlocksDoor(hit.collider)) return;
+            if (hitSomething && ButlerRoomStory.For(Runner) is ButlerRoomStory storage &&
+                storage.UseStorageDoor(this, hit, interactionDistance)) return;
             if (hitSomething && hit.collider.GetComponentInParent<MansionDoorInteract>() is MansionDoorInteract mansion &&
                 mansion.TryToggle(this, hit)) return;
             hitSomething = hitSomething && hit.distance <= interactionDistance;
@@ -571,6 +583,9 @@ namespace KTS
                 return;
             }
             if (hitSomething && MansionDoorNetwork.TryInteract(hit.collider)) return;
+            // [MJS 추가] 구덩이 벽잡기 (물건을 든 상태에서는 불가)
+            if (hitSomething && !IsCarrying
+                && MJS.LedgeClimbPoint.TryInteract(hit.collider, GetComponent<PlayerMovement>())) return;
             if (HeldItem != null)
                 TryDrop();
             else if (hitSomething)
@@ -611,6 +626,26 @@ namespace KTS
             }
 
             HeldItem = null;
+        }
+
+        // 거울 귀신에게 붙잡혔을 때 강제로 물건 내려놓기
+        public void DropItemForMirrorGrab()
+        {
+            if (!HasStateAuthority)
+                return;
+
+            if (HeldItem == null)
+                return;
+
+            // 진행 중인 던지기 동작 취소
+            actionItem = null;
+            ActionKind = 0;
+            PushSpeed = 0f;
+
+            // 기존 내려놓기 기능 사용
+            TryDrop();
+
+            Debug.Log("[PlayerInteraction] 거울 귀신에게 붙잡혀 물건을 떨어뜨렸습니다.");
         }
 
         // 이삿짐에서 운반 상태를 해제할 때 호출
