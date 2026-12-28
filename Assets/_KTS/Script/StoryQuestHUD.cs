@@ -1,0 +1,61 @@
+using System.Text;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace KTS
+{
+    internal sealed class StoryQuestHUD
+    {
+        private RectTransform panel;
+        private TMP_Text body;
+        private StoryQuestManager source;
+        private ulong version;
+
+        internal void Hide()
+        {
+            if (panel && panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
+        }
+
+        internal void Refresh(StoryQuestManager story, TMP_Text sample)
+        {
+            if (!story || !story.IsReady) { Hide(); return; }
+            if (panel && panel.gameObject.activeSelf && source == story && version == story.Version) return;
+            source = story;
+            version = story.Version;
+            var text = new StringBuilder();
+            int lines = 0;
+            foreach (var q in story.Quests)
+            {
+                if (!story.IsComplete(q.start)) continue;
+                int count = 0;
+                while (count < q.steps.Length && story.IsComplete(q.steps[count].eventId)) count++;
+                if (count == q.steps.Length) continue;
+                if (lines > 0) text.AppendLine();
+                text.Append("<color=#F9CF7D>").Append(q.optional ? "[선택] " : "[필수] ").Append(q.title)
+                    .Append("   ").Append(count).Append('/').Append(q.steps.Length).AppendLine("</color>");
+                text.Append(q.steps[count].text);
+                lines += 3;
+            }
+            if (lines == 0) { Hide(); return; }
+            if (!panel)
+            {
+                var go = new GameObject("StoryQuestTracker", typeof(RectTransform), typeof(Image));
+                panel = (RectTransform)go.transform;
+                panel.SetParent(sample.canvas.transform, false);
+                panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0, 0.5f);
+                panel.anchoredPosition = new Vector2(32, 0);
+                var bg = go.GetComponent<Image>();
+                bg.color = new Color(0.045f, 0.065f, 0.078f, 0.95f);
+                bg.raycastTarget = false;
+                body = OperatorDialogue.Label(panel, "Story", sample, 16, 100, 24, Color.white);
+                body.alignment = TextAlignmentOptions.MidlineLeft;
+                body.rectTransform.anchorMin = Vector2.zero;
+                body.rectTransform.offsetMin = new Vector2(22, 16);
+            }
+            panel.sizeDelta = new Vector2(416, Mathf.Min(500, 36 + 34 * lines));
+            body.text = text.ToString();
+            panel.gameObject.SetActive(true);
+        }
+    }
+}

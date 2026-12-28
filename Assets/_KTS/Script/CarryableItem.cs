@@ -337,8 +337,11 @@ namespace KTS
         }
 
         // 물건 들기
+        internal bool ReservedForStory { get; set; }
+
         public bool TryPickup(NetworkObject player)
         {
+            if (ReservedForStory) return false;
             if (!HasStateAuthority || IsPickingUp || IsFalling || player == null || !player.IsValid) return false;
             if (!pushLock.ExpiredOrNotRunning(Runner)) return false;
 
@@ -1012,7 +1015,7 @@ namespace KTS
         private NetworkObject pusher;
         private TickTimer pushLock;
         private Vector3 throwVelocity;
-        internal bool CanPush => itemSize != ItemSize.Small && !IsCarried && !IsPickingUp &&
+        internal bool CanPush => !ReservedForStory && itemSize != ItemSize.Small && !IsCarried && !IsPickingUp &&
             !IsFalling && !IsRhythmActive && !Carrier && !SecondCarrier;
 
         internal bool ReservePush(NetworkObject player)

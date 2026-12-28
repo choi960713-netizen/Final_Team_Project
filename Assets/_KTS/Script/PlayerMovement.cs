@@ -311,11 +311,14 @@ namespace KTS
                 }
 
                 // 네트워크 예측 이동
-                kcc.Move(velocity, jumpImpulse);
+                using (MaidRoomStory.ForMovement(interaction))
+                {
+                    kcc.Move(velocity, jumpImpulse);
 
-                // 이삿짐 상호작용
-                if (interaction != null)
-                    interaction.ProcessInput(input, PreviousButtons);
+                    // 이삿짐 상호작용
+                    if (interaction != null)
+                        interaction.ProcessInput(input, PreviousButtons);
+                }
 
                 // R키 리듬 입력 (Host에서만 현재 입력 틱 판정)
                 if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.Rhythm))

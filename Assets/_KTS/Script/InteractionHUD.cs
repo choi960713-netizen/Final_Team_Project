@@ -24,6 +24,9 @@ namespace KTS
         private HoldProgressRing boardRing;
         private bool showBoardProgress;
         private readonly OperatorDialogue dialogue = new();
+        private readonly DiningRoomHUD diningHUD = new();
+        private readonly MaidRoomHUD maidHUD = new();
+        private readonly StoryQuestHUD storyHUD = new();
         private bool lookingAtOperator;
 
         private void ShowBoards(EntranceBarricade boards, Collider plank, Vector3 hit)
@@ -134,14 +137,26 @@ namespace KTS
                 available = Application.isFocused && !GameOptionManager.IsOpen && !CharacterCabinet.IsOpen &&
                     !EmoteMenu.IsOpen && !DeliveryScoreboard.IsOpen;
                 if (available && Keyboard.current != null && Keyboard.current.tabKey.isPressed)
+                {
                     dialogue.Track(truck, interactionText);
-                else dialogue.HideTracker();
+                    storyHUD.Refresh(StoryQuestManager.For(runner), interactionText);
+                }
+                else
+                {
+                    dialogue.HideTracker();
+                    storyHUD.Hide();
+                }
             }
             else
             {
                 dialogue.Hide();
                 dialogue.HideTracker();
+                storyHUD.Hide();
             }
+            if (available) maidHUD.Refresh(MaidRoomStory.For(runner), playerInteraction, interactionText);
+            else maidHUD.Hide();
+            if (available) diningHUD.Refresh(DiningRoomStory.For(runner), ButlerRoomStory.For(runner), interactionText);
+            else diningHUD.Hide();
             UpdateEntranceTip(available);
             if (boardRing && boardRing.enabled != showBoardProgress)
                 boardRing.enabled = showBoardProgress;
@@ -161,6 +176,7 @@ namespace KTS
                 return;
             }
 
+            using var personalDoor = MaidRoomStory.ForMovement(playerInteraction);
             if (crosshair != null) crosshair.enabled = true;
 
             // 물건을 잡고 있거나 운반 중인 상태
@@ -249,6 +265,23 @@ namespace KTS
             }
             if (hitSomething)
             {
+                if (!playerInteraction.HeldItem && (ButlerRoomStory.For(runner)?.Prompt(hit.collider) ??
+                    DiningRoomStory.For(runner)?.Prompt(hit, playerInteraction) ??
+                    MaidRoomStory.For(runner)?.Prompt(hit.collider, playerInteraction)) is string hint)
+                {
+                    SetOutline(null);
+                    itemInfoText.text = "";
+                    interactionText.text = hint;
+                    return;
+                }
+                if (hit.collider.GetComponentInParent<StoryEventTrigger>() is StoryEventTrigger story &&
+                    story.CanUse(playerInteraction))
+                {
+                    SetOutline(null);
+                    itemInfoText.text = "";
+                    interactionText.text = story.Prompt;
+                    return;
+                }
                 if (hit.collider.GetComponentInParent<EntranceBarricade>() is EntranceBarricade boards)
                 {
                     ShowBoards(boards, hit.collider, hit.point);
@@ -413,8 +446,11 @@ namespace KTS
 
         private void OnDisable()
         {
+            diningHUD.Hide();
+            maidHUD.Hide();
             dialogue.Hide();
             dialogue.HideTracker();
+            storyHUD.Hide();
             if (entranceTip) entranceTip.SetActive(false);
             if (boardRing) boardRing.enabled = false;
             ClearUI();
