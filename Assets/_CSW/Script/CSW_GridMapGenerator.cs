@@ -27,6 +27,14 @@ public class CSW_GridMapGenerator : MonoBehaviour
     [SerializeField, Min(1)] private int minExteriorDoors = 1;
     [SerializeField, Min(1)] private int maxExteriorDoors = 1;
 
+    [Header("Visibility")]
+    [Tooltip("숨길 바닥 오브젝트. 미연결 시 생성기 자체의 Renderer만 사용.")]
+    [SerializeField] private GameObject floorObject;
+    [Tooltip("맵 생성 성공 시 바닥의 Renderer만 끈다. Collider는 유지.")]
+    [SerializeField] private bool hideFloorOnGenerate = true;
+    [Tooltip("Closed Side로 지정한 외곽면의 벽을 생성하지 않는다.")]
+    [SerializeField] private bool hideClosedSideWalls = true;
+
     [Header("Prefabs")]
     [SerializeField] private GameObject wallPrefab;
     [SerializeField] private GameObject doorWallPrefab;
@@ -140,6 +148,7 @@ public class CSW_GridMapGenerator : MonoBehaviour
         ClearGeneratedMap();
         usedSeed = mapSeed;
         generatedRoomCount = rooms.Count;
+        HideFloorVisuals();
 
         generatedRoot = new GameObject("Generated_GridWalls").transform;
         generatedRoot.SetParent(transform, false);
@@ -153,6 +162,26 @@ public class CSW_GridMapGenerator : MonoBehaviour
 
         Debug.Log($"[GridMap] 완료 | Seed: {usedSeed} | Rooms: {generatedRoomCount} | Walls: {generatedWallCount} | DoorWalls: {generatedDoorWallCount} | Pillars: {generatedPillarCount}", this);
         return true;
+    }
+
+    private void HideFloorVisuals()
+    {
+        if (!hideFloorOnGenerate) return;
+
+        if (floorObject)
+        {
+            // 바닥의 자식 MeshRenderer도 처리. GameObject/Collider는 끄지 않는다.
+            foreach (Renderer renderer in floorObject.GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = false;
+        }
+        else if (TryGetComponent<Renderer>(out Renderer floorRenderer))
+        {
+            floorRenderer.enabled = false;
+        }
+        else
+        {
+            Debug.LogWarning("[GridMap] Floor Object에 숨길 바닥을 연결해주세요.", this);
+        }
     }
 
     private bool ValidateSettings()
@@ -346,12 +375,18 @@ public class CSW_GridMapGenerator : MonoBehaviour
     private bool HasWallX(int x, int z)
     {
         if (x < 0 || x > gridSize || z < 0 || z >= gridSize) return false;
+        if (hideClosedSideWalls &&
+            ((x == 0 && closedSide == Side.West) ||
+             (x == gridSize && closedSide == Side.East))) return false;
         return x == 0 || x == gridSize || cells[x - 1, z] != cells[x, z];
     }
 
     private bool HasWallZ(int x, int z)
     {
         if (x < 0 || x >= gridSize || z < 0 || z > gridSize) return false;
+        if (hideClosedSideWalls &&
+            ((z == 0 && closedSide == Side.South) ||
+             (z == gridSize && closedSide == Side.North))) return false;
         return z == 0 || z == gridSize || cells[x, z - 1] != cells[x, z];
     }
 
