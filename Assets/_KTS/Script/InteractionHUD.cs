@@ -155,7 +155,7 @@ namespace KTS
             }
             if (available) maidHUD.Refresh(MaidRoomStory.For(runner), playerInteraction, interactionText);
             else maidHUD.Hide();
-            if (available) diningHUD.Refresh(DiningRoomStory.For(runner), interactionText);
+            if (available) diningHUD.Refresh(DiningRoomStory.For(runner), ButlerRoomStory.For(runner), interactionText);
             else diningHUD.Hide();
             UpdateEntranceTip(available);
             if (boardRing && boardRing.enabled != showBoardProgress)
@@ -265,7 +265,8 @@ namespace KTS
             }
             if (hitSomething)
             {
-                if (!playerInteraction.HeldItem && (DiningRoomStory.For(runner)?.Prompt(hit, playerInteraction) ??
+                if (!playerInteraction.HeldItem && (ButlerRoomStory.For(runner)?.Prompt(hit.collider) ??
+                    DiningRoomStory.For(runner)?.Prompt(hit, playerInteraction) ??
                     MaidRoomStory.For(runner)?.Prompt(hit.collider, playerInteraction)) is string hint)
                 {
                     SetOutline(null);

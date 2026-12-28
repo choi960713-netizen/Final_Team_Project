@@ -410253,6 +410253,7 @@ GameObject:
   - component: {fileID: 1856670105}
   - component: {fileID: 1856670106}
   - component: {fileID: 1856670107}
+  - component: {fileID: 1856670108}
   m_Layer: 0
   m_Name: West Wing Story
   m_TagString: Untagged
@@ -410296,6 +410297,7 @@ MonoBehaviour:
   - {fileID: 1856670104}
   - {fileID: 1856670106}
   - {fileID: 1856670107}
+  - {fileID: 1856670108}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &1856670104
 MonoBehaviour:
@@ -410764,7 +410766,7 @@ MonoBehaviour:
     - eventId: Butler.Ledger
       text: "\uC9D1\uC0AC \uC219\uC18C\uC758 \uBE44\uBC00 \uC7A5\uBD80 \uC870\uC0AC\uD558\uAE30"
     - eventId: Butler.UpstairsKey
-      text: "\uC695\uC2E4\uC5D0\uC11C 2\uCE35 \uC5F4\uC1E0 \uD68D\uB4DD\uD558\uAE30"
+      text: "1\uce35 \uc695\uc2e4 \uc138\uba74\ub300 \uc11c\ub78d\uc5d0\uc11c 2\uce35 \uc5f4\uc1e0 \ud68d\ub4dd\ud558\uae30"
     - eventId: Butler.Appear
       text: "\uC9D1\uC0AC \uAD6C\uC5ED\uC5D0\uC11C \uB098\uC624\uAE30"
   - title: "\uCE68\uBB35\uC758 \uB300\uAC00"
@@ -410892,6 +410894,37 @@ MonoBehaviour:
     \uC0DD\uAC01\uC774\uB2E4.\n\uC774\uD6C4\uC758 \uD398\uC774\uC9C0\uB294 \uAC80\uBD89\uC740
     \uC5BC\uB8E9\uC73C\uB85C \uC778\uD574 \uC77D\uC744 \uC218 \uC5C6\uB2E4."
   readSeconds: 18
+--- !u!114 &1856670108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b239542a3a44840b5966f8fa53f2a8a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.ButlerRoomStory
+  desk: {fileID: 722035491}
+  keyDrawer: {fileID: 1371803618}
+  ledgerText: "10\uc6d4 23\uc77c    \uc57c\uac04 \uc778\uacc4 \uae30\ub85d\n\uc2dd\ub2f9\uc5d0\uc11c \ud68c\uc218\ud55c \uc740\uc2dd\uae30 \uc5ec\uc12f \uc810. \uc7a5\ubd80\uc5d0 \uc801\ud78c \uc218\ub7c9\ubcf4\ub2e4 \ud558\ub098\uac00 \ubaa8\uc790\ub780\ub2e4. \uc624\ub298\ub3c4 \ube48\uc790\ub9ac\uc5d0 \uc2dd\uc0ac\ub97c \uc62c\ub9b0 \ud558\uc778\uc5d0\uac8c \ucc45\uc784\uc744 \ubb3c\uc5c8\ub2e4.\n\ubb38\uc744 \uc7a0\uadfc \ub4a4\uc5d0\ub3c4 \uc704\uce35\uc5d0\uc11c \uc758\uc790\ub97c \ub044\ub294 \uc18c\ub9ac\uac00 \ub4e4\ub9b0\ub2e4.\n\n\uc5f4\uc1e0 \ubcf4\uad00 \uae30\ub85d\n\ubb3c\ud488\ucc3d\uace0 \uc5f4\uc1e0\ub294 \ud5c8\ub9ac\ucda4\uc5d0 \ucc28\uace0 \ub2e4\ub2cc\ub2e4. 2\uce35 \uc5f4\uc1e0\ub294 \ub530\ub85c \uc228\uacbc\ub2e4.\n1\uce35 \uc695\uc2e4, \uac70\uc6b8\uc774 \ub2ec\ub9b0 \uc138\uba74\ub300 \uc11c\ub78d \uc548\uc774\ub2e4. \uad50\ub300 \uc804 \ubc18\ub4dc\uc2dc \ud68c\uc218\ud560 \uac83."
+  readSeconds: 18
+  quartersAndBathroom:
+    m_Center: {x: -66.65, y: 1.8, z: -60.45}
+    m_Extent: {x: 6.65, y: 2.5, z: 9.05}
+  corridorExit:
+    m_Center: {x: -66.7, y: 1.8, z: -50.3}
+    m_Extent: {x: 2.5, y: 2.5, z: 1}
+  laundryExit:
+    m_Center: {x: -58.9, y: 1.8, z: -63.5}
+    m_Extent: {x: 1, y: 2.5, z: 2.5}
+  corridorSpawn: {x: -66.7, y: 0.05, z: -47.8}
+  laundrySpawn: {x: -57.8, y: 0.05, z: -63.7}
+  butlerAiPrefab: {fileID: 0}
+  appearanceModel: {fileID: 6577554835287970177, guid: b06690fe7499a0343a7eca83a7f14c7e, type: 3}
+  idleController: {fileID: 9100000, guid: 3c146715246553748851c5af9f78b637, type: 2}
+  appearanceScale: 3.6
 --- !u!1001 &1856671000
 PrefabInstance:
   m_ObjectHideFlags: 0

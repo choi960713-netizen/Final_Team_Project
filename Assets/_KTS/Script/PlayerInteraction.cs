@@ -540,6 +540,8 @@ namespace KTS
                 return;
             }
             if (hitSomething && hit.distance <= interactionDistance &&
+                ButlerRoomStory.For(Runner) is ButlerRoomStory butler && butler.Use(hit.collider, this)) return;
+            if (hitSomething && hit.distance <= interactionDistance &&
                 DiningRoomStory.For(Runner) is DiningRoomStory dining && dining.Use(hit, this)) return;
             if (hitSomething && MaidRoomStory.For(Runner) is MaidRoomStory room &&
                 room.Use(this, hit, interactionDistance)) return;
