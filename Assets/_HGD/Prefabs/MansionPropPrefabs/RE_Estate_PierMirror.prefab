@@ -243,6 +243,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7387794443460683092
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1543699705552032895}
+  m_Layer: 0
+  m_Name: MirrorClipPlane
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1543699705552032895
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7387794443460683092}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0.094}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2059469439051662117}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &872111304871863857
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -259,6 +290,10 @@ PrefabInstance:
       propertyPath: mirrorLookTarget
       value: 
       objectReference: {fileID: 8181113186097239562}
+    - target: {fileID: 930784209078156365, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2ff643296aebff94e847b56e2e1e94ae, type: 2}
     - target: {fileID: 968442583607933593, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0
@@ -336,6 +371,10 @@ PrefabInstance:
       value: GhostHands
       objectReference: {fileID: 0}
     - target: {fileID: 4738789867168083294, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
+      propertyPath: mirrorClipPlane
+      value: 
+      objectReference: {fileID: 1543699705552032895}
+    - target: {fileID: 4738789867168083294, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
       propertyPath: 'hands.Array.data[0]'
       value: 
       objectReference: {fileID: 6778195228167706942}
@@ -379,17 +418,32 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5261140863347450619, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2ff643296aebff94e847b56e2e1e94ae, type: 2}
+    - target: {fileID: 5730647242958909451, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2ff643296aebff94e847b56e2e1e94ae, type: 2}
     - target: {fileID: 5817788401752654351, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
       propertyPath: m_LocalPosition.y
       value: -1.106
       objectReference: {fileID: 0}
+    - target: {fileID: 7966511298379586312, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2ff643296aebff94e847b56e2e1e94ae, type: 2}
     - target: {fileID: 8314106113451798152, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
       propertyPath: m_LocalPosition.y
       value: -1.1059998
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 1193146138510746900, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1543699705552032895}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9568651bf6ad76e4496803d1618e6d2c, type: 3}
 --- !u!4 &2059469439051662117 stripped
