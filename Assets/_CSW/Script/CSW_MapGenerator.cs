@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -83,6 +84,54 @@ public class CSW_MapGenerator : MonoBehaviour
     public bool useNetwork;
     public CSW_MapNetworkSync networkSync;
 
+    [Header("자동 생성 테스트 (난이도 5 고정)")]
+    [Tooltip("체크하면 난이도 선택 UI 없이 씬 시작 시 5단계 지하실을 1회 자동 생성합니다.")]
+    public bool autoGenerateLevel5 = true;
+
+    private IEnumerator Start()
+    {
+        if (!autoGenerateLevel5) yield break;
+
+        // 기존 로컬 테스트 기능도 유지한다.
+        if (!useNetwork)
+        {
+            Debug.Log("[BasementTest] 로컬 난이도 5 자동 생성", this);
+            GenerateMap(5);
+            yield break;
+        }
+
+        if (networkSync == null)
+        {
+            Debug.LogError("[BasementTest] Network Sync를 연결하세요.", this);
+            yield break;
+        }
+
+        Debug.Log("[BasementTest] Fusion 등록 대기 중...", this);
+
+        // Play 진입 후 F1/F3을 누르기 전에는 Runner가 없으므로 대기.
+        // 씬 네트워크 오브젝트가 등록되기 전에는 RPC를 호출하지 않는다.
+        while (autoGenerateLevel5 && networkSync != null &&
+               (networkSync.Object == null || !networkSync.Object.IsValid))
+        {
+            yield return null;
+        }
+
+        // NetworkSync의 Spawned 초기화가 완료된 다음 프레임에 실행한다.
+        yield return null;
+
+        if (!autoGenerateLevel5 || !useNetwork || networkSync == null ||
+            networkSync.Object == null || !networkSync.Object.IsValid)
+            yield break;
+
+        // Host/Single만 생성 요청. Client는 기존 MapNetworkSync를 통해 데이터를 수신.
+        if (!networkSync.Object.HasStateAuthority) yield break;
+
+        if (generatedMap != null) yield break;
+
+        Debug.Log("[BasementTest] Authority 난이도 5 자동 생성 요청", this);
+        GenerateMap(5);
+    }
+
     private CSW_MapModule[] prefabs;
 
     private void RefreshPrefabs()
@@ -95,7 +144,7 @@ public class CSW_MapGenerator : MonoBehaviour
         };
     }
 
-    [Header("유령 생성 (로컬 테스트)")]
+    [Header("유령 생성 (로컬 / 네트워크)")]
     public CSW_GhostSpawner ghostSpawner;
     private int localDifficulty = 1;
 
@@ -1120,10 +1169,35 @@ public class CSW_MapGenerator : MonoBehaviour
         surface.BuildNavMesh();
 
         Debug.Log("지하실 NavMesh 생성 완료");
-        // 네트워크 유령 스폰은 팀원의 권한/동기화 구현과 연동 후 적용.
+        // 로컬 테스트만 여기서 생성. 네트워크 귀신은 MapNetworkSync가 권한 확인 후 생성.
         if (!useNetwork && ghostSpawner != null && CurrentStartRoom != null)
             ghostSpawner.SpawnGhosts(generatedMap, CurrentStartRoom.transform, localDifficulty, surface.agentTypeID);
         return true;
+    }
+
+    // BuildFromData 성공 및 NavMesh Bake 이후에 네트워크 권한자가 한 번 호출.
+    public void SpawnNetworkGhosts(Fusion.NetworkRunner runner, int difficulty)
+    {
+        if (!useNetwork || networkSync == null || networkSync.Object == null ||
+            !networkSync.Object.IsValid || !networkSync.Object.HasStateAuthority ||
+            runner == null || networkSync.Runner != runner)
+            return;
+
+        if (ghostSpawner == null || generatedMap == null || CurrentStartRoom == null)
+        {
+            Debug.LogWarning("[BasementGhost] GhostSpawner 또는 생성된 맵/시작 방을 확인하세요.", this);
+            return;
+        }
+
+        NavMeshSurface surface = generatedMap.GetComponent<NavMeshSurface>();
+        if (surface == null || surface.navMeshData == null)
+        {
+            Debug.LogWarning("[BasementGhost] 생성된 NavMesh가 없습니다.", this);
+            return;
+        }
+
+        ghostSpawner.SpawnNetworkGhosts(generatedMap, CurrentStartRoom.transform,
+            difficulty, surface.agentTypeID, runner);
     }
 
     // 확정된 열린 소켓을 서로 짝지어 연결부마다 문지방 하나를 생성합니다.

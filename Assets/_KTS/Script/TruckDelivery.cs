@@ -35,6 +35,13 @@ namespace KTS
             QuestCount++;
         }
 
+        internal bool LoadingSurface(Collider other) =>
+            other == rampCollider || other.name == "LoadingFloor" ||
+            (rampHinge && other.transform.IsChildOf(rampHinge));
+
+        internal bool AllowsCarriedItem(Collider other) =>
+            LoadingSurface(other) || other.name is "LeftWall" or "RightWall" or "FrontWall";
+
         private void BindOperator()
         {
             if (operatorNpc || string.IsNullOrEmpty(operatorRootName)) return;

@@ -49,7 +49,7 @@ namespace KTS
 
         // Only State Authority performs the carry casts. Keep world geometry solid.
         private TickTimer pickupGrace;
-        private enum ContactFilter { All, IgnoreCargo, WallsOnly }
+        private enum ContactFilter { All, Carry, IgnoreCargo, WallsOnly }
 
         // 입구에 연결된 두 동상만 적용한다. 같은 모델의 일반 배송 물건은 제외한다.
         internal bool EntranceStatue { get; set; }
@@ -59,7 +59,7 @@ namespace KTS
             if (itemSize == ItemSize.Small && IsCarried) return ContactFilter.WallsOnly;
             if (startingLift || IsPickingUp || (IsCarried && !pickupGrace.ExpiredOrNotRunning(Runner)))
                 return ContactFilter.IgnoreCargo;
-            return ContactFilter.All;
+            return ContactFilter.Carry;
         }
 
         [Header("Cooperative Carry Settings")]
@@ -624,7 +624,7 @@ namespace KTS
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = groundHits[i];
-                if (!IsObstacle(hit.collider, filter) || hit.normal.y < 0.6f) continue;
+                if (!IsObstacle(hit.collider, filter, groundProbe: true) || hit.normal.y < 0.6f) continue;
                 groundY = Mathf.Max(groundY, hit.point.y);
             }
             return !float.IsNegativeInfinity(groundY);
@@ -1208,11 +1208,19 @@ namespace KTS
             transform.position += delta;
             if (stop)
             {
+                // Only authoritative flight can break the vase, never the shared prediction step.
+                bool brokeVase = itemSize == ItemSize.Small &&
+                    ButlerRoomStory.For(Runner) is ButlerRoomStory room && room.TryBreakLureFromThrow(this, hit.collider);
                 bool landed = hit.normal.y >= 0.6f && throwVelocity.y <= 0f;
                 if (landed) HandleImpact(throwVelocity.magnitude);
-                else ApplyDamage(wallDamage);
+                else
+                {
+                    ImpactNoise(true, throwVelocity.magnitude);
+                    ApplyDamage(wallDamage);
+                }
                 FallSpeed = landed ? 0f : Mathf.Max(0f, -throwVelocity.y);
-                IsFalling = !landed;
+                // A shattered vase can no longer support a throw that hit its top.
+                IsFalling = !landed || brokeVase;
                 throwVelocity = Vector3.zero;
             }
             if (transform.position.y < -20f) ResetToOriginalPosition();
@@ -1309,6 +1317,8 @@ namespace KTS
             if (!HasStateAuthority) return;
 
             bool wasCarried = IsCarried;
+            noiseCarrier = Carrier;
+            if (wasCarried && hitWall) ImpactNoise(true, 1f);
 
             // 리듬 실패 또는 E키 취소 시에도 양쪽 운반 상태 해제
             if (IsRhythmActive) RhythmResult = -1;
@@ -1330,6 +1340,8 @@ namespace KTS
                 }
             }
 
+            if (wasCarried) LiftOutOfLoadingSurface();
+
             // 모든 운반자의 상태 해제
             ClearCarriers();
 
@@ -1342,6 +1354,36 @@ namespace KTS
 
             UpdateCollider();
             Physics.SyncTransforms();
+        }
+
+        // 이미 바닥과 겹치면 아래 방향 BoxCast가 바닥을 놓칠 수 있다.
+        private void LiftOutOfLoadingSurface()
+        {
+            var scene = gameObject.scene.GetPhysicsScene();
+            var rotation = transform.rotation;
+            var center = GetCenter(transform.position, rotation);
+            var half = GetHalfSize();
+            int count = scene.OverlapBox(center, half, poseHits, rotation, obstacleMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var surface = poseHits[i];
+                if (!(surface.GetComponentInParent<TruckDelivery>() is TruckDelivery truck) ||
+                    !truck.LoadingSurface(surface)) continue;
+
+                float lift = surface.bounds.max.y - center.y + GetVerticalExtent(rotation) + 2f * Skin;
+                if (lift <= 0f) continue;
+                int hits = scene.BoxCast(center + Vector3.up * lift, half, Vector3.down, obstacleHits,
+                    rotation, lift + Skin, obstacleMask, QueryTriggerInteraction.Ignore);
+                for (int j = 0; j < hits; j++)
+                {
+                    var hit = obstacleHits[j];
+                    if (hit.collider != surface || hit.normal.y < 0.5f) continue;
+                    float correction = Mathf.Max(0f, lift - hit.distance + Skin);
+                    transform.position += Vector3.up * correction;
+                    center.y += correction;
+                    break;
+                }
+            }
         }
 
         // 운반자 초기화
@@ -1437,8 +1479,20 @@ namespace KTS
         }
 
         // 낙하 충격에 따른 데미지
+        private NetworkObject noiseCarrier;
+        private void ImpactNoise(bool wall, float speed)
+        {
+            var story = StoryQuestManager.For(Runner);
+            if (!story || !HasStateAuthority || !noiseCarrier || !noiseCarrier.IsValid) return;
+            story.ReportNoise(wall ? MansionNoiseKind.Collision : MansionNoiseKind.Drop, transform.position,
+                Mathf.Clamp(speed / 8f, 0.25f, 2f), wall ? story.Noise.collisionRadius : story.Noise.dropRadius,
+                noiseCarrier.gameObject);
+        }
+
         private void HandleImpact(float impactSpeed)
         {
+            if (impactSpeed > 0.5f) ImpactNoise(false, impactSpeed);
+            noiseCarrier = null;
             if (impactSpeed <= safeImpactSpeed) return;
 
             int damage = Mathf.CeilToInt((impactSpeed - safeImpactSpeed) * impactDamageMultiplier);
@@ -1511,13 +1565,17 @@ namespace KTS
         }
 
         // 자기 자신의 Collider 및 플레이어 제외
-        private bool IsObstacle(Collider obstacle, ContactFilter filter = ContactFilter.All)
+        private bool IsObstacle(Collider obstacle, ContactFilter filter, bool groundProbe = false)
         {
             if (obstacle == null) return false;
             if (obstacle.transform == transform || obstacle.transform.IsChildOf(transform)) return false;
             if (obstacle.GetComponentInParent<PlayerMovement>() != null) return false;
             if (itemSize != ItemSize.Small && IsFloorRug(obstacle)) return false;
             if (filter == ContactFilter.All) return true;
+            // 적재 중 이동 검사만 통과시킨다. 끄는 끝의 지면 검사와 낙하 물리는 유지한다.
+            if (!groundProbe && obstacle.GetComponentInParent<TruckDelivery>() is TruckDelivery truck &&
+                truck.AllowsCarriedItem(obstacle)) return false;
+            if (filter == ContactFilter.Carry) return true;
             if (obstacle.GetComponentInParent<CarryableItem>() != null) return false;
             if (filter == ContactFilter.IgnoreCargo) return true;
 

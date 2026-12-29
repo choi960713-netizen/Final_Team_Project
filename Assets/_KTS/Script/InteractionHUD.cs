@@ -21,6 +21,8 @@ namespace KTS
         private PlayerInteraction playerInteraction;
         private Camera mainCamera;
         private ItemOutline currentOutline;
+        private TMP_Text questItemLabel;
+        private CarryableItem inspectedItem;
         private HoldProgressRing boardRing;
         private bool showBoardProgress;
         private readonly OperatorDialogue dialogue = new();
@@ -45,6 +47,11 @@ namespace KTS
                 ? $"판자 뜯는 중   {Mathf.Max(0f, boards.HoldSeconds - seconds):0.0}초"
                 : "[E] 꾹 눌러 판자 뜯기";
             if (seconds <= 0f) return;
+            ShowHoldRing(seconds / boards.HoldSeconds);
+        }
+
+        private void ShowHoldRing(float progress)
+        {
             if (!boardRing)
             {
                 var go = new GameObject("Board Hold Gauge", typeof(RectTransform), typeof(CanvasRenderer), typeof(HoldProgressRing));
@@ -55,7 +62,7 @@ namespace KTS
                 rect.sizeDelta = new Vector2(106, 106);
                 rect.anchoredPosition = Vector2.zero;
             }
-            boardRing.SetProgress(seconds / boards.HoldSeconds);
+            boardRing.SetProgress(progress);
             showBoardProgress = true;
         }
 
@@ -127,15 +134,23 @@ namespace KTS
         {
             showBoardProgress = false;
             lookingAtOperator = false;
+            inspectedItem = null;
             UpdatePrompt();
+            UpdateQuestItemLabel();
             bool available = false;
             if (playerInteraction && playerInteraction.Object && playerInteraction.Object.IsValid && runner && runner.IsRunning &&
                 !DeathView.LocalDead && Cursor.lockState == CursorLockMode.Locked && interactionText && !playerInteraction.Shelter)
             {
                 var truck = playerInteraction.QuestTruck;
-                dialogue.Refresh(truck, interactionText, lookingAtOperator);
                 available = Application.isFocused && !GameOptionManager.IsOpen && !CharacterCabinet.IsOpen &&
                     !EmoteMenu.IsOpen && !DeliveryScoreboard.IsOpen;
+                if (available)
+                {
+                    Vector3 feet = playerInteraction.transform.position;
+                    dialogue.Refresh(truck, interactionText, lookingAtOperator, entrance && entrance.AtEntrance(feet));
+                    if (entrance) entrance.CheckFirstEntry(feet);
+                }
+                else dialogue.Hide();
                 if (available && Keyboard.current != null && Keyboard.current.tabKey.isPressed)
                 {
                     dialogue.Track(truck, interactionText);
@@ -155,7 +170,7 @@ namespace KTS
             }
             if (available) maidHUD.Refresh(MaidRoomStory.For(runner), playerInteraction, interactionText);
             else maidHUD.Hide();
-            if (available) diningHUD.Refresh(DiningRoomStory.For(runner), interactionText);
+            if (available) diningHUD.Refresh(DiningRoomStory.For(runner), ButlerRoomStory.For(runner), interactionText);
             else diningHUD.Hide();
             UpdateEntranceTip(available);
             if (boardRing && boardRing.enabled != showBoardProgress)
@@ -253,6 +268,18 @@ namespace KTS
 
             // 바라보고 있는 물건 감지
             Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            if (ButlerRoomStory.For(runner) is ButlerRoomStory theft &&
+                theft.CanReachKey(playerInteraction, new Ray(mainCamera.transform.position, ray.direction), interactionMask))
+            {
+                SetOutline(null);
+                if (itemInfoText) itemInfoText.text = "";
+                float progress = Keyboard.current != null && Keyboard.current.eKey.isPressed ?
+                    theft.Progress(playerInteraction) : 0;
+                interactionText.text = theft.Busy(playerInteraction) ? "팀원이 열쇠를 훔치는 중" :
+                    progress > 0 ? "물품창고 열쇠를 훔치는 중" : "[E] 꾹 눌러 물품창고 열쇠 훔치기";
+                if (progress > 0) ShowHoldRing(progress);
+                return;
+            }
 
             bool hitSomething = Physics.Raycast(ray, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore);
             if (playerInteraction.QuestTruck is TruckDelivery truck && truck.LookingAtOperator(ray, interactionDistance, hit))
@@ -265,7 +292,10 @@ namespace KTS
             }
             if (hitSomething)
             {
-                if (!playerInteraction.HeldItem && (DiningRoomStory.For(runner)?.Prompt(hit, playerInteraction) ??
+                var butler = ButlerRoomStory.For(runner);
+                if (!playerInteraction.HeldItem && (butler?.StorageHint(hit.collider, playerInteraction) ??
+                    butler?.Prompt(hit.collider) ??
+                    DiningRoomStory.For(runner)?.Prompt(hit, playerInteraction) ??
                     MaidRoomStory.For(runner)?.Prompt(hit.collider, playerInteraction)) is string hint)
                 {
                     SetOutline(null);
@@ -307,6 +337,7 @@ namespace KTS
                     (item.Size == ItemSize.Large ? item.HasLargeSlot : !item.IsCarried))
                 {
                     SetOutline(item.GetComponent<ItemOutline>());
+                    inspectedItem = item;
                     ShowItemInfo(item);
 
                     if (item.Size == ItemSize.Large)
@@ -362,6 +393,25 @@ namespace KTS
             return playerInteraction != null;
         }
 
+        // 시선으로 선택된 물건만 표시한다. 운반 중 고정 정보, 일반 짐, 반출 완료 물건은 제외한다.
+        private void UpdateQuestItemLabel()
+        {
+            string label = null;
+            if (inspectedItem && itemInfoText && StoryQuestManager.For(runner) is StoryQuestManager story)
+                label = story.East.RequiredLabel(story, inspectedItem);
+            if (label == null)
+            {
+                if (questItemLabel && questItemLabel.enabled) questItemLabel.enabled = false;
+                return;
+            }
+
+            if (!questItemLabel)
+                questItemLabel = OperatorDialogue.Label(itemInfoText.rectTransform, "QuestItemLabel",
+                    itemInfoText, -42, 36, 26, new Color32(255, 213, 103, 255));
+            if (questItemLabel.text != label) questItemLabel.text = label;
+            if (!questItemLabel.enabled) questItemLabel.enabled = true;
+        }
+
         private void ShowItemInfo(CarryableItem item)
         {
             if (item.Container)
@@ -385,7 +435,9 @@ namespace KTS
 
             string status = item.IsBroken ? " (파손)" : "";
 
-            itemInfoText.text = $"{item.ItemName} ({sizeName}){status}\n" +
+            string treasure = ButlerRoomStory.For(runner)?.IsValuable(item) == true ?
+                "<color=#FFD36A>[귀중품]</color> " : "";
+            itemInfoText.text = $"{treasure}{item.ItemName} ({sizeName}){status}\n" +
                                 $"무게 : {item.Weight:0.#}kg | 가치 : {item.Value} G\n" +
                                 $"<color={durabilityColor}>내구도 : {durabilityPercent}%</color>";
         }
@@ -445,6 +497,7 @@ namespace KTS
 
         private void OnDisable()
         {
+            if (questItemLabel) questItemLabel.enabled = false;
             diningHUD.Hide();
             maidHUD.Hide();
             dialogue.Hide();
