@@ -146,6 +146,7 @@ namespace KTS
         private CarryableItem[] items;
         private readonly Dictionary<NetworkId, Vector3> previous = new();
         private readonly HashSet<NetworkId> live = new();
+        private readonly HashSet<NetworkId> returning = new();
         private readonly List<NetworkId> departed = new();
         [Tooltip("만찬장 지정 물건을 처음 반출할 때마다 Host에서 운반자와 누적 개수 전달")]
         public UnityEvent<GameObject, int> onDiningCargo = new();
@@ -206,6 +207,7 @@ namespace KTS
         internal void Bind(StoryQuestManager owner)
         {
             previous.Clear();
+            returning.Clear();
             Array.Clear(pickedInside, 0, pickedInside.Length);
             if (!enabled) return;
             if (bindSceneArt)
@@ -255,9 +257,16 @@ namespace KTS
                 if (longHall.Contains(p)) story.TrySignal(Hall, actor);
                 bool storage = pantry.Contains(p);
                 if (storage) story.TrySignal(Pantry, actor);
-                if (tracked && !storage && pantry.Contains(last)) story.TrySignal(Exit, actor);
-                if (entered) story.TrySignal(Return, actor);
-                if (tracked && dining && table.Contains(p) && !table.Contains(last)) story.TrySignal(Ambush, actor);
+                if (tracked && !storage && pantry.Contains(last) && story.IsComplete(Pantry))
+                {
+                    story.TrySignal(Exit, actor);
+                    returning.Add(obj.Id);
+                }
+                // 이미 만찬장에 남은 팀원이 먼저 습격을 소비하지 않도록 한다.
+                bool returningPlayer = returning.Count == 0 || returning.Contains(obj.Id);
+                if (entered && returningPlayer) story.TrySignal(Return, actor);
+                if (dining && returningPlayer && (story.WaitForTable ? table.Contains(p) : entered))
+                    story.TrySignal(Ambush, actor);
                 if (tracked && outside.Contains(p) && last.x < outside.min.x) story.TrySignal(Escape, actor);
             }
 
@@ -265,7 +274,11 @@ namespace KTS
             departed.Clear();
             foreach (var id in previous.Keys)
                 if (!live.Contains(id)) departed.Add(id);
-            foreach (var id in departed) previous.Remove(id);
+            foreach (var id in departed)
+            {
+                previous.Remove(id);
+                returning.Remove(id);
+            }
 
             for (int i = 0; i < items.Length; i++)
             {

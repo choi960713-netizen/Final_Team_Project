@@ -50,7 +50,7 @@ namespace KTS
 
         internal void ShowNext(TMP_FontAsset source)
         {
-            if (pending.Count == 0 || IsOpen || GameOptionManager.IsOpen || EmoteMenu.IsOpen ||
+            if (pending.Count == 0 || IsOpen || DocumentInventory.IsOpen || GameOptionManager.IsOpen || EmoteMenu.IsOpen ||
                 CharacterCabinet.IsOpen || NetworkManager.IsQuitting || Application.isBatchMode) return;
 
             var report = pending.Dequeue();

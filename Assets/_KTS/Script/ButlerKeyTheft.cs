@@ -19,69 +19,176 @@ namespace KTS
         [SerializeField, Min(3)] private float aiArrivalTimeout = 25;
         [SerializeField, Min(.1f)] private float standInDelay = 2;
         [SerializeField, Min(3)] private float standInCleaning = 12;
-        [Networked] private int brokenIncident { get; set; }
-        [Networked] private TickTimer vaseTimer { get; set; }
-        [Networked] private NetworkBool clearedShards { get; set; }
-        private GameObject shards;
+        [SerializeField] private MJS.VaseBreakable vaseEffects;
 
-        private bool IsLure(Collider hit) => lureVase && hit.transform.IsChildOf(lureVase);
+        [System.Serializable]
+        private struct Lure
+        {
+            public Transform vase;
+            public MJS.VaseBreakable effects;
+        }
+
+        [SerializeField] private Lure[] additionalVases = System.Array.Empty<Lure>();
+        [Networked] private int brokenMask { get; set; }
+        [Networked] private int clearedMask { get; set; }
+        [Networked] private int activeSlot { get; set; } // One-based, zero when idle.
+        private int brokenIncident, lastExpiredIncident;
+        private TickTimer vaseTimer;
+        private TickTimer nextInvestigation;
+        private readonly System.Collections.Generic.Queue<int> pendingVases = new();
+        private GameObject[] shards;
+        private TickTimer[] restoreTimers;
+        private int VaseCount => Mathf.Min(32, 1 + additionalVases.Length);
+        private Transform VaseAt(int index) => index == 0 ? lureVase : additionalVases[index - 1].vase;
+        private Transform ActiveVase => activeSlot > 0 && activeSlot <= VaseCount ? VaseAt(activeSlot - 1) : null;
+
+        private void InitVases()
+        {
+            pendingVases.Clear();
+            brokenIncident = lastExpiredIncident = 0;
+            vaseTimer = nextInvestigation = default;
+            shards = new GameObject[VaseCount];
+            restoreTimers = new TickTimer[VaseCount];
+        }
+
+        private void ReleaseVases()
+        {
+            pendingVases.Clear();
+            if (shards == null) return;
+            for (int i = 0; i < shards.Length; i++)
+            {
+                if (shards[i]) Destroy(shards[i]);
+                if (VaseAt(i)) VaseAt(i).gameObject.SetActive(true);
+            }
+            shards = null;
+        }
+
+        private int FindVase(Collider hit)
+        {
+            if (!hit) return -1;
+            for (int i = 0; i < VaseCount; i++)
+            {
+                var vase = VaseAt(i);
+                if (vase && hit.transform.IsChildOf(vase)) return i;
+            }
+            return -1;
+        }
+
+        internal bool IsLure(Collider hit) => FindVase(hit) >= 0;
+        internal bool LureReady => ready && Appeared && !StorageUnlocked && !StorageKeyHolder &&
+            story.CanSignal("Vase.Broken");
+
+        internal void CheckLureAtRelease(CarryableItem item, BoxCollider box)
+        {
+            if (!HasStateAuthority || !LureReady || !box) return;
+            for (int i = 0; i < VaseCount; i++)
+            {
+                Transform target = VaseAt(i);
+                if (!target || !target.gameObject.activeInHierarchy ||
+                    !target.TryGetComponent(out BoxCollider vase) || !vase.enabled) continue;
+                if (Physics.ComputePenetration(box, box.transform.position, box.transform.rotation,
+                    vase, vase.transform.position, vase.transform.rotation, out _, out _) &&
+                    TryBreakLureFromThrow(item, vase)) return;
+            }
+        }
 
         internal bool TryBreakLureFromThrow(CarryableItem item, Collider hit)
         {
-            if (!ready || !HasStateAuthority || !Appeared || !item || !item.HasStateAuthority ||
-                item.Runner != Runner || item.Size != ItemSize.Small || !hit || !IsLure(hit) ||
-                brokenIncident != 0 || StorageUnlocked || StorageKeyHolder || IsCleaning) return false;
-            int previous = VaseIncident;
-            ReportVaseBroken(lureVase.position);
-            if (VaseIncident == previous) return false;
-            brokenIncident = VaseIncident;
-            clearedShards = false;
-            vaseTimer = TickTimer.CreateFromSeconds(Runner, appearanceExit != 0 ? standInDelay : aiArrivalTimeout);
+            if (!HasStateAuthority || !item || !item.HasStateAuthority || item.Runner != Runner ||
+                item.Size != ItemSize.Small || !LureReady) return false;
+            int index = FindVase(hit);
+            if (index < 0 || (brokenMask & (1 << index)) != 0 || !hit.gameObject.activeInHierarchy) return false;
+            brokenMask |= 1 << index;
+            pendingVases.Enqueue(index);
             RefreshVase();
             RPC_LureNotice(false);
+            DispatchNextVase();
             return true;
+        }
+
+        // Host only. Do not overwrite the AI's current target or the running theft timer.
+        private void DispatchNextVase()
+        {
+            if (activeSlot != 0 || pendingVases.Count == 0 || IsCleaning || keyAssigned ||
+                !nextInvestigation.ExpiredOrNotRunning(Runner)) return;
+            int index = pendingVases.Peek();
+            int previous = VaseIncident;
+            ReportVaseBroken(VaseAt(index).position);
+            if (VaseIncident == previous) return; // Retry after the story event cooldown.
+            activeSlot = pendingVases.Dequeue() + 1;
+            brokenIncident = VaseIncident;
+            vaseTimer = TickTimer.CreateFromSeconds(Runner, appearanceExit != 0 ? standInDelay : aiArrivalTimeout);
+        }
+
+        private void ClearVase(int index)
+        {
+            clearedMask |= 1 << index;
+            restoreTimers[index] = TickTimer.CreateFromSeconds(Runner, vaseRetryDelay);
         }
 
         private void TickVase()
         {
-            if (brokenIncident == 0 || !lureVase || StorageUnlocked) return;
-            if (clearedShards)
+            if (brokenMask == 0) return;
+            if (keyAssigned || StorageUnlocked)
             {
-                if (!keyAssigned && vaseTimer.Expired(Runner))
-                {
-                    brokenIncident = 0;
-                    clearedShards = false;
-                    RefreshVase();
-                }
-                return;
+                while (pendingVases.Count > 0) ClearVase(pendingVases.Dequeue());
             }
-            if (IsCleaning) return;
-            if (lastCleaning != brokenIncident && VaseIncident == brokenIncident)
+            else
             {
-                if (!vaseTimer.Expired(Runner)) return;
-                if (appearanceExit != 0 && StartWindow(brokenIncident, standInCleaning))
+                for (int i = 0; i < VaseCount; i++)
                 {
-                    RPC_LureNotice(true);
-                    return;
+                    if ((clearedMask & (1 << i)) == 0 || !restoreTimers[i].Expired(Runner)) continue;
+                    clearedMask &= ~(1 << i);
+                    brokenMask &= ~(1 << i);
                 }
             }
-            clearedShards = true;
-            vaseTimer = TickTimer.CreateFromSeconds(Runner, vaseRetryDelay);
+            if (activeSlot != 0 && !IsCleaning)
+            {
+                bool finished = lastCleaning == brokenIncident;
+                if (!finished && !keyAssigned && !StorageUnlocked)
+                {
+                    if (!vaseTimer.Expired(Runner)) { RefreshVase(); return; }
+                    if (appearanceExit != 0 && StartWindow(brokenIncident, standInCleaning))
+                    {
+                        RPC_LureNotice(true);
+                        return;
+                    }
+                }
+                lastExpiredIncident = brokenIncident;
+                ClearVase(activeSlot - 1);
+                activeSlot = 0;
+                brokenIncident = 0;
+                // Allow the patrol to exit its cleaning state before receiving the next incident.
+                nextInvestigation = TickTimer.CreateFromSeconds(Runner, 1f);
+            }
             RefreshVase();
+            if (!StorageUnlocked) DispatchNextVase();
         }
 
         private void RefreshVase()
         {
-            if (!lureVase) return;
-            bool intact = brokenIncident == 0;
-            if (lureVase.gameObject.activeSelf != intact) lureVase.gameObject.SetActive(intact);
-            bool debris = !intact && !clearedShards && !StorageUnlocked;
-            if (debris && !shards && shatteredVase)
+            if (shards == null) return;
+            for (int i = 0; i < VaseCount; i++)
             {
-                shards = Instantiate(shatteredVase, lureVase.position, lureVase.rotation, lureVase.parent);
-                shards.transform.localScale = lureVase.localScale;
+                Transform vase = VaseAt(i);
+                if (!vase) continue;
+                bool intact = (brokenMask & (1 << i)) == 0;
+                bool debris = !intact && (clearedMask & (1 << i)) == 0 && !StorageUnlocked;
+                var fx = i == 0 ? vaseEffects : additionalVases[i - 1].effects;
+                if (HasStateAuthority && fx && fx.Object && fx.Object.IsValid)
+                {
+                    if (intact && fx.Shattered) fx.Restore();
+                    if (!intact && !fx.Shattered) fx.Break();
+                    if (!intact && !debris && !fx.Cleaned) fx.CleanShards();
+                }
+                if (vase.gameObject.activeSelf != intact) vase.gameObject.SetActive(intact);
+                if (debris && !shards[i] && shatteredVase)
+                {
+                    shards[i] = Instantiate(shatteredVase, vase.position, vase.rotation, vase.parent);
+                    shards[i].transform.localScale = vase.localScale;
+                }
+                if (shards[i] && shards[i].activeSelf != debris) shards[i].SetActive(debris);
             }
-            if (shards && shards.activeSelf != debris) shards.SetActive(debris);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -116,7 +223,7 @@ namespace KTS
         // Called by the trap authority at the actual break point, before despawning the vase.
         public void ReportVaseBroken(Vector3 point)
         {
-            if (!ready || !HasStateAuthority || !Appeared || IsCleaning || keyAssigned ||
+            if (!ready || !HasStateAuthority || !Appeared || activeSlot != 0 || IsCleaning || keyAssigned ||
                 story.IsComplete("Storage.Open") || !float.IsFinite(point.sqrMagnitude)) return;
             if (!story.TrySignal("Vase.Broken")) return;
             VasePosition = point;
@@ -143,7 +250,7 @@ namespace KTS
 
         private bool StartWindow(int incident, float duration)
         {
-            if (incident <= 0 || incident != VaseIncident || incident == lastCleaning || IsCleaning ||
+            if (incident <= 0 || incident != VaseIncident || incident == lastExpiredIncident || incident == lastCleaning || IsCleaning ||
                 keyAssigned || !float.IsFinite(duration) || duration <= 0 ||
                 !story.TrySignal("Butler.Cleaning")) return false;
             lastCleaning = incident;
@@ -186,6 +293,13 @@ namespace KTS
                 ResetHold();
         }
 
+        // The approach starts outside stealing range. Share only the horizontal angle.
+        internal bool InRearCone(Vector3 delta, Vector3 forward)
+        {
+            delta.y = forward.y = 0f;
+            return Vector3.Dot(delta.normalized, -forward.normalized) >= Mathf.Cos(rearHalfAngle * Mathf.Deg2Rad);
+        }
+
         // Host input and local HUD use the same geometry, including a colliderless visual stand-in.
         internal bool CanReachKey(PlayerInteraction player, Ray ray, int mask)
         {
@@ -208,9 +322,7 @@ namespace KTS
 
             Vector3 delta = player.transform.position - position;
             if (delta.sqrMagnitude > stealRange * stealRange) return false;
-            delta.y = forward.y = 0;
-            if (Vector3.Dot(delta.normalized, -forward.normalized) < Mathf.Cos(rearHalfAngle * Mathf.Deg2Rad))
-                return false;
+            if (!InRearCone(delta, forward)) return false;
             Vector3 target = position + Vector3.up * aimHeight;
             Vector3 sight = target - ray.origin;
             float along = Vector3.Dot(ray.direction, sight);

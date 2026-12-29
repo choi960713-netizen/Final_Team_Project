@@ -80,6 +80,15 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     private readonly List<GameObject> taggedPlayers = new List<GameObject>();
 
+    // Called by the host before Fusion invokes Spawned on the runtime prefab.
+    public void BindWestRoute(Transform[] points, BoxCollider first, BoxCollider second, BoxCollider exclusion)
+    {
+        waypoints = points;
+        chaseArea1 = first;
+        chaseArea2 = second;
+        maidArea = exclusion;
+    }
+
     public override void Spawned()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -207,6 +216,15 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
                 continue;
 
             Transform candidate = obj.transform;
+            if (isCleaningVase && vaseQuest && vaseQuest.IsCleaning)
+            {
+                // A tagged character model and its player root must use the same approach angle.
+                var owner = candidate.GetComponentInParent<PlayerInteraction>();
+                Vector3 feet = owner ? owner.transform.position : candidate.position;
+                if (vaseQuest.InRearCone(feet - transform.position, transform.forward))
+                    continue;
+            }
+
             if (!IsInsideChaseArea(candidate.position))
             {
                 if (debugDetection) Debug.Log("[Butler][감지 제외] 추격 영역 밖: " + obj.name);

@@ -16,6 +16,7 @@ namespace KTS
 
         public bool AimingThrow => aimedItem != null;
         public bool ThrowBlocked { get; private set; }
+        internal string LureHint { get; private set; }
 
         private void CancelAim()
         {
@@ -65,6 +66,12 @@ namespace KTS
 
             int count = local.Interaction.PreviewThrow(aimedItem, LookRotation, trajectory, out var hit);
             ThrowBlocked = count == 0;
+            LureHint = null;
+            if (hit.collider && ButlerRoomStory.For(local.Runner) is ButlerRoomStory room && room.IsLure(hit.collider))
+            {
+                if (room.LureReady) LureHint = "<color=#FFD36A>유인 항아리 명중 예상</color>  [좌클릭 떼기] 던지기";
+                else if (!room.Appeared) LureHint = "집사가 등장한 뒤에 항아리를 깰 수 있습니다";
+            }
             if (ThrowBlocked)
             {
                 impact.enabled = false;
@@ -92,14 +99,22 @@ namespace KTS
         }
 
         public Vector2 LookRotation => gameplayInput.LookRotation;
+        private PlayerMovement cameraOwner;
+        internal PlayerMovement CameraOwner
+        {
+            get => cameraOwner;
+            set { cameraOwner = value; gameplayInput.FreeLook = default; }
+        }
+        internal Vector2 FreeLook => gameplayInput.FreeLook;
 
         private void Update()
         {
             // 메뉴 활성화 중 플레이어 입력 차단
-            if (DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
+            if (DocumentInventory.IsOpen || DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                gameplayInput.FreeLook = default;
                 CancelAim();
                 return;
             }
@@ -109,6 +124,7 @@ namespace KTS
 
             if (keyboard == null || mouse == null)
             {
+                gameplayInput.FreeLook = default;
                 CancelAim();
                 return;
             }
@@ -129,6 +145,7 @@ namespace KTS
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                gameplayInput.FreeLook = default;
                 CancelAim();
                 return;
             }
@@ -172,8 +189,11 @@ namespace KTS
             // 마우스 입력 및 옵션 감도 적용
             Vector2 mouseDelta = mouse.delta.ReadValue() * GameOptionManager.MouseSensitivity;
 
-            gameplayInput.LookRotation.x -= mouseDelta.y;
-            gameplayInput.LookRotation.y += mouseDelta.x;
+            var delta = new Vector2(-mouseDelta.y, mouseDelta.x);
+            bool lookingAround = CameraOwner && CameraOwner.Object && CameraOwner.Object.IsValid &&
+                CameraOwner.UpdateViewInput(keyboard, mouse, delta, ref gameplayInput.FreeLook);
+            // KCC, interaction rays and movement use the unchanged body angles.
+            if (!lookingAround) gameplayInput.LookRotation += delta;
 
             gameplayInput.LookRotation.x = Mathf.Clamp(gameplayInput.LookRotation.x, -85f, 90f);
             gameplayInput.LookRotation.y = Mathf.DeltaAngle(0f, gameplayInput.LookRotation.y);
@@ -196,10 +216,11 @@ namespace KTS
         public GameplayInput CollectInput()
         {
             // 메뉴 활성화 중 네트워크 입력 차단
-            if (DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
+            if (DocumentInventory.IsOpen || DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                gameplayInput.FreeLook = default;
                 CancelAim();
             }
 
@@ -214,7 +235,7 @@ namespace KTS
 
             gameplayInput.Buttons.Set(PlayerButton.Crouch, false);
             gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, false);
-            gameplayInput.Buttons.Set(PlayerButton.Rhythm, Keyboard.current != null && Keyboard.current.rKey.isPressed);
+            gameplayInput.Buttons.Set(PlayerButton.Rhythm, !DocumentInventory.IsOpen && Keyboard.current != null && Keyboard.current.rKey.isPressed);
 
             return input;
         }

@@ -511,37 +511,6 @@ Transform:
   - {fileID: 7787438245015525021}
   m_Father: {fileID: 5325302813933199933}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1417550090321909623
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 366642888989206618}
-  m_Layer: 0
-  m_Name: Ghost01Waypoint_04
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &366642888989206618
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1417550090321909623}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -29.437263, y: -13.46114, z: 70.4}
-  m_LocalScale: {x: 3.500001, y: 3.5, z: 3.500001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 199226987338188480}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1596549079119465452
 GameObject:
   m_ObjectHideFlags: 0
@@ -766,77 +735,6 @@ Transform:
   - {fileID: 8076878134637193674}
   m_Father: {fileID: 5104471515847739202}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2286331129465005080
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7398750623399329454}
-  m_Layer: 0
-  m_Name: Ghost01Waypoint_01
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7398750623399329454
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2286331129465005080}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -29.438263, y: -5.4111395, z: 3.41}
-  m_LocalScale: {x: 3.500001, y: 3.5, z: 3.500001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 199226987338188480}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2414470832482745304
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 199226987338188480}
-  m_Layer: 0
-  m_Name: Ghost01Waypoints
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &199226987338188480
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2414470832482745304}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 12.365539, y: 4.3423033, z: -10.787983}
-  m_LocalScale: {x: 0.32258058, y: 0.32258067, z: 0.32258058}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 7398750623399329454}
-  - {fileID: 3888805497412552737}
-  - {fileID: 6518393551763405449}
-  - {fileID: 366642888989206618}
-  - {fileID: 5213544726483818279}
-  - {fileID: 2617777220353837505}
-  - {fileID: 1771374192275091299}
-  - {fileID: 4743429694285631874}
-  - {fileID: 8066638741478001167}
-  m_Father: {fileID: 1158012456064982419}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2505597686445421060
 GameObject:
   m_ObjectHideFlags: 0
@@ -901,37 +799,6 @@ Transform:
   - {fileID: 2133105732201494185}
   m_Father: {fileID: 3145209706222228488}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2619105713437715878
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8066638741478001167}
-  m_Layer: 0
-  m_Name: Ghost01Waypoint_09
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8066638741478001167
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2619105713437715878}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 39.19, y: -13.46114, z: 4.46}
-  m_LocalScale: {x: 3.500001, y: 3.5, z: 3.500001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 199226987338188480}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2723880296878748317
 GameObject:
   m_ObjectHideFlags: 0
@@ -963,37 +830,6 @@ Transform:
   m_Children:
   - {fileID: 2268692589931893949}
   m_Father: {fileID: 8208595858226777872}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2878665324966917946
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5213544726483818279}
-  m_Layer: 0
-  m_Name: Ghost01Waypoint_05
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5213544726483818279
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2878665324966917946}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -29.437263, y: -13.46114, z: -27.126842}
-  m_LocalScale: {x: 3.500001, y: 3.5, z: 3.500001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 199226987338188480}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2882720609901473072
 GameObject:
@@ -1090,37 +926,6 @@ Transform:
   m_Children:
   - {fileID: 7329045420538819745}
   m_Father: {fileID: 4848930865387337631}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &3128495690321365520
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3888805497412552737}
-  m_Layer: 0
-  m_Name: Ghost01Waypoint_02
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3888805497412552737
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3128495690321365520}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -29.437263, y: -5.4111395, z: 70.26}
-  m_LocalScale: {x: 3.500001, y: 3.5, z: 3.500001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 199226987338188480}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3173653667151303048
 GameObject:
@@ -1748,13 +1553,14 @@ GameObject:
   - component: {fileID: 7559208269014190513}
   - component: {fileID: 6923301112969578600}
   - component: {fileID: 194349703271628064}
+  - component: {fileID: 7903002004326745812}
   m_Layer: 11
   m_Name: GhostMaid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1158012456064982419
 Transform:
   m_ObjectHideFlags: 0
@@ -1769,7 +1575,6 @@ Transform:
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 6541079470159327995}
-  - {fileID: 199226987338188480}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!114 &8202152273819594822
@@ -1826,6 +1631,7 @@ MonoBehaviour:
   NetworkedBehaviours:
   - {fileID: 6923301112969578600}
   - {fileID: 194349703271628064}
+  - {fileID: 7903002004326745812}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &6923301112969578600
 MonoBehaviour:
@@ -1882,6 +1688,62 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GhostNetworkSync
   patrol: {fileID: 0}
   animator: {fileID: 5953492641440339378}
+--- !u!114 &7903002004326745812
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4649407851589027248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcaf13a2b6074624a83a2aac641dde02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostMaidPatrol
+  waypoints:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  patrolArea: {fileID: 0}
+  patrolSpeed: 2
+  waypointWaitTime: 3
+  navMeshSampleRadius: 2
+  crouchSoundRange: 0.5
+  walkSoundRange: 3
+  runSoundRange: 7
+  crouchSoundInterval: 1.5
+  walkSoundInterval: 0.8
+  runSoundInterval: 0.4
+  soundInvestigateTime: 1.5
+  investigateSpeed: 2.5
+  soundArrivalDistance: 1
+  soundSearchDuration: 3
+  detectionRange: 8
+  viewAngle: 100
+  eyeHeight: 1.5
+  playerHeight: 1
+  maxVerticalDifference: 1.5
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  chaseSpeed: 4
+  chaseUpdateInterval: 0.2
+  losePlayerSearchDuration: 5
+  attackRange: 1.5
+  attackAnimationDuration: 1
+  attackHitTime: 0.4
+  attackRecoveryDuration: 1.5
+  attackDamage: 1
+  animator: {fileID: 5953492641440339378}
+  animatorStateParameter: GhostState
+  idleState: 0
+  moveState: 1
+  chaseState: 2
+  attackState: 3
+  recoveryState: 0
+  debugLog: 1
+  showSoundRanges: 1
 --- !u!1 &4875299969336250515
 GameObject:
   m_ObjectHideFlags: 0
@@ -2188,37 +2050,6 @@ Transform:
   m_Children:
   - {fileID: 5834911175829386258}
   m_Father: {fileID: 7294232614158562130}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &5710130263580799586
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1771374192275091299}
-  m_Layer: 0
-  m_Name: Ghost01Waypoint_07
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1771374192275091299
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5710130263580799586}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -29.437263, y: -13.46114, z: 7.02}
-  m_LocalScale: {x: 3.500001, y: 3.5, z: 3.500001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 199226987338188480}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5762562523720174060
 GameObject:
@@ -2601,37 +2432,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3194715289027740266}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6734935728952568367
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2617777220353837505}
-  m_Layer: 0
-  m_Name: Ghost01Waypoint_06
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2617777220353837505
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6734935728952568367}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 39.19, y: -13.46114, z: 76.57}
-  m_LocalScale: {x: 3.500001, y: 3.5, z: 3.500001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 199226987338188480}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6741978187432259143
 GameObject:
   m_ObjectHideFlags: 0
@@ -2857,37 +2657,6 @@ Transform:
   m_Children:
   - {fileID: 5684965591584168301}
   m_Father: {fileID: 1639095909548153293}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &7706440946867198955
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4743429694285631874}
-  m_Layer: 0
-  m_Name: Ghost01Waypoint_08
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4743429694285631874
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7706440946867198955}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 1.76, y: -13.46114, z: -27.126842}
-  m_LocalScale: {x: 3.500001, y: 3.5, z: 3.500001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 199226987338188480}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7734055230063900913
 GameObject:
@@ -3485,35 +3254,4 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6368442613375272762}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &9221822781249182096
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6518393551763405449}
-  m_Layer: 0
-  m_Name: Ghost01Waypoint_03
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6518393551763405449
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9221822781249182096}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 34.4, y: -13.46114, z: 38.36}
-  m_LocalScale: {x: 3.500001, y: 3.5, z: 3.500001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 199226987338188480}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

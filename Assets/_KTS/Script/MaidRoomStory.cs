@@ -36,7 +36,6 @@ namespace KTS
 
         [Networked] private float WorkTime { get; set; }
         private int lastWorkTick;
-        private bool washing;
         public bool UniformWashed => ready && story.IsComplete("Laundry.Wash");
         private StoryQuestManager story;
         private float readingUntil;
@@ -155,6 +154,8 @@ namespace KTS
             return result;
         }
 
+        internal string Memo => memoText;
+        internal void DismissPreview() => readingUntil = 0;
         internal string Reading => ready && !Returned && Time.unscaledTime < readingUntil ? memoText : null;
 
         internal static MaidRoomStory For(NetworkRunner runner)
@@ -227,6 +228,13 @@ namespace KTS
             hit.transform.IsChildOf(tub);
 
         // Require a new press for each stage, and uninterrupted host ray hits while holding E.
+        public void BeginRefill()
+        {
+            if (!HasStateAuthority) return;
+            WorkTime = 0;
+            TubEffect = TickTimer.CreateFromSeconds(Runner, refillDelay);
+        }
+
         internal bool Work(PlayerInteraction player, Collider hit, bool pressed)
         {
             if (!HasStateAuthority || !IsTub(hit)) return false;
@@ -238,22 +246,27 @@ namespace KTS
                     TubEffect = TickTimer.CreateFromSeconds(Runner, inspectDelay);
                 return true;
             }
-            bool wash = story.IsComplete("Laundry.Drain");
-            if (!TubEffect.ExpiredOrNotRunning(Runner)) return true;
+            if (UniformWashed || !TubEffect.ExpiredOrNotRunning(Runner)) return true;
+            // [MJS 추가] 머리카락 제거 단계는 A/D 연타 미니게임으로 진행한다.
+            if (!story.IsComplete("Laundry.Drain"))
+            {
+                if (pressed && player.TryGetComponent(out MJS.HairRemovalMinigame hair))
+                    hair.Begin();
+                return true;
+            }
+
             int tick = (int)Runner.Tick;
             if (pressed)
             {
                 WorkTime = 0;
-                washing = wash;
             }
-            else if (WorkTime <= 0 || washing != wash || tick - lastWorkTick != 1) return true;
+            else if (WorkTime <= 0 || tick - lastWorkTick != 1) return true;
             lastWorkTick = tick;
             WorkTime += Runner.DeltaTime;
-            if (WorkTime >= (wash ? washSeconds : drainSeconds))
+            if (WorkTime >= washSeconds)
             {
                 WorkTime = 0;
-                if (story.TrySignal(wash ? "Laundry.Wash" : "Laundry.Drain", player.gameObject) && !wash)
-                    TubEffect = TickTimer.CreateFromSeconds(Runner, refillDelay);
+                story.TrySignal("Laundry.Wash", player.gameObject);
             }
             return true;
         }
@@ -274,9 +287,14 @@ namespace KTS
                     string effect = wash ? "깨끗한 물로 바뀌는 중" : "배수구 조사 중";
                     return $"{effect}  {Mathf.CeilToInt(TubEffect.RemainingTime(Runner) ?? 0f)}초";
                 }
-                string action = wash ? "유니폼 세탁" : "머리카락 제거";
-                int percent = Mathf.Clamp(Mathf.FloorToInt(100 * WorkTime / (wash ? washSeconds : drainSeconds)), 0, 100);
-                return $"[E 길게] {action}  {percent}%";
+                if (UniformWashed) return "세탁 완료 · 메이드 침대에 반납하자";
+                if (!wash)
+                {
+                    if (player.TryGetComponent(out MJS.HairRemovalMinigame hair) && hair.IsActive) return "";
+                    return "[E] 머리카락 제거 (A/D 연타)";
+                }
+                int percent = Mathf.Clamp(Mathf.FloorToInt(100 * WorkTime / washSeconds), 0, 100);
+                return $"[E 길게] 유니폼 세탁  {percent}%";
             }
             var item = hit.GetComponentInParent<CarryableItem>();
             if (!item || (item != bed && item != basket)) return null;
@@ -371,7 +389,7 @@ namespace KTS
             returned = room.Returned;
             carrying = held;
             string note = laundry == null ? room.Reading : null;
-            string text = note != null ? "메이드의 메모\n\n" + note : "";
+            string text = note != null ? "메이드의 메모    [I] 문서 보관함\n\n" + note : "";
             if (Time.unscaledTime < until) text += (note != null ? "\n\n" : "") + message;
             if (text.Length == 0) { Hide(); return; }
             if (!label)

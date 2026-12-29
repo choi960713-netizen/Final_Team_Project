@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace KTS
 {
@@ -20,6 +21,10 @@ namespace KTS
         [SerializeField] private Vector3 laundrySpawn = new Vector3(-57.8f, .05f, -63.7f);
         [Tooltip("Fusion에 등록한 집사 AI 프리팹. 비워 두면 등장용 모델만 표시합니다.")]
         [SerializeField] private NetworkObject butlerAiPrefab;
+        [SerializeField] private Transform[] patrolPoints;
+        [SerializeField] private BoxCollider chaseArea1;
+        [SerializeField] private BoxCollider chaseArea2;
+        [SerializeField] private BoxCollider maidExclusion;
         [SerializeField] private GameObject appearanceModel;
         [SerializeField] private RuntimeAnimatorController idleController;
         [SerializeField, Min(.01f)] private float appearanceScale = 3.6f;
@@ -29,6 +34,9 @@ namespace KTS
         public bool Appeared => ready && story.IsComplete("Butler.Appear");
         private bool insideWithKey;
         private GameObject visual;
+        private Vector3 spawnFloor;
+        private Quaternion spawnFacing;
+        private TickTimer spawnCheck;
 
         [Networked] public NetworkObject UpstairsKeyHolder { get; private set; }
         private StoryQuestManager story;
@@ -56,6 +64,8 @@ namespace KTS
             trackingHolder = false;
             keyAssigned = false;
             lastCleaning = 0;
+            spawnCheck = default;
+            InitVases();
             ready = desk && keyDrawer;
             if (!ready)
             {
@@ -68,9 +78,7 @@ namespace KTS
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
-            if (shards) Destroy(shards);
-            shards = null;
-            if (lureVase) lureVase.gameObject.SetActive(true);
+            ReleaseVases();
             if (visual) Destroy(visual);
             visual = null;
             if (ready) ReserveValuables(false);
@@ -106,6 +114,7 @@ namespace KTS
         public override void FixedUpdateNetwork()
         {
             if (!ready || !HasStateAuthority) return;
+            CheckSpawnFloor();
             TickTheft();
             TickVase();
             CheckStorageLoot();
@@ -138,10 +147,11 @@ namespace KTS
         private void GetPose(int exit, out Vector3 position, out Quaternion rotation)
         {
             // The stand-in uses the same pose for display and the host's rear-angle check.
-            if (lureVase && brokenIncident != 0 && brokenIncident == VaseIncident && IsCleaning)
+            var targetVase = ActiveVase;
+            if (targetVase && IsCleaning)
             {
-                position = lureVase.position + lureVase.forward * 1.2f;
-                rotation = Quaternion.LookRotation(-lureVase.forward, Vector3.up);
+                position = targetVase.position + targetVase.forward * 1.2f;
+                rotation = Quaternion.LookRotation(-targetVase.forward, Vector3.up);
                 return;
             }
             var point = exit == 1 ? corridorSpawn : laundrySpawn;
@@ -151,15 +161,75 @@ namespace KTS
             rotation = transform.rotation * (facing.sqrMagnitude > .001f ? Quaternion.LookRotation(facing) : Quaternion.identity);
         }
 
+        private void BindRoute(NetworkRunner runner, NetworkObject instance)
+        {
+            if (!instance.TryGetComponent(out JMG_GhostButlerPatrol patrol)) return;
+            patrol.BindWestRoute(patrolPoints, chaseArea1, chaseArea2, maidExclusion);
+
+            // Instantiation can attach the enabled agent to the prefab's original floor
+            // before Fusion applies the spawn pose. Rebind before patrol.Spawned sets a path.
+            var agent = instance.GetComponent<NavMeshAgent>();
+            if (!agent) return;
+            agent.enabled = false;
+            instance.transform.SetPositionAndRotation(spawnFloor, spawnFacing);
+            // JMG_GhostButlerPatrol.Spawned enables the agent on State Authority only.
+        }
+
+        private void CheckSpawnFloor()
+        {
+            if (!spawnCheck.IsRunning) return;
+            var instance = SpawnedButler;
+            if (spawnCheck.Expired(Runner) || !instance || !instance.IsValid)
+            {
+                spawnCheck = default;
+                return;
+            }
+
+            var agent = instance.GetComponent<NavMeshAgent>();
+            if (!agent || !agent.enabled || !agent.isOnNavMesh) return;
+            if (Mathf.Abs(agent.nextPosition.y - spawnFloor.y) < 2f &&
+                Mathf.Abs(instance.transform.position.y - spawnFloor.y) < 2f) return;
+
+            // Only recover a wrong-floor jump during startup, never constrain later patrols.
+            spawnCheck = default;
+            bool resume = agent.hasPath || agent.pathPending;
+            Vector3 destination = resume ? agent.destination : default;
+            if (!agent.Warp(spawnFloor))
+            {
+                Debug.LogWarning($"[Butler] NavMesh warp failed at {spawnFloor}", this);
+                return;
+            }
+            instance.transform.rotation = spawnFacing;
+            if (instance.TryGetComponent(out NetworkTransform sync))
+                sync.Teleport(spawnFloor, spawnFacing);
+            if (resume && float.IsFinite(destination.sqrMagnitude)) agent.SetDestination(destination);
+        }
+
         private void SpawnAtExit(int exit)
         {
             if (butlerAiPrefab)
             {
                 GetPose(exit, out var position, out var rotation);
-                var status = Runner.TrySpawn(butlerAiPrefab, out var spawned, position, rotation);
+                if (butlerAiPrefab.TryGetComponent(out JMG_GhostButlerPatrol _))
+                {
+                    if (!chaseArea1 || !chaseArea2 || patrolPoints == null || patrolPoints.Length == 0 ||
+                        System.Array.Exists(patrolPoints, point => !point) ||
+                        !NavMesh.SamplePosition(position, out var hit, 1.5f, NavMesh.AllAreas))
+                    {
+                        Debug.LogWarning("[Butler] Check patrol points, chase areas and spawn NavMesh.", this);
+                        appearanceExit = exit;
+                        return;
+                    }
+                    position = hit.position;
+                    spawnFloor = position;
+                    spawnFacing = rotation;
+                }
+                var status = Runner.TrySpawn(butlerAiPrefab, out var spawned, position, rotation, null, BindRoute);
                 if (spawned)
                 {
                     SpawnedButler = spawned;
+                    if (spawned.TryGetComponent(out JMG_GhostButlerPatrol _))
+                        spawnCheck = TickTimer.CreateFromSeconds(Runner, 1f);
                     return;
                 }
                 Debug.LogWarning($"집사 AI 생성 실패 ({status}). Fusion 프리팹 등록을 확인하세요.", this);
@@ -190,7 +260,7 @@ namespace KTS
             {
                 if (!Appeared) return "복도 항아리";
                 if (StorageUnlocked || StorageKeyHolder) return "이미 물품창고 열쇠를 확보했다";
-                return IsCleaning ? "집사가 청소 중이다" : "소형 이삿짐을 던져 항아리 깨기";
+                return activeSlot != 0 ? "소형 이삿짐을 던져 깨기 · 순서대로 청소" : "소형 이삿짐을 던져 항아리 깨기";
             }
             if (!LedgerRead && desk && hit.transform.IsChildOf(desk.transform))
                 return story.IsComplete("Dining.Diary") ? "[E] 집사의 비밀 장부 조사" : "책상 서랍이 잠겨 있다";
