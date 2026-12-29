@@ -28,6 +28,7 @@ namespace KTS
         private bool showBoardProgress;
         private readonly OperatorDialogue dialogue = new();
         private readonly DiningRoomHUD diningHUD = new();
+        private readonly DocumentInventory documents = new();
         private readonly MaidRoomHUD maidHUD = new();
         private readonly StoryQuestHUD storyHUD = new();
         private bool lookingAtOperator;
@@ -137,6 +138,22 @@ namespace KTS
             lookingAtOperator = false;
             inspectedItem = null;
             UpdatePrompt();
+            bool wasReading = DocumentInventory.IsOpen;
+            documents.Tick(runner, interactionText, playerInteraction && playerInteraction.Object &&
+                playerInteraction.Object.IsValid && runner && runner.IsRunning && interactionText &&
+                !DeathView.LocalDead && !playerInteraction.Shelter && !NetworkManager.IsQuitting &&
+                !GameOptionManager.IsOpen && !CharacterCabinet.IsOpen && !EmoteMenu.IsOpen && !DeliveryScoreboard.IsOpen);
+            if (DocumentInventory.IsOpen)
+            {
+                if (!wasReading)
+                {
+                    MaidRoomStory.For(runner)?.DismissPreview();
+                    diningHUD.DismissPreview(DiningRoomStory.For(runner), ButlerRoomStory.For(runner));
+                }
+                ClearUI();
+                inspectedItem = null;
+                showBoardProgress = false;
+            }
             UpdateQuestItemLabel();
             bool available = false;
             if (playerInteraction && playerInteraction.Object && playerInteraction.Object.IsValid && runner && runner.IsRunning &&
@@ -536,6 +553,7 @@ namespace KTS
 
         private void OnDisable()
         {
+            documents.Dispose();
             if (rescueNotice) rescueNotice.enabled = false;
             if (questItemLabel) questItemLabel.enabled = false;
             diningHUD.Hide();

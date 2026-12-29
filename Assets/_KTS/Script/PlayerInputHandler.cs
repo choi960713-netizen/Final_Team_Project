@@ -96,7 +96,7 @@ namespace KTS
         private void Update()
         {
             // 메뉴 활성화 중 플레이어 입력 차단
-            if (DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
+            if (DocumentInventory.IsOpen || DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
@@ -196,7 +196,7 @@ namespace KTS
         public GameplayInput CollectInput()
         {
             // 메뉴 활성화 중 네트워크 입력 차단
-            if (DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
+            if (DocumentInventory.IsOpen || DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
@@ -214,7 +214,7 @@ namespace KTS
 
             gameplayInput.Buttons.Set(PlayerButton.Crouch, false);
             gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, false);
-            gameplayInput.Buttons.Set(PlayerButton.Rhythm, Keyboard.current != null && Keyboard.current.rKey.isPressed);
+            gameplayInput.Buttons.Set(PlayerButton.Rhythm, !DocumentInventory.IsOpen && Keyboard.current != null && Keyboard.current.rKey.isPressed);
 
             return input;
         }

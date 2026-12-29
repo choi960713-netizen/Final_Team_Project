@@ -211,7 +211,7 @@ namespace KTS
         private bool ledgerOpen;
         private string displayedDiary;
 
-        private static string FormatDiary(string raw)
+        internal static string FormatDiary(string raw, string accent = "#F0C67C")
         {
             var entries = (raw ?? "").Replace("\r", "").Split(
                 new[] { "\n\n" }, System.StringSplitOptions.RemoveEmptyEntries);
@@ -220,7 +220,7 @@ namespace KTS
                 string entry = entries[i].Trim().Replace("<", "<noparse><</noparse>");
                 int end = entry.IndexOf('\n');
                 entries[i] = end < 0 ? entry :
-                    "<color=#F0C67C><b>" + entry.Substring(0, end) + "</b></color>" + entry.Substring(end);
+                    "<color=" + accent + "><b>" + entry.Substring(0, end) + "</b></color>" + entry.Substring(end);
             }
             return string.Join("<page>", entries);
         }
@@ -232,6 +232,15 @@ namespace KTS
             if (panel) panel.gameObject.SetActive(false);
         }
 
+        internal void DismissPreview(DiningRoomStory room, ButlerRoomStory butler)
+        {
+            source = room;
+            seen = room ? room.ReadUntil : 0;
+            ledgerSeen = butler ? butler.ReadUntil : 0;
+            until = 0;
+            Hide();
+        }
+
         internal void Refresh(DiningRoomStory room, ButlerRoomStory butler, TMP_Text sample)
         {
             if (source != room)
@@ -241,7 +250,6 @@ namespace KTS
                 ledgerOpen = false;
             }
             if (!room) { Hide(); return; }
-            var keys = Keyboard.current;
             float now = Time.unscaledTime;
             if (room.ReadUntil > seen)
             {
@@ -260,15 +268,6 @@ namespace KTS
             {
                 noticeSeen = butler.NoticeUntil;
                 until = 0;
-            }
-            bool openDiary = room.Read && keys != null && keys.jKey.wasPressedThisFrame;
-            bool openLedger = butler && butler.LedgerRead && keys != null && keys.lKey.wasPressedThisFrame;
-            if (openDiary || openLedger)
-            {
-                bool close = now < until && ledgerOpen == openLedger;
-                ledgerOpen = openLedger;
-                until = close ? 0 : now + (ledgerOpen ? butler.Duration : room.Duration);
-                page = 1;
             }
             bool reading = now < until && (!ledgerOpen || butler);
             bool keyNotice = butler && now < butler.NoticeUntil;
@@ -306,15 +305,15 @@ namespace KTS
                 body.ForceMeshUpdate();
             }
             int pages = Mathf.Max(1, body.textInfo.pageCount);
-            if (keys != null && pages > 1)
-            {
-                int delta = (keys.rightArrowKey.wasPressedThisFrame ? 1 : 0) -
-                    (keys.leftArrowKey.wasPressedThisFrame ? 1 : 0);
-                if (delta != 0) { page += delta; until = now + (ledgerOpen ? butler.Duration : room.Duration); }
-            }
             page = Mathf.Clamp(page, 1, pages);
+            if (pages > 1 && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+            {
+                page = page % pages + 1;
+                until = now + (ledgerOpen ? butler.Duration : room.Duration);
+            }
             body.pageToDisplay = page;
-            hint.text = (pages > 1 ? $"[좌우 방향키] {page}/{pages}     " : "") + (ledgerOpen ? "[L] 장부 닫기 / 다시 읽기" : "[J] 일기장 닫기 / 다시 읽기");
+            hint.text = (pages > 1 ? $"[우클릭] {(page == pages ? "첫 장" : "다음 장")}   {page}/{pages}     " : "") +
+                "[I] 문서 보관함";
         }
     }
 }

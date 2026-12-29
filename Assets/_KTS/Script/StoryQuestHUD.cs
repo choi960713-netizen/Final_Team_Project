@@ -11,6 +11,7 @@ namespace KTS
         private TMP_Text body;
         private StoryQuestManager source;
         private ulong version;
+        private bool emerging;
 
         internal void Hide()
         {
@@ -20,7 +21,9 @@ namespace KTS
         internal void Refresh(StoryQuestManager story, TMP_Text sample)
         {
             if (!story || !story.IsReady) { Hide(); return; }
-            if (panel && panel.gameObject.activeSelf && source == story && version == story.Version) return;
+            if (panel && panel.gameObject.activeSelf && source == story && version == story.Version &&
+                emerging == story.LadyEmerging) return;
+            emerging = story.LadyEmerging;
             source = story;
             version = story.Version;
             var text = new StringBuilder();
@@ -32,9 +35,11 @@ namespace KTS
                 while (count < q.steps.Length && story.IsComplete(q.steps[count].eventId)) count++;
                 if (count == q.steps.Length) continue;
                 if (lines > 0) text.AppendLine();
+                bool finalLady = q == story.East.route && q.steps[count].eventId is
+                    EastWingStory.Return or EastWingStory.Ambush or EastWingStory.Escape;
                 bool chef = q == story.East.route && q.steps[count].eventId == EastWingStory.Hall;
                 text.Append("<color=#F9CF7D>").Append(q.optional ? "[선택] " : "[필수] ")
-                    .Append(chef ? "동관 · 공포의 요리장" :
+                    .Append(finalLady ? "동관 · 그만 좀 쳐먹어" : chef ? "동관 · 공포의 요리장" :
                         q == story.East.route && q.steps[count].eventId == EastWingStory.Pantry ?
                         "동관 · 천장의 메이드" :
                         q == story.East.route && q.steps[count].eventId == EastWingStory.Exit ?
@@ -45,6 +50,11 @@ namespace KTS
                     text.AppendLine("포대자루는 들수록 느려지고,");
                     text.AppendLine("내려놓으면 비명이 울립니다.");
                     lines += 2;
+                }
+                if (finalLady && story.LadyActive)
+                {
+                    text.AppendLine(emerging ? "식탁 아래에서 무언가 움직입니다…" : "귀부인의 추격을 피하세요!");
+                    lines++;
                 }
                 text.Append(q.steps[count].text);
                 lines += 3;
