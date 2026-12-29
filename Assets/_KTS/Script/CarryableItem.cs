@@ -315,6 +315,7 @@ namespace KTS
         public override void Spawned()
         {
             throwVelocity = Vector3.zero;
+            fallingAfterThrow = false;
             pushLock = TickTimer.None;
             pusher = null;
             pendingCurse = false;
@@ -1042,6 +1043,21 @@ namespace KTS
         private NetworkObject pusher;
         private TickTimer pushLock;
         private Vector3 throwVelocity;
+        private bool fallingAfterThrow;
+
+        // 실제 손에서 출발하는 위치와 물리 틱 중력을 반영한다. 일반 투척 속도는 유지한다.
+        internal Vector3 AimAtLure(Transform hold, Vector3 velocity, Vector3 target)
+        {
+            Vector3 origin = GetCenter(ThrowPosition(hold, 1f), hold.rotation);
+            Vector3 offset = target - origin;
+            Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
+            float speed = Vector3.ProjectOnPlane(velocity, Vector3.up).magnitude;
+            if (speed < .1f || flat.magnitude < .15f || Vector3.Dot(flat, velocity) <= 0f) return velocity;
+            float time = flat.magnitude / speed;
+            float vertical = offset.y / time + .5f * gravity * (time + Runner.DeltaTime);
+            if (Mathf.Abs(vertical) > velocity.magnitude) return velocity;
+            return flat.normalized * speed + Vector3.up * vertical;
+        }
         internal bool CanPush => !ReservedForStory && itemSize != ItemSize.Small && !IsCarried && !IsPickingUp &&
             !IsFalling && !IsRhythmActive && !Carrier && !SecondCarrier;
 
@@ -1178,6 +1194,7 @@ namespace KTS
             if (!HasStateAuthority || itemSize != ItemSize.Small || !IsCarried || IsPickingUp || Carrier != player) return;
             BeginDrop();
             throwVelocity = velocity;
+            ButlerRoomStory.For(Runner)?.CheckLureAtRelease(this, itemCollider);
         }
 
         // Use the same tick integration and swept box for local prediction and host flight.
@@ -1248,6 +1265,7 @@ namespace KTS
                 FallSpeed = landed ? 0f : Mathf.Max(0f, -throwVelocity.y);
                 // A shattered vase can no longer support a throw that hit its top.
                 IsFalling = !landed || brokeVase;
+                fallingAfterThrow = !landed && !brokeVase;
                 throwVelocity = Vector3.zero;
             }
             if (transform.position.y < -20f) ResetToOriginalPosition();
@@ -1343,6 +1361,7 @@ namespace KTS
         {
             if (!HasStateAuthority) return;
 
+            fallingAfterThrow = false;
             bool wasCarried = IsCarried;
             if (wasCarried && pantryKind == PantryKind.CursedSack)
             {
@@ -1495,10 +1514,13 @@ namespace KTS
 
                 transform.position += Vector3.down * moveDistance;
 
+                // 벽에 맞아 수평 속도가 사라져도 처음 착지할 때까지 실제 투척으로 취급한다.
+                bool brokeVase = fallingAfterThrow && ButlerRoomStory.For(Runner) is ButlerRoomStory room &&
+                    room.TryBreakLureFromThrow(this, hit.collider);
+                fallingAfterThrow = false;
                 HandleImpact(FallSpeed);
-
                 FallSpeed = 0f;
-                IsFalling = false;
+                IsFalling = brokeVase;
             }
             else
             {
@@ -1641,6 +1663,7 @@ namespace KTS
 
             ClearCarriers();
             pendingCurse = false;
+            fallingAfterThrow = false;
             CurseTimer = TickTimer.None;
 
             IsCarried = false;

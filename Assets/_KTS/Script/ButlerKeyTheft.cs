@@ -22,15 +22,28 @@ namespace KTS
         [Networked] private int brokenIncident { get; set; }
         [Networked] private TickTimer vaseTimer { get; set; }
         [Networked] private NetworkBool clearedShards { get; set; }
+        [SerializeField] private MJS.VaseBreakable vaseEffects;
         private GameObject shards;
 
-        private bool IsLure(Collider hit) => lureVase && hit.transform.IsChildOf(lureVase);
+        internal bool IsLure(Collider hit) => hit && lureVase && hit.transform.IsChildOf(lureVase);
+
+        internal bool LureReady => ready && Appeared && lureVase && lureVase.gameObject.activeInHierarchy &&
+            brokenIncident == 0 && !StorageUnlocked && !StorageKeyHolder && !IsCleaning &&
+            story.CanSignal("Vase.Broken");
+
+        // 아주 가까이서 놓아 투척 시작점이 이미 항아리와 겹치면 BoxCast가 최초 접촉을 놓칠 수 있다.
+        internal void CheckLureAtRelease(CarryableItem item, BoxCollider box)
+        {
+            if (!HasStateAuthority || !LureReady || !box || !lureVase.TryGetComponent(out BoxCollider vase) ||
+                !vase.enabled || !Physics.ComputePenetration(box, box.transform.position, box.transform.rotation,
+                    vase, vase.transform.position, vase.transform.rotation, out _, out _)) return;
+            TryBreakLureFromThrow(item, vase);
+        }
 
         internal bool TryBreakLureFromThrow(CarryableItem item, Collider hit)
         {
-            if (!ready || !HasStateAuthority || !Appeared || !item || !item.HasStateAuthority ||
-                item.Runner != Runner || item.Size != ItemSize.Small || !hit || !IsLure(hit) ||
-                brokenIncident != 0 || StorageUnlocked || StorageKeyHolder || IsCleaning) return false;
+            if (!HasStateAuthority || !item || !item.HasStateAuthority || item.Runner != Runner ||
+                item.Size != ItemSize.Small || !IsLure(hit) || !LureReady) return false;
             int previous = VaseIncident;
             ReportVaseBroken(lureVase.position);
             if (VaseIncident == previous) return false;
@@ -74,6 +87,14 @@ namespace KTS
         {
             if (!lureVase) return;
             bool intact = brokenIncident == 0;
+            // KTS owns the throw, retry and shard visuals. Mirror only the host FX state.
+            if (HasStateAuthority && vaseEffects && vaseEffects.Object && vaseEffects.Object.IsValid)
+            {
+                if (intact && vaseEffects.Shattered) vaseEffects.Restore();
+                if (!intact && !vaseEffects.Shattered) vaseEffects.Break();
+                if (!intact && (clearedShards || StorageUnlocked) && !vaseEffects.Cleaned)
+                    vaseEffects.CleanShards();
+            }
             if (lureVase.gameObject.activeSelf != intact) lureVase.gameObject.SetActive(intact);
             bool debris = !intact && !clearedShards && !StorageUnlocked;
             if (debris && !shards && shatteredVase)

@@ -16,6 +16,7 @@ namespace KTS
 
         public bool AimingThrow => aimedItem != null;
         public bool ThrowBlocked { get; private set; }
+        internal string LureHint { get; private set; }
 
         private void CancelAim()
         {
@@ -65,6 +66,12 @@ namespace KTS
 
             int count = local.Interaction.PreviewThrow(aimedItem, LookRotation, trajectory, out var hit);
             ThrowBlocked = count == 0;
+            LureHint = null;
+            if (hit.collider && ButlerRoomStory.For(local.Runner) is ButlerRoomStory room && room.IsLure(hit.collider))
+            {
+                if (room.LureReady) LureHint = "<color=#FFD36A>유인 항아리 명중 예상</color>  [좌클릭 떼기] 던지기";
+                else if (!room.Appeared) LureHint = "집사가 등장한 뒤에 항아리를 깰 수 있습니다";
+            }
             if (ThrowBlocked)
             {
                 impact.enabled = false;

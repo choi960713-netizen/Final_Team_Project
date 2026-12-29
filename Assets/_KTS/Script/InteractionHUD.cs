@@ -215,7 +215,7 @@ namespace KTS
                 rect.anchoredPosition = Vector2.zero;
             }
             rescueNotice.enabled = true;
-            if (story.RescuePrompt(playerInteraction, mainCamera.transform.forward, out var prompt))
+            if (story.RescuePrompt(playerInteraction, InteractionRay().direction, out var prompt))
             {
                 rescueNotice.text = prompt;
                 interactionText.text = "";
@@ -226,6 +226,17 @@ namespace KTS
             {
                 rescueNotice.text = $"Player {story.MaidVictim.InputAuthority.PlayerId} 메이드 습격!  {story.MaidSecondsLeft:0.0}초\n가까이서 [E] 또는 [F] 손전등으로 계속 비추기";
             }
+        }
+
+        // The host casts from the eyes even when the local camera is behind the player.
+        private Ray InteractionRay()
+        {
+            if (runner && runner.TryGetComponent(out PlayerInputHandler input))
+            {
+                var look = input.LookRotation;
+                return new Ray(playerInteraction.RescueEye, Quaternion.Euler(look.x, look.y, 0f) * Vector3.forward);
+            }
+            return new Ray(playerInteraction.RescueEye, mainCamera.transform.forward);
         }
 
         private void UpdatePrompt()
@@ -268,11 +279,11 @@ namespace KTS
                     SetOutline(null);
                     ShowItemInfo(heldItem);
                     interactionText.text = handler.ThrowBlocked
-                        ? "던질 공간이 부족합니다" : "[좌클릭 떼기] 던지기";
+                        ? "던질 공간이 부족합니다" : handler.LureHint ?? "[좌클릭 떼기] 던지기";
                     return;
                 }
                 if (heldItem && heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp &&
-                    Physics.Raycast(mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)),
+                    Physics.Raycast(InteractionRay(),
                         out var boxHit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore) &&
                     boxHit.collider.GetComponentInParent<PackingBox>() is PackingBox box &&
                     box.Object && box.Object.IsValid)
@@ -318,9 +329,9 @@ namespace KTS
             }
 
             // 바라보고 있는 물건 감지
-            Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            Ray ray = InteractionRay();
             if (ButlerRoomStory.For(runner) is ButlerRoomStory theft &&
-                theft.CanReachKey(playerInteraction, new Ray(mainCamera.transform.position, ray.direction), interactionMask))
+                theft.CanReachKey(playerInteraction, ray, interactionMask))
             {
                 SetOutline(null);
                 if (itemInfoText) itemInfoText.text = "";
@@ -344,7 +355,8 @@ namespace KTS
             if (hitSomething)
             {
                 var butler = ButlerRoomStory.For(runner);
-                if (!playerInteraction.HeldItem && (butler?.StorageHint(hit.collider, playerInteraction) ??
+                if (!playerInteraction.HeldItem && (MJS.Candle.PromptFor(hit.collider) ??
+                    butler?.StorageHint(hit.collider, playerInteraction) ??
                     butler?.Prompt(hit.collider) ??
                     DiningRoomStory.For(runner)?.Prompt(hit, playerInteraction) ??
                     MaidRoomStory.For(runner)?.Prompt(hit.collider, playerInteraction)) is string hint)

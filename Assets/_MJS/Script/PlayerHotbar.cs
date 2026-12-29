@@ -102,7 +102,6 @@ namespace MJS
             else if (kb.digit3Key.wasPressedThisFrame) RPC_UseSlot(2);
 
             // ---- 테스트 전용: 월드 아이템이 생기기 전까지 임시로 아이템 넣기. 나중에 지울 것 ----
-            if (kb.f5Key.wasPressedThisFrame) RPC_DebugAdd((byte)ItemId.Meat);
             if (kb.f6Key.wasPressedThisFrame) RPC_DebugAdd((byte)ItemId.Battery);
         }
 
