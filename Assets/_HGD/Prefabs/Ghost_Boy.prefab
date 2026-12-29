@@ -9,12 +9,12 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5025668832370879297}
-  - component: {fileID: 4469088917989348672}
-  - component: {fileID: 5844746132890942574}
-  - component: {fileID: 6740105153655858795}
-  - component: {fileID: 1505029940096614081}
-  - component: {fileID: 3756339245019587872}
-  - component: {fileID: 3506051697111392402}
+  - component: {fileID: 6617219048598728116}
+  - component: {fileID: 6102296947570872909}
+  - component: {fileID: 7089419665294507306}
+  - component: {fileID: 7223624694880662867}
+  - component: {fileID: 5683729347717478433}
+  - component: {fileID: 9028072826049915376}
   m_Layer: 11
   m_Name: Ghost_Boy
   m_TagString: Untagged
@@ -38,7 +38,29 @@ Transform:
   - {fileID: 771230337156221143}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4469088917989348672
+--- !u!195 &6617219048598728116
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 153002183438007248}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.3
+  m_Speed: 3.5
+  m_Acceleration: 8
+  avoidancePriority: 50
+  m_AngularSpeed: 120
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 2
+  m_BaseOffset: 0
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &6102296947570872909
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -50,7 +72,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17c81c0d057a997458b805d71b69f466, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostAttackEvent
---- !u!114 &5844746132890942574
+--- !u!114 &7089419665294507306
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -114,29 +136,7 @@ MonoBehaviour:
   teleportChaseMaintainDistance: 4
   teleportChaseSampleRadius: 5
   teleportChaseHideTime: 0.08
---- !u!195 &6740105153655858795
-NavMeshAgent:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 153002183438007248}
-  m_Enabled: 1
-  m_AgentTypeID: 0
-  m_Radius: 0.3
-  m_Speed: 3.5
-  m_Acceleration: 8
-  avoidancePriority: 50
-  m_AngularSpeed: 120
-  m_StoppingDistance: 0
-  m_AutoTraverseOffMeshLink: 1
-  m_AutoBraking: 1
-  m_AutoRepath: 1
-  m_Height: 2
-  m_BaseOffset: 0
-  m_WalkableMask: 4294967295
-  m_ObstacleAvoidanceType: 4
---- !u!114 &1505029940096614081
+--- !u!114 &7223624694880662867
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -148,16 +148,16 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4287202943
+  SortKey: 4229089435
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 262402
   NestedObjects: []
   NetworkedBehaviours:
-  - {fileID: 3756339245019587872}
-  - {fileID: 3506051697111392402}
+  - {fileID: 5683729347717478433}
+  - {fileID: 9028072826049915376}
   ForceRemoteRenderTimeframe: 0
---- !u!114 &3756339245019587872
+--- !u!114 &5683729347717478433
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -198,7 +198,7 @@ MonoBehaviour:
     MinImpactfulCollisionAlignment: 0.3
     ImpactStartCorrectionTime: 0.1
     ImpactCorrectionTimeComplete: 0.3
---- !u!114 &3506051697111392402
+--- !u!114 &9028072826049915376
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -210,7 +210,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf0d653677a2d65489b12c18f9793b78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GhostNetworkSync
-  patrol: {fileID: 0}
+  patrol: {fileID: 7089419665294507306}
   animator: {fileID: 6652899888886338221}
 --- !u!1001 &952877023436402492
 PrefabInstance:

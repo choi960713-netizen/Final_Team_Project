@@ -1555,12 +1555,12 @@ GameObject:
   - component: {fileID: 194349703271628064}
   - component: {fileID: 7903002004326745812}
   m_Layer: 11
-  m_Name: GhostMaid
+  m_Name: GhostSeniorMaid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1158012456064982419
 Transform:
   m_ObjectHideFlags: 0
@@ -1686,7 +1686,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf0d653677a2d65489b12c18f9793b78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GhostNetworkSync
-  patrol: {fileID: 0}
+  patrol: {fileID: 7903002004326745812}
   animator: {fileID: 5953492641440339378}
 --- !u!114 &7903002004326745812
 MonoBehaviour:
@@ -1705,31 +1705,58 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  patrolArea: {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   patrolSpeed: 2
   waypointWaitTime: 3
-  navMeshSampleRadius: 2
-  crouchSoundRange: 0.5
-  walkSoundRange: 3
-  runSoundRange: 7
-  crouchSoundInterval: 1.5
-  walkSoundInterval: 0.8
-  runSoundInterval: 0.4
-  soundInvestigateTime: 1.5
+  sampleRadius: 2
+  activeAreas:
+  - {fileID: 0}
+  - {fileID: 0}
+  forbiddenAreas:
+  - {fileID: 0}
+  forbiddenAreaPadding: 1.5
+  detourSampleRadius: 2.5
+  debugArea: 1
+  noiseGauge: 0
+  gaugeIncreaseWalk: 5
+  gaugeIncreaseRun: 10
+  gaugeDecreaseSpeed: 2
+  rechargeUnlockThreshold: 25
+  chaseReleaseThreshold: 50
+  crouchSoundRange: 0
+  walkSoundRange: 45
+  runSoundRange: 45
+  stage1Threshold: 25
+  stage2Threshold: 50
+  stage3Threshold: 75
+  stage4Threshold: 100
+  noisePauseDuration: 1.5
+  headPivot: {fileID: 1077840782748506111}
+  gazeDuration: 3
+  gazeTurnSpeed: 180
   investigateSpeed: 2.5
   soundArrivalDistance: 1
-  soundSearchDuration: 3
-  detectionRange: 8
-  viewAngle: 100
-  eyeHeight: 1.5
-  playerHeight: 1
-  maxVerticalDifference: 1.5
-  obstacleMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
   chaseSpeed: 4
+  stage4VisionRange: 10
+  stage4VisionAngle: 120
+  stage4VisionDuration: 5
+  detectionRange: 5
+  fieldOfViewAngle: 50
+  eyeHeight: 3
+  playerHeight: 3
+  maxVerticalDifference: 3
   chaseUpdateInterval: 0.2
-  losePlayerSearchDuration: 5
   attackRange: 1.5
   attackAnimationDuration: 1
   attackHitTime: 0.4
@@ -1739,11 +1766,11 @@ MonoBehaviour:
   animatorStateParameter: GhostState
   idleState: 0
   moveState: 1
+  gazeState: 0
   chaseState: 2
   attackState: 3
   recoveryState: 0
-  debugLog: 1
-  showSoundRanges: 1
+  debugMode: 1
 --- !u!1 &4875299969336250515
 GameObject:
   m_ObjectHideFlags: 0

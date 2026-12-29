@@ -1,108 +1,141 @@
 ﻿
 using Fusion;
 using Fusion.Addons.SimpleKCC;
-using KTS;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using System.Collections.Generic;
+using KTS;
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 {
     private enum MaidState
     {
-        Patrol,
-        SoundWait,
-        Investigate,
-        Search,
-        Return,
-        Chase,
-        Attack,
-        Recovery
+        Patrol, NoisePause, Gaze, Investigate,
+        SoundChase, Chase, Attack, Recovery
     }
 
-    [Header("Patrol")]
+    [Header("Random Patrol")]
     [SerializeField] private Transform[] waypoints;
-    [SerializeField] private BoxCollider patrolArea;
-    [SerializeField, Min(0.1f)] private float patrolSpeed = 2f;
-    [SerializeField, Min(0f)] private float waypointWaitTime = 3f;
-    [SerializeField, Min(0.1f)] private float navMeshSampleRadius = 2f;
+    [SerializeField] private float patrolSpeed = 2f;
+    [SerializeField] private float waypointWaitTime = 3f;
+    [SerializeField] private float sampleRadius = 2f;
 
-    [Header("Sound Detection")]
-    [SerializeField, Min(0f)] private float crouchSoundRange = 0.5f;
-    [SerializeField, Min(0f)] private float walkSoundRange = 3f;
-    [SerializeField, Min(0f)] private float runSoundRange = 7f;
+    [Header("Maid Active Areas")]
+    [SerializeField] private BoxCollider[] activeAreas;
 
-    [SerializeField, Min(0.05f)] private float crouchSoundInterval = 1.5f;
-    [SerializeField, Min(0.05f)] private float walkSoundInterval = 0.8f;
-    [SerializeField, Min(0.05f)] private float runSoundInterval = 0.4f;
+    [Header("Maid Forbidden Areas")]
+    [SerializeField] private BoxCollider[] forbiddenAreas;
+    [SerializeField] private float forbiddenAreaPadding = 1.5f;
+    [SerializeField] private float detourSampleRadius = 2.5f;
+    [SerializeField] private bool debugArea = true;
 
-    [SerializeField, Min(0f)] private float soundInvestigateTime = 1.5f;
-    [SerializeField, Min(0.1f)] private float investigateSpeed = 2.5f;
-    [SerializeField, Min(0.1f)] private float soundArrivalDistance = 1f;
-    [SerializeField, Min(0f)] private float soundSearchDuration = 3f;
+    [Header("Shared Noise Gauge")]
+    [SerializeField, Range(0f, 100f)] private float noiseGauge;
+    [SerializeField] private float gaugeIncreaseWalk = 5f;
+    [SerializeField] private float gaugeIncreaseRun = 10f;
+    [SerializeField] private float gaugeDecreaseSpeed = 2f;
 
-    [Header("Player Detection")]
-    [SerializeField, Min(0.1f)] private float detectionRange = 8f;
-    [SerializeField, Range(1f, 360f)] private float viewAngle = 100f;
-    [SerializeField, Min(0.1f)] private float eyeHeight = 1.5f;
-    [SerializeField, Min(0.1f)] private float playerHeight = 1f;
-    [SerializeField, Min(0f)] private float maxVerticalDifference = 1.5f;
-    [SerializeField] private LayerMask obstacleMask = ~0;
+    [Header("Noise Gauge Lock")]
+    [SerializeField] private float rechargeUnlockThreshold = 25f;
+    [SerializeField] private float chaseReleaseThreshold = 50f;
 
-    [Header("Chase")]
-    [SerializeField, Min(0.1f)] private float chaseSpeed = 4f;
-    [SerializeField, Min(0.01f)] private float chaseUpdateInterval = 0.2f;
-    [SerializeField, Min(0f)] private float losePlayerSearchDuration = 5f;
+    private bool noiseGaugeLocked;
+    private bool chaseReleasedByGauge;
+
+    [Header("Sound Detection Range")]
+    [SerializeField] private float crouchSoundRange = 0.5f;
+    [SerializeField] private float walkSoundRange = 3f;
+    [SerializeField] private float runSoundRange = 7f;
+
+    [Header("Gauge Stage Thresholds")]
+    [SerializeField] private float stage1Threshold = 25f;
+    [SerializeField] private float stage2Threshold = 50f;
+    [SerializeField] private float stage3Threshold = 75f;
+    [SerializeField] private float stage4Threshold = 100f;
+
+    [Header("Stage 1 - Noise Pause")]
+    [SerializeField] private float noisePauseDuration = 1.5f;
+
+    [Header("Stage 2 - Gaze")]
+    [SerializeField] private Transform headPivot;
+    [SerializeField] private float gazeDuration = 4f;
+    [SerializeField] private float gazeTurnSpeed = 180f;
+
+    [Header("Stage 3 - Investigation")]
+    [SerializeField] private float investigateSpeed = 2.8f;
+    [SerializeField] private float soundArrivalDistance = 1.2f;
+
+    [Header("Stage 4 - Expanded Vision")]
+    [SerializeField] private float chaseSpeed = 4.5f;
+    [SerializeField] private float stage4VisionRange = 10f;
+    [SerializeField, Range(5f, 180f)]
+    private float stage4VisionAngle = 120f;
+    [SerializeField] private float stage4VisionDuration = 5f;
+
+    [Header("Player Vision")]
+    [SerializeField] private float detectionRange = 5f;
+    [SerializeField, Range(5f, 180f)]
+    private float fieldOfViewAngle = 50f;
+    [SerializeField] private float eyeHeight = 1.5f;
+    [SerializeField] private float playerHeight = 1f;
+    [SerializeField] private float maxVerticalDifference = 1.5f;
+    [SerializeField] private float chaseUpdateInterval = 0.2f;
 
     [Header("Attack")]
-    [SerializeField, Min(0.1f)] private float attackRange = 1.5f;
-    [SerializeField, Min(0.1f)] private float attackAnimationDuration = 1f;
-    [SerializeField, Min(0f)] private float attackHitTime = 0.4f;
-    [SerializeField, Min(0f)] private float attackRecoveryDuration = 1.5f;
-    [SerializeField, Min(0)] private int attackDamage = 1;
+    [SerializeField] private float attackRange = 2f;
+    [SerializeField] private float attackAnimationDuration = 1f;
+    [SerializeField] private float attackHitTime = 0.4f;
+    [SerializeField] private float attackRecoveryDuration = 1.2f;
+    [SerializeField] private int attackDamage = 1;
 
     [Header("Animation")]
     [SerializeField] private Animator animator;
     [SerializeField] private string animatorStateParameter = "GhostState";
     [SerializeField] private int idleState = 0;
     [SerializeField] private int moveState = 1;
+    [SerializeField] private int gazeState = 0;
     [SerializeField] private int chaseState = 2;
     [SerializeField] private int attackState = 3;
     [SerializeField] private int recoveryState = 0;
 
     [Header("Debug")]
-    [SerializeField] private bool debugLog = true;
-    [SerializeField] private bool showSoundRanges = true;
+    [SerializeField] private bool debugMode = true;
 
     private NavMeshAgent agent;
     private MaidState state = MaidState.Patrol;
 
-    private readonly List<PlayerMovement> players = new();
+    private readonly List<Transform> players = new List<Transform>();
 
-    private Transform targetPlayer;
-
-    private Vector3 soundPosition;
-    private Vector3 lastKnownPlayerPosition;
-
-    private int waypointIndex;
-
-    private float timer;
+    private float stateTimer;
     private float waitTimer;
     private float destinationTimer;
     private float attackTimer;
-    private float recoveryTimer;
+    private float stage4VisionTimer;
 
+    private bool waiting;
     private bool hasAppliedDamage;
-    private bool waitingAtWaypoint;
+    private bool isDetouring;
+    private bool soundDestinationReached;
 
-    private readonly Dictionary<PlayerMovement, float> soundTimers = new();
+    private int currentStage;
+    private int previousWaypointIndex = -1;
+    private int lastLoggedGauge = -1;
+
+    private Transform targetPlayer;
+
+    private Vector3 lastSoundPosition;
+    private Vector3 gazeTargetPosition;
+    private Vector3 lastKnownPlayerPosition;
+    private Vector3 originalDestination;
+
+    public float CurrentNoiseGauge => noiseGauge;
+    public int CurrentStage => currentStage;
 
     public override void Spawned()
     {
         agent = GetComponent<NavMeshAgent>();
 
-        // AI는 Host에서만 실행
         if (!HasStateAuthority)
         {
             agent.enabled = false;
@@ -111,14 +144,29 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         if (!agent.isOnNavMesh)
         {
-            Debug.LogError("[Maid] NavMesh 위에 배치되지 않았습니다.", this);
+            Debug.LogError("[Senior Maid] NavMesh 위에 배치되어 있지 않습니다.", this);
             enabled = false;
             return;
         }
 
         if (waypoints == null || waypoints.Length == 0)
         {
-            Debug.LogError("[Maid] Waypoint를 설정해야 합니다.", this);
+            Debug.LogError("[Senior Maid] Waypoint를 등록해주세요.", this);
+            enabled = false;
+            return;
+        }
+
+        if (activeAreas == null || activeAreas.Length == 0)
+        {
+            Debug.LogError("[Senior Maid] Active Areas를 등록해주세요.", this);
+            enabled = false;
+            return;
+        }
+
+        // 집사 전용 방은 하나만 등록해도 됨
+        if (forbiddenAreas == null || forbiddenAreas.Length < 1)
+        {
+            Debug.LogError("[Senior Maid] Forbidden Area를 최소 1개 등록해주세요.", this);
             enabled = false;
             return;
         }
@@ -134,7 +182,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         agent.angularSpeed = 240f;
         agent.stoppingDistance = 0.2f;
 
-        MoveToNextWaypoint();
+        SelectRandomWaypoint();
     }
 
     private void Update()
@@ -144,16 +192,18 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             return;
 
         UpdatePlayerList();
+        UpdateNoiseGauge();
 
-        // 소음 감지와 시야 감지는 추격 중에도 수행
         if (state != MaidState.Attack &&
-            state != MaidState.Recovery)
+            state != MaidState.Recovery &&
+            state != MaidState.Chase)
         {
             Transform visible = FindVisiblePlayer();
 
-            if (visible != null && state != MaidState.Chase)
+            if (visible != null)
             {
                 StartChase(visible);
+                return;
             }
         }
 
@@ -163,20 +213,20 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
                 UpdatePatrol();
                 break;
 
-            case MaidState.SoundWait:
-                UpdateSoundWait();
+            case MaidState.NoisePause:
+                UpdateNoisePause();
+                break;
+
+            case MaidState.Gaze:
+                UpdateGaze();
                 break;
 
             case MaidState.Investigate:
                 UpdateInvestigate();
                 break;
 
-            case MaidState.Search:
-                UpdateSearch();
-                break;
-
-            case MaidState.Return:
-                UpdateReturn();
+            case MaidState.SoundChase:
+                UpdateSoundChase();
                 break;
 
             case MaidState.Chase:
@@ -191,8 +241,6 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
                 UpdateRecovery();
                 break;
         }
-
-        UpdateSoundDetection();
     }
 
     // =====================================================
@@ -203,7 +251,8 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     {
         players.Clear();
 
-        GameObject[] objects = GameObject.FindGameObjectsWithTag("Player");
+        GameObject[] objects =
+            GameObject.FindGameObjectsWithTag("Player");
 
         foreach (GameObject obj in objects)
         {
@@ -213,122 +262,556 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             PlayerMovement movement =
                 obj.GetComponentInParent<PlayerMovement>();
 
-            if (movement != null && !players.Contains(movement))
-                players.Add(movement);
+            if (movement != null &&
+                !players.Contains(movement.transform))
+                players.Add(movement.transform);
         }
     }
 
     // =====================================================
-    // SOUND DETECTION
+    // AREA CHECK
     // =====================================================
 
-    private void UpdateSoundDetection()
+    private bool IsInsideActiveArea(Vector3 position)
     {
-        if (state == MaidState.Chase ||
-            state == MaidState.Attack ||
-            state == MaidState.Recovery)
-            return;
+        if (activeAreas == null)
+            return false;
 
-        foreach (PlayerMovement player in players)
+        foreach (BoxCollider area in activeAreas)
+        {
+            if (IsInsideBoxXZ(area, position))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool IsInsideForbiddenArea(Vector3 position)
+    {
+        if (forbiddenAreas == null)
+            return false;
+
+        foreach (BoxCollider area in forbiddenAreas)
+        {
+            if (IsInsideBoxXZ(area, position))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool IsInsideBoxXZ(BoxCollider box, Vector3 position)
+    {
+        if (box == null || !box.enabled)
+            return false;
+
+        Vector3 local =
+            box.transform.InverseTransformPoint(position);
+
+        Vector3 center = box.center;
+        Vector3 half = box.size * 0.5f;
+
+        return local.x >= center.x - half.x &&
+               local.x <= center.x + half.x &&
+               local.z >= center.z - half.z &&
+               local.z <= center.z + half.z;
+    }
+
+    private bool IsValidMaidPosition(Vector3 position)
+    {
+        return IsInsideActiveArea(position) &&
+               !IsInsideForbiddenArea(position);
+    }
+
+    // =====================================================
+    // NOISE GAUGE
+    // =====================================================
+
+    private void UpdateNoiseGauge()
+    {
+        if (noiseGaugeLocked)
+        {
+            noiseGauge -= gaugeDecreaseSpeed * Time.deltaTime;
+            noiseGauge = Mathf.Clamp(noiseGauge, 0f, 100f);
+
+            if (!chaseReleasedByGauge &&
+                noiseGauge <= chaseReleaseThreshold)
+            {
+                chaseReleasedByGauge = true;
+
+                if (debugMode)
+                    Debug.Log("[Senior Maid] 50% 이하: 추격 해제", this);
+
+                ReturnToPatrol();
+            }
+
+            if (noiseGauge <= rechargeUnlockThreshold)
+            {
+                noiseGauge = rechargeUnlockThreshold;
+                noiseGaugeLocked = false;
+                chaseReleasedByGauge = false;
+                currentStage = 1;
+
+                if (debugMode)
+                    Debug.Log("[Senior Maid] 25% 이하: 게이지 잠금 해제", this);
+
+                ReturnToPatrol();
+            }
+
+            UpdateGaugeDebug();
+            return;
+        }
+
+        float strongestNoise = 0f;
+        Vector3 strongestPosition = lastSoundPosition;
+
+        foreach (Transform player in players)
         {
             if (player == null)
                 continue;
 
-            if (!IsInsidePatrolArea(player.transform.position))
+            if (!IsValidMaidPosition(player.position))
                 continue;
 
-            SimpleKCC kcc = player.GetComponent<SimpleKCC>();
+            PlayerMovement movement =
+                player.GetComponent<PlayerMovement>();
 
-            if (kcc == null)
+            SimpleKCC kcc =
+                player.GetComponent<SimpleKCC>();
+
+            if (movement == null || kcc == null)
                 continue;
 
-            Vector3 velocity = Vector3.ProjectOnPlane(
-                kcc.RealVelocity, Vector3.up);
+            Vector3 velocity =
+                Vector3.ProjectOnPlane(kcc.RealVelocity, Vector3.up);
 
             float speed = velocity.magnitude;
 
-            // 이동하지 않으면 발소리 없음
-            if (speed < 0.15f)
-            {
-                soundTimers.Remove(player);
+            if (speed < 0.2f)
                 continue;
-            }
 
-            bool crouching = player.IsCrouching;
+            float range;
+            float increase;
 
-            float soundRange;
-            float soundInterval;
-
-            if (crouching)
+            if (movement.IsCrouching)
             {
-                soundRange = crouchSoundRange;
-                soundInterval = crouchSoundInterval;
+                range = crouchSoundRange;
+                increase = 0f;
             }
             else if (speed >= 4.8f)
             {
-                soundRange = runSoundRange;
-                soundInterval = runSoundInterval;
+                range = runSoundRange;
+                increase = gaugeIncreaseRun;
             }
             else
             {
-                soundRange = walkSoundRange;
-                soundInterval = walkSoundInterval;
+                range = walkSoundRange;
+                increase = gaugeIncreaseWalk;
             }
 
-            if (!soundTimers.ContainsKey(player))
-                soundTimers[player] = 0f;
-
-            soundTimers[player] += Time.deltaTime;
-
-            if (soundTimers[player] < soundInterval)
+            if (Vector3.Distance(transform.position, player.position) > range)
                 continue;
 
-            soundTimers[player] = 0f;
+            if (increase > strongestNoise)
+            {
+                strongestNoise = increase;
+                strongestPosition = player.position;
+            }
+        }
 
-            float distance = Vector3.Distance(
-                transform.position,
-                player.transform.position);
+        if (strongestNoise > 0f)
+        {
+            noiseGauge += strongestNoise * Time.deltaTime;
+            lastSoundPosition = strongestPosition;
+        }
+        else
+        {
+            noiseGauge -= gaugeDecreaseSpeed * Time.deltaTime;
+        }
 
-            if (distance > soundRange)
-                continue;
+        noiseGauge = Mathf.Clamp(noiseGauge, 0f, 100f);
 
-            // 소리가 발생한 위치 확인
-            HearSound(player.transform.position, soundRange, distance);
+        if (noiseGauge >= 100f)
+        {
+            noiseGauge = 100f;
+            noiseGaugeLocked = true;
+            chaseReleasedByGauge = false;
+
+            if (debugMode)
+                Debug.Log("[Senior Maid] 100% 도달: 게이지 잠금", this);
+        }
+
+        UpdateStage();
+        UpdateGaugeDebug();
+    }
+
+    private void UpdateGaugeDebug()
+    {
+        if (!debugMode)
+            return;
+
+        int value = Mathf.FloorToInt(noiseGauge);
+
+        if (value != lastLoggedGauge)
+        {
+            Debug.Log(
+                $"[Senior Maid] 게이지: {value}% / 단계: {currentStage} / 잠금: {noiseGaugeLocked}",
+                this);
+
+            lastLoggedGauge = value;
         }
     }
 
-    private void HearSound(
-        Vector3 position,
-        float soundRange,
-        float distance)
+    // =====================================================
+    // STAGE
+    // =====================================================
+
+    private void UpdateStage()
     {
+        int newStage = 0;
+
+        if (noiseGauge >= stage4Threshold)
+            newStage = 4;
+        else if (noiseGauge >= stage3Threshold)
+            newStage = 3;
+        else if (noiseGauge >= stage2Threshold)
+            newStage = 2;
+        else if (noiseGauge >= stage1Threshold)
+            newStage = 1;
+
+        if (newStage == currentStage)
+            return;
+
+        int oldStage = currentStage;
+        currentStage = newStage;
+
+        // 게이지 하락 시 행동 재실행 금지
+        if (newStage <= oldStage)
+            return;
+
         if (state == MaidState.Chase ||
             state == MaidState.Attack ||
             state == MaidState.Recovery)
             return;
 
-        if (distance > soundRange)
+        ApplyStageBehavior(newStage);
+    }
+
+    private void ApplyStageBehavior(int stage)
+    {
+        if (stage == 1)
+        {
+            StartNoisePause();
             return;
+        }
 
-        if (!TrySampleInsidePatrol(position, out Vector3 point))
+        if (stage == 2)
+        {
+            StartGaze();
             return;
+        }
 
-        soundPosition = point;
+        if (stage == 3)
+        {
+            StartInvestigation();
+            return;
+        }
 
-        state = MaidState.Investigate;
-        timer = soundInvestigateTime;
+        if (stage == 4)
+            StartSoundChase();
+    }
+
+    // =====================================================
+    // STAGE 1
+    // =====================================================
+
+    private void StartNoisePause()
+    {
+        state = MaidState.NoisePause;
+        stateTimer = noisePauseDuration;
 
         agent.isStopped = true;
         agent.ResetPath();
 
         SetAnimation(idleState);
 
-        if (debugLog)
+        if (debugMode)
+            Debug.Log("[Senior Maid] 1단계: 소음 감지 후 잠시 정지", this);
+    }
+
+    private void UpdateNoisePause()
+    {
+        stateTimer -= Time.deltaTime;
+
+        if (stateTimer <= 0f)
         {
-            Debug.Log(
-                "[Maid] 발소리 감지! 거리: " +
-                distance.ToString("F1") + "m", this);
+            if (debugMode)
+                Debug.Log("[Senior Maid] 1단계: 순찰 재개", this);
+
+            ReturnToPatrol();
         }
+    }
+
+    // =====================================================
+    // STAGE 2 - FIXED SOUND POSITION GAZE
+    // =====================================================
+
+    private void StartGaze()
+    {
+        state = MaidState.Gaze;
+        stateTimer = gazeDuration;
+
+        // 응시 시작 순간의 소음 위치를 고정
+        gazeTargetPosition = lastSoundPosition;
+
+        // 몸과 이동 정지
+        agent.isStopped = true;
+        agent.ResetPath();
+
+        // 시작하자마자 소음 위치를 바라봄
+        RotateHeadToward(gazeTargetPosition);
+
+        SetAnimation(gazeState);
+
+        if (debugMode)
+            Debug.Log("[Senior Maid] 2단계: 소음 위치 응시 시작", this);
+    }
+
+    private void UpdateGaze()
+    {
+        // 응시 중 새로운 소음이 발생해도
+        // 처음 저장한 위치만 계속 바라봄
+        RotateHeadToward(gazeTargetPosition);
+
+        stateTimer -= Time.deltaTime;
+
+        if (stateTimer <= 0f)
+        {
+            if (debugMode)
+                Debug.Log("[Senior Maid] 2단계: 응시 종료, 순찰 재개", this);
+
+            ReturnToPatrol();
+        }
+    }
+
+    // =====================================================
+    // STAGE 3 - INVESTIGATION
+    // =====================================================
+
+    private void StartInvestigation()
+    {
+        state = MaidState.Investigate;
+
+        agent.isStopped = false;
+        agent.speed = investigateSpeed;
+
+        if (TrySetSafeDestination(lastSoundPosition))
+        {
+            SetAnimation(moveState);
+        }
+        else
+        {
+            ReturnToPatrol();
+        }
+
+        if (debugMode)
+            Debug.Log("[Senior Maid] 3단계: 소음 위치 확인", this);
+    }
+
+    private void UpdateInvestigate()
+    {
+        if (agent.pathPending)
+            return;
+
+        if (!agent.hasPath ||
+            agent.pathStatus != NavMeshPathStatus.PathComplete)
+        {
+            ReturnToPatrol();
+            return;
+        }
+
+        if (agent.remainingDistance <=
+            Mathf.Max(agent.stoppingDistance, soundArrivalDistance))
+        {
+            if (debugMode)
+                Debug.Log("[Senior Maid] 3단계: 플레이어 미발견, 순찰 재개", this);
+
+            ReturnToPatrol();
+        }
+    }
+
+    // =====================================================
+    // STAGE 4 - EXPANDED VISION
+    // =====================================================
+
+    private void StartSoundChase()
+    {
+        state = MaidState.SoundChase;
+
+        agent.isStopped = false;
+        agent.speed = chaseSpeed;
+
+        stage4VisionTimer = stage4VisionDuration;
+        soundDestinationReached = false;
+
+        if (TrySetSafeDestination(lastSoundPosition))
+        {
+            SetAnimation(chaseState);
+        }
+        else
+        {
+            ReturnToPatrol();
+        }
+
+        if (debugMode)
+            Debug.Log("[Senior Maid] 4단계: 확대 시야 탐색 시작", this);
+    }
+
+    private void UpdateSoundChase()
+    {
+        // 확대 시야 시간 관리
+        if (stage4VisionTimer > 0f)
+        {
+            stage4VisionTimer -= Time.deltaTime;
+
+            if (stage4VisionTimer <= 0f)
+            {
+                stage4VisionTimer = 0f;
+
+                if (debugMode)
+                    Debug.Log("[Senior Maid] 확대 시야 종료", this);
+            }
+        }
+
+        // 확대 시야 또는 기본 시야로 플레이어 확인
+        Transform visible = FindVisiblePlayer();
+
+        if (visible != null)
+        {
+            StartChase(visible);
+            return;
+        }
+
+        if (!soundDestinationReached)
+        {
+            if (agent.pathPending)
+                return;
+
+            if (!agent.hasPath ||
+                agent.pathStatus != NavMeshPathStatus.PathComplete)
+            {
+                ReturnToPatrol();
+                return;
+            }
+
+            if (agent.remainingDistance <=
+                Mathf.Max(agent.stoppingDistance, soundArrivalDistance))
+            {
+                soundDestinationReached = true;
+
+                // 소음 위치에 도착하면 그 자리에서 탐색
+                agent.isStopped = true;
+                agent.ResetPath();
+
+                if (debugMode)
+                    Debug.Log("[Senior Maid] 소음 위치 도착: 주변 탐색", this);
+            }
+        }
+
+        // 확대 시야 시간이 끝난 뒤에도 기본 시야로 확인
+        // 기본 시야에서도 플레이어가 없으면 순찰 복귀
+        if (soundDestinationReached && stage4VisionTimer <= 0f)
+        {
+            ReturnToPatrol();
+        }
+    }
+
+    // =====================================================
+    // REAL VISION CHASE
+    // =====================================================
+
+    private void StartChase(Transform target)
+    {
+        if (target == null)
+            return;
+
+        targetPlayer = target;
+        lastKnownPlayerPosition = target.position;
+
+        state = MaidState.Chase;
+        destinationTimer = 0f;
+        waiting = false;
+
+        agent.isStopped = false;
+        agent.speed = chaseSpeed;
+        agent.ResetPath();
+
+        SetAnimation(chaseState);
+
+        if (debugMode)
+            Debug.Log("[Senior Maid] 플레이어 발견! 실제 추격 시작", this);
+    }
+
+    private void UpdateChase()
+    {
+        if (targetPlayer == null ||
+            !targetPlayer.gameObject.activeInHierarchy ||
+            !IsValidMaidPosition(targetPlayer.position))
+        {
+            BeginLastPositionSearch();
+            return;
+        }
+
+        if (!CanSeePlayer(targetPlayer))
+        {
+            BeginLastPositionSearch();
+            return;
+        }
+
+        lastKnownPlayerPosition = targetPlayer.position;
+
+        if (Vector3.Distance(transform.position, targetPlayer.position)
+            <= attackRange)
+        {
+            StartAttack();
+            return;
+        }
+
+        destinationTimer -= Time.deltaTime;
+
+        if (destinationTimer <= 0f)
+        {
+            if (!TrySetSafeDestination(targetPlayer.position))
+            {
+                BeginLastPositionSearch();
+                return;
+            }
+
+            destinationTimer = chaseUpdateInterval;
+        }
+
+        SetAnimation(chaseState);
+    }
+
+    private void BeginLastPositionSearch()
+    {
+        targetPlayer = null;
+
+        state = MaidState.Investigate;
+
+        agent.isStopped = false;
+        agent.speed = investigateSpeed;
+
+        if (!TrySetSafeDestination(lastKnownPlayerPosition))
+        {
+            ReturnToPatrol();
+            return;
+        }
+
+        if (debugMode)
+            Debug.Log("[Senior Maid] 시야 상실: 마지막 확인 위치 수색", this);
+
+        SetAnimation(moveState);
     }
 
     // =====================================================
@@ -340,176 +823,345 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (agent.pathPending)
             return;
 
-        if (agent.remainingDistance <= agent.stoppingDistance + 0.2f)
-        {
-            state = MaidState.SoundWait;
-
-            waitingAtWaypoint = true;
-            waitTimer = waypointWaitTime;
-
-            agent.isStopped = true;
-            SetAnimation(idleState);
-        }
-    }
-
-    private void UpdateSoundWait()
-    {
-        waitTimer -= Time.deltaTime;
-
-        if (waitTimer <= 0f)
-        {
-            waitingAtWaypoint = false;
-            MoveToNextWaypoint();
-        }
-    }
-
-    private void MoveToNextWaypoint()
-    {
-        if (waypoints == null || waypoints.Length == 0)
+        if (agent.hasPath &&
+            agent.remainingDistance >
+            agent.stoppingDistance + 0.2f)
             return;
 
-        for (int i = 0; i < waypoints.Length; i++)
+        if (isDetouring)
         {
-            Transform point = waypoints[waypointIndex];
+            isDetouring = false;
 
-            waypointIndex =
-                (waypointIndex + 1) % waypoints.Length;
-
-            if (point == null)
-                continue;
-
-            if (!TrySampleInsidePatrol(
-                point.position, out Vector3 destination))
-                continue;
-
-            agent.isStopped = false;
-            agent.speed = patrolSpeed;
-
-            if (agent.SetDestination(destination))
+            if (TrySetSafeDestination(originalDestination))
             {
-                state = MaidState.Patrol;
                 SetAnimation(moveState);
                 return;
             }
         }
 
-        Debug.LogWarning(
-            "[Maid] 이동 가능한 Waypoint가 없습니다.", this);
+        if (!waiting)
+        {
+            waiting = true;
+            waitTimer = waypointWaitTime;
+
+            agent.isStopped = true;
+            SetAnimation(idleState);
+            return;
+        }
+
+        waitTimer -= Time.deltaTime;
+
+        if (waitTimer <= 0f)
+        {
+            waiting = false;
+            SelectRandomWaypoint();
+        }
+    }
+
+    private void SelectRandomWaypoint()
+    {
+        if (waypoints == null || waypoints.Length == 0)
+            return;
+
+        List<int> candidates = new List<int>();
+
+        for (int i = 0; i < waypoints.Length; i++)
+        {
+            if (waypoints[i] == null)
+                continue;
+
+            if (waypoints.Length > 1 &&
+                i == previousWaypointIndex)
+                continue;
+
+            candidates.Add(i);
+        }
+
+        while (candidates.Count > 0)
+        {
+            int index = Random.Range(0, candidates.Count);
+            int selected = candidates[index];
+            candidates.RemoveAt(index);
+
+            Vector3 destination = waypoints[selected].position;
+
+            if (!IsValidMaidPosition(destination))
+                continue;
+
+            if (!TrySetSafeDestination(destination))
+                continue;
+
+            previousWaypointIndex = selected;
+            state = MaidState.Patrol;
+
+            agent.speed = patrolSpeed;
+            agent.isStopped = false;
+
+            SetAnimation(moveState);
+            return;
+        }
+
+        if (debugArea)
+            Debug.LogWarning("[Senior Maid] 안전한 순찰 Waypoint를 찾지 못했습니다.", this);
 
         agent.isStopped = true;
-        state = MaidState.SoundWait;
+        SetAnimation(idleState);
     }
-
-    // =====================================================
-    // INVESTIGATE SOUND
-    // =====================================================
-
-    private void UpdateInvestigate()
-    {
-        timer -= Time.deltaTime;
-
-        if (timer > 0f)
-        {
-            RotateToward(soundPosition);
-            return;
-        }
-
-        agent.isStopped = false;
-        agent.speed = investigateSpeed;
-
-        if (!TrySetDestination(soundPosition))
-        {
-            ReturnToPatrol();
-            return;
-        }
-
-        state = MaidState.Search;
-        timer = soundSearchDuration;
-
-        SetAnimation(moveState);
-    }
-
-    // =====================================================
-    // SEARCH
-    // =====================================================
-
-    private void UpdateSearch()
-    {
-        if (agent.pathPending)
-            return;
-
-        if (agent.remainingDistance <= soundArrivalDistance)
-        {
-            agent.isStopped = true;
-
-            RotateToward(soundPosition);
-
-            timer -= Time.deltaTime;
-
-            if (timer <= 0f)
-                ReturnToPatrol();
-        }
-    }
-
-    // =====================================================
-    // RETURN
-    // =====================================================
 
     private void ReturnToPatrol()
     {
+        state = MaidState.Patrol;
+
         targetPlayer = null;
-
-        state = MaidState.Return;
-
-        waitingAtWaypoint = false;
+        waiting = false;
+        isDetouring = false;
+        destinationTimer = 0f;
+        stage4VisionTimer = 0f;
+        soundDestinationReached = false;
 
         agent.isStopped = false;
         agent.speed = patrolSpeed;
+        agent.ResetPath();
 
-        if (!TrySetDestination(GetNearestWaypointPosition()))
+        SelectRandomWaypoint();
+    }
+
+    // =====================================================
+    // FORBIDDEN AREA PATH AVOIDANCE
+    // =====================================================
+
+    private bool TrySetSafeDestination(Vector3 destination)
+    {
+        if (!IsValidMaidPosition(destination))
+            return false;
+
+        if (!NavMesh.SamplePosition(
+            destination,
+            out NavMeshHit hit,
+            sampleRadius,
+            agent.areaMask))
+            return false;
+
+        destination = hit.position;
+
+        if (!IsValidMaidPosition(destination))
+            return false;
+
+        if (PathCrossesForbiddenArea(destination))
         {
-            MoveToNextWaypoint();
-            return;
+            if (!TryFindForbiddenAreaDetour(destination, out Vector3 detour))
+            {
+                if (debugArea)
+                    Debug.LogWarning("[Senior Maid] 금지 구역 우회 경로를 찾지 못했습니다.", this);
+
+                return false;
+            }
+
+            originalDestination = destination;
+            isDetouring = true;
+
+            return agent.SetDestination(detour);
         }
 
-        SetAnimation(moveState);
-
-        if (debugLog)
-            Debug.Log("[Maid] 순찰 경로로 복귀합니다.", this);
+        isDetouring = false;
+        return agent.SetDestination(destination);
     }
 
-    private void UpdateReturn()
+    private bool PathCrossesForbiddenArea(Vector3 destination)
     {
-        if (agent.pathPending)
-            return;
+        NavMeshPath path = new NavMeshPath();
 
-        if (agent.remainingDistance <= agent.stoppingDistance + 0.2f)
-            MoveToNextWaypoint();
+        if (!agent.CalculatePath(destination, path) ||
+            path.status != NavMeshPathStatus.PathComplete)
+            return true;
+
+        return PathCrossesForbiddenAreas(path);
     }
 
-    private Vector3 GetNearestWaypointPosition()
+    private bool PathCrossesForbiddenAreas(NavMeshPath path)
     {
-        Transform nearest = null;
-        float bestDistance = float.PositiveInfinity;
+        if (path == null || path.corners == null)
+            return true;
 
-        foreach (Transform point in waypoints)
+        foreach (BoxCollider area in forbiddenAreas)
         {
-            if (point == null)
+            if (area == null || !area.enabled)
                 continue;
 
-            float distance =
-                (point.position - transform.position).sqrMagnitude;
+            GetForbiddenRect(
+                area,
+                out float minX, out float maxX,
+                out float minZ, out float maxZ);
 
-            if (distance < bestDistance)
+            Vector3[] corners = path.corners;
+
+            for (int i = 0; i < corners.Length - 1; i++)
             {
-                bestDistance = distance;
-                nearest = point;
+                Vector3 a =
+                    area.transform.InverseTransformPoint(corners[i]);
+
+                Vector3 b =
+                    area.transform.InverseTransformPoint(corners[i + 1]);
+
+                float length = Vector2.Distance(
+                    new Vector2(a.x, a.z),
+                    new Vector2(b.x, b.z));
+
+                int steps = Mathf.Max(
+                    1,
+                    Mathf.CeilToInt(length / 0.15f));
+
+                for (int j = 0; j <= steps; j++)
+                {
+                    float t = j / (float)steps;
+
+                    float x = Mathf.Lerp(a.x, b.x, t);
+                    float z = Mathf.Lerp(a.z, b.z, t);
+
+                    if (x >= minX && x <= maxX &&
+                        z >= minZ && z <= maxZ)
+                        return true;
+                }
             }
         }
 
-        return nearest != null
-            ? nearest.position
-            : transform.position;
+        return false;
+    }
+
+    private void GetForbiddenRect(
+        BoxCollider area,
+        out float minX,
+        out float maxX,
+        out float minZ,
+        out float maxZ)
+    {
+        Vector3 center = area.center;
+        Vector3 half = area.size * 0.5f;
+        Vector3 scale = area.transform.lossyScale;
+
+        float paddingX =
+            forbiddenAreaPadding /
+            Mathf.Max(0.001f, Mathf.Abs(scale.x));
+
+        float paddingZ =
+            forbiddenAreaPadding /
+            Mathf.Max(0.001f, Mathf.Abs(scale.z));
+
+        float agentPadding = agent.radius + 0.35f;
+
+        paddingX += agentPadding /
+            Mathf.Max(0.001f, Mathf.Abs(scale.x));
+
+        paddingZ += agentPadding /
+            Mathf.Max(0.001f, Mathf.Abs(scale.z));
+
+        minX = center.x - half.x - paddingX;
+        maxX = center.x + half.x + paddingX;
+
+        minZ = center.z - half.z - paddingZ;
+        maxZ = center.z + half.z + paddingZ;
+    }
+
+    private bool TryFindForbiddenAreaDetour(
+        Vector3 destination,
+        out Vector3 bestPoint)
+    {
+        bestPoint = Vector3.zero;
+
+        float shortest = float.PositiveInfinity;
+        bool found = false;
+
+        foreach (BoxCollider area in forbiddenAreas)
+        {
+            if (area == null || !area.enabled)
+                continue;
+
+            GetForbiddenRect(
+                area,
+                out float minX, out float maxX,
+                out float minZ, out float maxZ);
+
+            float midX = (minX + maxX) * 0.5f;
+            float midZ = (minZ + maxZ) * 0.5f;
+
+            Vector3[] candidates =
+            {
+                new Vector3(minX, 0, minZ),
+                new Vector3(minX, 0, maxZ),
+                new Vector3(maxX, 0, minZ),
+                new Vector3(maxX, 0, maxZ),
+                new Vector3(minX, 0, midZ),
+                new Vector3(maxX, 0, midZ),
+                new Vector3(midX, 0, minZ),
+                new Vector3(midX, 0, maxZ)
+            };
+
+            foreach (Vector3 local in candidates)
+            {
+                Vector3 world = area.transform.TransformPoint(local);
+                world.y = transform.position.y;
+
+                if (!NavMesh.SamplePosition(
+                    world,
+                    out NavMeshHit hit,
+                    detourSampleRadius,
+                    agent.areaMask))
+                    continue;
+
+                Vector3 point = hit.position;
+
+                if (!IsValidMaidPosition(point))
+                    continue;
+
+                NavMeshPath first = new NavMeshPath();
+                NavMeshPath second = new NavMeshPath();
+
+                if (!NavMesh.CalculatePath(
+                    transform.position,
+                    point,
+                    agent.areaMask,
+                    first))
+                    continue;
+
+                if (first.status != NavMeshPathStatus.PathComplete ||
+                    PathCrossesForbiddenAreas(first))
+                    continue;
+
+                if (!NavMesh.CalculatePath(
+                    point,
+                    destination,
+                    agent.areaMask,
+                    second))
+                    continue;
+
+                if (second.status != NavMeshPathStatus.PathComplete ||
+                    PathCrossesForbiddenAreas(second))
+                    continue;
+
+                float total =
+                    GetPathLength(first) + GetPathLength(second);
+
+                if (total < shortest)
+                {
+                    shortest = total;
+                    bestPoint = point;
+                    found = true;
+                }
+            }
+        }
+
+        return found;
+    }
+
+    private float GetPathLength(NavMeshPath path)
+    {
+        float length = 0f;
+        Vector3[] corners = path.corners;
+
+        for (int i = 1; i < corners.Length; i++)
+            length += Vector3.Distance(corners[i - 1], corners[i]);
+
+        return length;
     }
 
     // =====================================================
@@ -519,35 +1171,37 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     private Transform FindVisiblePlayer()
     {
         Transform closest = null;
-        float closestDistance = detectionRange;
 
-        foreach (PlayerMovement player in players)
+        float currentRange =
+            state == MaidState.SoundChase && stage4VisionTimer > 0f
+            ? stage4VisionRange
+            : detectionRange;
+
+        float closestDistance = currentRange;
+
+        foreach (Transform player in players)
         {
-            if (player == null ||
-                !player.gameObject.activeInHierarchy)
+            if (player == null)
                 continue;
 
-            Transform candidate = player.transform;
-
-            if (!IsInsidePatrolArea(candidate.position))
+            if (!IsValidMaidPosition(player.position))
                 continue;
 
-            if (Mathf.Abs(
-                transform.position.y - candidate.position.y)
-                > maxVerticalDifference)
+            if (Mathf.Abs(transform.position.y - player.position.y) >
+                maxVerticalDifference)
                 continue;
 
-            float distance = Vector3.Distance(
-                transform.position, candidate.position);
+            float distance =
+                Vector3.Distance(transform.position, player.position);
 
             if (distance > closestDistance)
                 continue;
 
-            if (!CanSeePlayer(candidate))
+            if (!CanSeePlayer(player))
                 continue;
 
-            closest = candidate;
             closestDistance = distance;
+            closest = player;
         }
 
         return closest;
@@ -555,146 +1209,81 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private bool CanSeePlayer(Transform target)
     {
+        if (target == null ||
+            !IsValidMaidPosition(target.position))
+            return false;
+
         Vector3 origin =
             transform.position + Vector3.up * eyeHeight;
 
-        Vector3 targetPosition =
+        Vector3 targetPoint =
             target.position + Vector3.up * playerHeight;
 
-        Vector3 direction = targetPosition - origin;
-
+        Vector3 direction = targetPoint - origin;
         float distance = direction.magnitude;
 
-        if (distance <= 0.001f || distance > detectionRange)
+        bool expanded =
+            state == MaidState.SoundChase &&
+            stage4VisionTimer > 0f;
+
+        float currentRange =
+            expanded ? stage4VisionRange : detectionRange;
+
+        float currentAngle =
+            expanded ? stage4VisionAngle : fieldOfViewAngle;
+
+        if (distance <= 0.001f || distance > currentRange)
+            return false;
+
+        Vector3 horizontalDirection =
+            target.position - transform.position;
+
+        horizontalDirection.y = 0f;
+
+        Vector3 forward = transform.forward;
+        forward.y = 0f;
+
+        if (horizontalDirection.sqrMagnitude < 0.001f ||
+            forward.sqrMagnitude < 0.001f)
             return false;
 
         float angle = Vector3.Angle(
-            transform.forward,
-            direction.normalized);
+            forward.normalized,
+            horizontalDirection.normalized);
 
-        if (angle > viewAngle * 0.5f)
+        if (angle > currentAngle * 0.5f)
             return false;
 
-        if (Physics.Raycast(
+        RaycastHit[] hits = Physics.RaycastAll(
             origin,
             direction.normalized,
-            out RaycastHit hit,
-            distance,
-            obstacleMask,
-            QueryTriggerInteraction.Ignore))
-        {
-            Transform hitTransform = hit.transform;
+            distance + 0.35f,
+            ~0,
+            QueryTriggerInteraction.Ignore);
 
-            if (hitTransform == target ||
-                hitTransform.IsChildOf(target) ||
-                target.IsChildOf(hitTransform))
+        System.Array.Sort(
+            hits,
+            (a, b) => a.distance.CompareTo(b.distance));
+
+        foreach (RaycastHit hit in hits)
+        {
+            Transform h = hit.transform;
+
+            if (h == null)
+                continue;
+
+            if (h == transform || h.IsChildOf(transform))
+                continue;
+
+            if (h == target ||
+                h.IsChildOf(target) ||
+                target.IsChildOf(h))
                 return true;
 
             return false;
         }
 
-        return true;
-    }
-
-    // =====================================================
-    // CHASE
-    // =====================================================
-
-    private void StartChase(Transform target)
-    {
-        targetPlayer = target;
-
-        lastKnownPlayerPosition = target.position;
-
-        state = MaidState.Chase;
-
-        destinationTimer = 0f;
-        waitingAtWaypoint = false;
-
-        agent.isStopped = false;
-        agent.speed = chaseSpeed;
-        agent.ResetPath();
-
-        SetAnimation(chaseState);
-
-        if (debugLog)
-            Debug.Log("[Maid] 플레이어 발견! 추격 시작", this);
-    }
-
-    private void UpdateChase()
-    {
-        if (targetPlayer == null ||
-            !targetPlayer.gameObject.activeInHierarchy)
-        {
-            BeginLastPositionSearch();
-            return;
-        }
-
-        if (!IsInsidePatrolArea(targetPlayer.position))
-        {
-            BeginLastPositionSearch();
-            return;
-        }
-
-        lastKnownPlayerPosition = targetPlayer.position;
-
-        float distance = Vector3.Distance(
-            transform.position,
-            targetPlayer.position);
-
-        // 공격 거리 도달
-        if (distance <= attackRange)
-        {
-            StartAttack();
-            return;
-        }
-
-        // 시야에서 놓친 경우 마지막 위치 수색
-        if (!CanSeePlayer(targetPlayer))
-        {
-            BeginLastPositionSearch();
-            return;
-        }
-
-        destinationTimer -= Time.deltaTime;
-
-        if (destinationTimer <= 0f)
-        {
-            if (!TrySetDestination(targetPlayer.position))
-            {
-                BeginLastPositionSearch();
-                return;
-            }
-
-            destinationTimer = chaseUpdateInterval;
-        }
-
-        agent.speed = chaseSpeed;
-
-        SetAnimation(chaseState);
-    }
-
-    private void BeginLastPositionSearch()
-    {
-        targetPlayer = null;
-
-        state = MaidState.Search;
-
-        timer = losePlayerSearchDuration;
-
-        agent.isStopped = false;
-        agent.speed = investigateSpeed;
-
-        if (!TrySetDestination(lastKnownPlayerPosition))
-        {
-            ReturnToPatrol();
-            return;
-        }
-
-        SetAnimation(moveState);
-
-        if (debugLog)
-            Debug.Log("[Maid] 플레이어를 놓쳤습니다. 마지막 위치 수색", this);
+        return false;
     }
 
     // =====================================================
@@ -707,19 +1296,13 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             return;
 
         state = MaidState.Attack;
-
         attackTimer = attackAnimationDuration;
         hasAppliedDamage = false;
 
         agent.isStopped = true;
         agent.ResetPath();
 
-        RotateToward(targetPlayer.position);
-
         SetAnimation(attackState);
-
-        if (debugLog)
-            Debug.Log("[Maid] 공격 시작!", this);
     }
 
     private void UpdateAttack()
@@ -735,8 +1318,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (attackTimer <= 0f)
         {
             state = MaidState.Recovery;
-
-            recoveryTimer = attackRecoveryDuration;
+            stateTimer = attackRecoveryDuration;
 
             SetAnimation(recoveryState);
         }
@@ -744,44 +1326,37 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void ApplyAttackDamage()
     {
-        hasAppliedDamage = true;
-
         if (targetPlayer == null ||
             !targetPlayer.gameObject.activeInHierarchy)
             return;
 
-        float distance = Vector3.Distance(
-            transform.position,
-            targetPlayer.position);
-
-        if (distance > attackRange)
-            return;
-
-        KTS.PlayerStatus status =
-            targetPlayer.GetComponentInParent<KTS.PlayerStatus>();
-
-        if (status == null)
+        if (!IsValidMaidPosition(targetPlayer.position) ||
+            Vector3.Distance(transform.position, targetPlayer.position)
+            > attackRange)
         {
-            Debug.LogWarning(
-                "[Maid] PlayerStatus를 찾지 못했습니다.", this);
+            hasAppliedDamage = true;
             return;
         }
 
+        PlayerStatus status =
+            targetPlayer.GetComponentInParent<PlayerStatus>();
+
+        if (status == null)
+        {
+            hasAppliedDamage = true;
+            Debug.LogWarning("[Senior Maid] PlayerStatus를 찾지 못했습니다.", this);
+            return;
+        }
+
+        hasAppliedDamage = true;
         status.RPC_TakeDamage(attackDamage);
-
-        if (debugLog)
-            Debug.Log("[Maid] 공격 적중! 데미지: " + attackDamage, this);
     }
-
-    // =====================================================
-    // RECOVERY
-    // =====================================================
 
     private void UpdateRecovery()
     {
-        recoveryTimer -= Time.deltaTime;
+        stateTimer -= Time.deltaTime;
 
-        if (recoveryTimer > 0f)
+        if (stateTimer > 0f)
             return;
 
         Transform visible = FindVisiblePlayer();
@@ -789,111 +1364,38 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (visible != null)
         {
             StartChase(visible);
-        }
-        else
-        {
-            BeginLastPositionSearch();
-        }
-    }
-
-    // =====================================================
-    // NAVMESH
-    // =====================================================
-
-    private bool TrySetDestination(Vector3 position)
-    {
-        if (!TrySampleInsidePatrol(position, out Vector3 point))
-            return false;
-
-        return agent.SetDestination(point);
-    }
-
-    private bool TrySampleInsidePatrol(
-        Vector3 position,
-        out Vector3 result)
-    {
-        result = position;
-
-        if (patrolArea != null && patrolArea.enabled)
-        {
-            result = ClampToPatrolArea(position);
+            return;
         }
 
-        if (!NavMesh.SamplePosition(
-            result,
-            out NavMeshHit hit,
-            navMeshSampleRadius,
-            agent.areaMask))
-            return false;
-
-        if (!IsInsidePatrolArea(hit.position))
-            return false;
-
-        result = hit.position;
-
-        return true;
-    }
-
-    private Vector3 ClampToPatrolArea(Vector3 position)
-    {
-        if (patrolArea == null || !patrolArea.enabled)
-            return position;
-
-        Vector3 local =
-            patrolArea.transform.InverseTransformPoint(position);
-
-        Vector3 center = patrolArea.center;
-        Vector3 half = patrolArea.size * 0.5f;
-
-        local.x = Mathf.Clamp(
-            local.x, center.x - half.x, center.x + half.x);
-
-        local.z = Mathf.Clamp(
-            local.z, center.z - half.z, center.z + half.z);
-
-        local.y = center.y;
-
-        return patrolArea.transform.TransformPoint(local);
-    }
-
-    private bool IsInsidePatrolArea(Vector3 position)
-    {
-        if (patrolArea == null || !patrolArea.enabled)
-            return true;
-
-        Vector3 local =
-            patrolArea.transform.InverseTransformPoint(position);
-
-        Vector3 center = patrolArea.center;
-        Vector3 half = patrolArea.size * 0.5f;
-
-        return local.x >= center.x - half.x &&
-               local.x <= center.x + half.x &&
-               local.z >= center.z - half.z &&
-               local.z <= center.z + half.z;
+        BeginLastPositionSearch();
     }
 
     // =====================================================
-    // ROTATION / ANIMATION
+    // HEAD ROTATION
     // =====================================================
 
-    private void RotateToward(Vector3 position)
+    private void RotateHeadToward(Vector3 position)
     {
-        Vector3 direction = position - transform.position;
+        if (headPivot == null)
+            return;
 
-        direction.y = 0f;
+        Vector3 direction = position - headPivot.position;
 
         if (direction.sqrMagnitude < 0.001f)
             return;
 
-        Quaternion targetRotation =
+        Quaternion rotation =
             Quaternion.LookRotation(direction.normalized);
 
-        transform.rotation = Quaternion.RotateTowards(
-            transform.rotation,
-            targetRotation,
-            360f * Time.deltaTime);
+        headPivot.rotation = Quaternion.RotateTowards(
+            headPivot.rotation,
+            rotation,
+            gazeTurnSpeed * Time.deltaTime);
     }
+
+    // =====================================================
+    // ANIMATION
+    // =====================================================
 
     private void SetAnimation(int value)
     {
@@ -913,40 +1415,52 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        if (showSoundRanges)
+        if (activeAreas != null)
         {
             Gizmos.color = Color.green;
-            Gizmos.DrawWireSphere(transform.position, crouchSoundRange);
 
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(transform.position, walkSoundRange);
+            foreach (BoxCollider area in activeAreas)
+            {
+                if (area == null)
+                    continue;
 
-            Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(transform.position, runSoundRange);
+                Gizmos.matrix = area.transform.localToWorldMatrix;
+                Gizmos.DrawWireCube(area.center, area.size);
+            }
         }
 
-        Gizmos.color = Color.cyan;
-
-        if (patrolArea != null)
+        if (forbiddenAreas != null)
         {
-            Gizmos.matrix = patrolArea.transform.localToWorldMatrix;
-            Gizmos.DrawWireCube(
-                patrolArea.center,
-                patrolArea.size);
+            Gizmos.color = Color.red;
 
-            Gizmos.matrix = Matrix4x4.identity;
+            foreach (BoxCollider area in forbiddenAreas)
+            {
+                if (area == null)
+                    continue;
+
+                Gizmos.matrix = area.transform.localToWorldMatrix;
+                Gizmos.DrawWireCube(area.center, area.size);
+            }
         }
 
-        Gizmos.color = Color.white;
+        Gizmos.matrix = Matrix4x4.identity;
 
-        Gizmos.DrawWireSphere(
-            transform.position,
-            detectionRange);
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, walkSoundRange);
 
         Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, runSoundRange);
 
-        Gizmos.DrawWireSphere(
-            transform.position,
-            attackRange);
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(transform.position, detectionRange);
+
+        Vector3 left = Quaternion.Euler(
+            0f, -fieldOfViewAngle * 0.5f, 0f) * transform.forward;
+
+        Vector3 right = Quaternion.Euler(
+            0f, fieldOfViewAngle * 0.5f, 0f) * transform.forward;
+
+        Gizmos.DrawRay(transform.position, left * detectionRange);
+        Gizmos.DrawRay(transform.position, right * detectionRange);
     }
 }
