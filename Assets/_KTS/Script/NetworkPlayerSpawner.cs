@@ -109,7 +109,16 @@ namespace KTS
         {
             PlayerInputHandler handler = GetComponent<PlayerInputHandler>();
 
-            if (handler != null) input.Set(handler.CollectInput());
+            if (handler == null) return;
+            var data = handler.CollectInput();
+            // 음성 자체를 복제하지 않고 송신 중 임계값을 넘었는지만 입력으로 보낸다.
+            var story = StoryQuestManager.For(runner);
+            if (story && runner.TryGetPlayerObject(runner.LocalPlayer, out var local) && local &&
+                local.TryGetComponent(out Photon.Voice.Fusion.VoiceNetworkObject voice) &&
+                voice.RecorderInUse is Photon.Voice.Unity.Recorder recorder && recorder.IsCurrentlyTransmitting &&
+                recorder.LevelMeter != null && recorder.LevelMeter.CurrentPeakAmp >= story.Noise.voiceThreshold)
+                data.Buttons.Set(PlayerButton.VoiceNoise, true);
+            input.Set(data);
         }
 
         public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)

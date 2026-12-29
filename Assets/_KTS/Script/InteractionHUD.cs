@@ -21,6 +21,8 @@ namespace KTS
         private PlayerInteraction playerInteraction;
         private Camera mainCamera;
         private ItemOutline currentOutline;
+        private TMP_Text questItemLabel;
+        private CarryableItem inspectedItem;
         private HoldProgressRing boardRing;
         private bool showBoardProgress;
         private readonly OperatorDialogue dialogue = new();
@@ -132,15 +134,23 @@ namespace KTS
         {
             showBoardProgress = false;
             lookingAtOperator = false;
+            inspectedItem = null;
             UpdatePrompt();
+            UpdateQuestItemLabel();
             bool available = false;
             if (playerInteraction && playerInteraction.Object && playerInteraction.Object.IsValid && runner && runner.IsRunning &&
                 !DeathView.LocalDead && Cursor.lockState == CursorLockMode.Locked && interactionText && !playerInteraction.Shelter)
             {
                 var truck = playerInteraction.QuestTruck;
-                dialogue.Refresh(truck, interactionText, lookingAtOperator);
                 available = Application.isFocused && !GameOptionManager.IsOpen && !CharacterCabinet.IsOpen &&
                     !EmoteMenu.IsOpen && !DeliveryScoreboard.IsOpen;
+                if (available)
+                {
+                    Vector3 feet = playerInteraction.transform.position;
+                    dialogue.Refresh(truck, interactionText, lookingAtOperator, entrance && entrance.AtEntrance(feet));
+                    if (entrance) entrance.CheckFirstEntry(feet);
+                }
+                else dialogue.Hide();
                 if (available && Keyboard.current != null && Keyboard.current.tabKey.isPressed)
                 {
                     dialogue.Track(truck, interactionText);
@@ -327,6 +337,7 @@ namespace KTS
                     (item.Size == ItemSize.Large ? item.HasLargeSlot : !item.IsCarried))
                 {
                     SetOutline(item.GetComponent<ItemOutline>());
+                    inspectedItem = item;
                     ShowItemInfo(item);
 
                     if (item.Size == ItemSize.Large)
@@ -380,6 +391,25 @@ namespace KTS
             playerInteraction = player.GetComponent<PlayerInteraction>();
 
             return playerInteraction != null;
+        }
+
+        // 시선으로 선택된 물건만 표시한다. 운반 중 고정 정보, 일반 짐, 반출 완료 물건은 제외한다.
+        private void UpdateQuestItemLabel()
+        {
+            string label = null;
+            if (inspectedItem && itemInfoText && StoryQuestManager.For(runner) is StoryQuestManager story)
+                label = story.East.RequiredLabel(story, inspectedItem);
+            if (label == null)
+            {
+                if (questItemLabel && questItemLabel.enabled) questItemLabel.enabled = false;
+                return;
+            }
+
+            if (!questItemLabel)
+                questItemLabel = OperatorDialogue.Label(itemInfoText.rectTransform, "QuestItemLabel",
+                    itemInfoText, -42, 36, 26, new Color32(255, 213, 103, 255));
+            if (questItemLabel.text != label) questItemLabel.text = label;
+            if (!questItemLabel.enabled) questItemLabel.enabled = true;
         }
 
         private void ShowItemInfo(CarryableItem item)
@@ -467,6 +497,7 @@ namespace KTS
 
         private void OnDisable()
         {
+            if (questItemLabel) questItemLabel.enabled = false;
             diningHUD.Hide();
             maidHUD.Hide();
             dialogue.Hide();
