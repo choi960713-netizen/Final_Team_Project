@@ -12,7 +12,8 @@ namespace KTS
         DispatchTruck,
         Rhythm,
         ItemAction,
-        PushHeld
+        PushHeld,
+        VoiceNoise
     }
 
     public struct GameplayInput : INetworkInput

@@ -46,6 +46,42 @@ namespace KTS
         [SerializeField] private Quest[] quests = Array.Empty<Quest>();
         [SerializeField] private bool debugEvents;
 
+        [Header("동관 진행 및 소음")]
+        [SerializeField] private EastWingStory east = new();
+        [SerializeField] private MansionNoiseSettings noise = new();
+        [SerializeField] private ServantAlert servantAlert = new();
+        public ServantAlert Servant => servantAlert;
+        public bool ServantActive => east.enabled && IsComplete(EastWingStory.Servant) && !IsComplete(EastWingStory.Complete);
+        [Networked] public int ServantAlertLevel { get; private set; }
+        internal void SetServantLevel(int level)
+        {
+            if (HasStateAuthority) ServantAlertLevel = level;
+        }
+
+        public EastWingStory East => east;
+        public MansionNoiseSettings Noise => noise;
+        public event Action<MansionNoise> HostNoise;
+
+        // 함정의 UnityEvent에서 소음원 Transform을 직접 지정할 때 사용한다.
+        public void ReportTrapNoise(Transform source)
+        {
+            if (source && source.gameObject.scene == gameObject.scene)
+                ReportNoise(MansionNoiseKind.Trap, source.position, 1f, noise.collisionRadius);
+        }
+
+        public void ReportNoise(MansionNoiseKind kind, Vector3 position, float strength, float radius, GameObject actor = null)
+        {
+            if (!IsReady || !HasStateAuthority || !(radius > 0) || !(strength > 0) ||
+                !float.IsFinite(radius) || !float.IsFinite(strength) || !float.IsFinite(position.sqrMagnitude)) return;
+            if (noise.debugNoise) print($"[Noise] {kind} {position} / {strength:F2} / {radius:F1}m");
+            var sound = new MansionNoise(kind, position, strength, radius, actor);
+            servantAlert.Hear(this, sound);
+            HostNoise?.Invoke(sound);
+            noise.onNoise?.Invoke(position, radius);
+        }
+
+        private void OnDrawGizmosSelected() => east?.Draw();
+
         [Networked] private ulong Completed { get; set; }
         private readonly Dictionary<string, int> ids = new(StringComparer.Ordinal);
         private readonly ulong[] dependencies = new ulong[64];
@@ -105,6 +141,8 @@ namespace KTS
                 if (debugEvents) print($"[Story] {id} / {who}");
                 RPC_Present(i, who);
                 entry.onHost?.Invoke(actor);
+                if (id == EastWingStory.Servant) servantAlert.Activate(this);
+                east.OnHostSignal(this, id, actor);
                 HostEvent?.Invoke(id, actor);
                 return true;
             }
@@ -126,6 +164,8 @@ namespace KTS
         public override void FixedUpdateNetwork()
         {
             if (!ready || !HasStateAuthority) return;
+            east.Tick(this);
+            servantAlert.Tick(this);
             foreach (var area in areas)
                 if (area && area.IsArea) area.CheckArea(this);
         }
@@ -136,9 +176,23 @@ namespace KTS
             instances.RemoveAll(x => !x || x == this);
             if (For(Runner)) { Debug.LogError("[Story] Runner에 관리자가 이미 있습니다.", this); return; }
             Array.Clear(timers, 0, timers.Length);
+            noise.Clear();
+            servantAlert.Reset();
+            var westEvents = events;
+            var westQuests = quests;
+            east.Register(ref events, ref quests);
             ready = Configure();
+            if (!ready && east.enabled)
+            {
+                // 잘못된 동관 설정 때문에 서관까지 정지하지 않게 한다.
+                events = westEvents;
+                quests = westQuests;
+                east.enabled = false;
+                ready = Configure();
+            }
             if (!ready) return;
             areas = FindObjectsByType<StoryEventTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            east.Bind(this);
             instances.Add(this);
             rendered = Completed;
             for (int i = 0; i < events.Length; i++)
@@ -147,7 +201,9 @@ namespace KTS
 
         public override void Render()
         {
-            if (!ready || rendered == Completed) return;
+            if (!ready) return;
+            servantAlert.Render(ServantActive ? ServantAlertLevel : -1);
+            if (rendered == Completed) return;
             ulong changed = rendered ^ Completed;
             rendered = Completed;
             for (int i = 0; i < events.Length; i++)
@@ -171,6 +227,20 @@ namespace KTS
         [Header("Play Mode 테스트 (Host 전용)")]
         [SerializeField, InspectorName("테스트 이벤트 ID")] private string testEvent = "Maid.Enter";
 
+        [ContextMenu("하인 테스트 · 연결홀 달리기 소음 1회 (Host)")]
+        private void TestServantNoise()
+        {
+            if (!Application.isPlaying || !IsReady || !HasStateAuthority || !ServantActive ||
+                !Runner.TryGetPlayerObject(Runner.LocalPlayer, out var local) || !local ||
+                !east.servant.Contains(local.transform.position) || DeathView.Eliminated(local))
+            {
+                Debug.LogWarning("[Servant] Host가 살아 있는 상태로 만찬장을 거쳐 연결홀 복도에 들어가세요.", this);
+                return;
+            }
+            ReportNoise(MansionNoiseKind.Sprint, local.transform.position, 1, noise.sprintRadius, local.gameObject);
+            print($"[Servant] 현재 단계 {ServantAlertLevel} / 감지되지 않으면 거리와 높이를 확인하세요.");
+        }
+
         [ContextMenu("테스트 이벤트 실행 (Host)")]
         private void TestEvent()
         {
@@ -188,7 +258,15 @@ namespace KTS
         [ContextMenu("스토리 설정 검사")]
         private void ValidateSettings()
         {
-            if (!Application.isPlaying && Configure()) print($"[Story] 이벤트 {events.Length}개, 퀘스트 {quests.Length}개 확인 완료");
+            if (Application.isPlaying) return;
+            var originalEvents = events;
+            var originalQuests = quests;
+            try
+            {
+                east.Register(ref events, ref quests);
+                if (Configure()) print($"[Story] 이벤트 {events.Length}개, 퀘스트 {quests.Length}개 확인 완료");
+            }
+            finally { events = originalEvents; quests = originalQuests; }
         }
 
         // 명시한 선행 조건에 퀘스트 단계 순서를 합쳐 공통 이벤트 진입 조건을 만든다.

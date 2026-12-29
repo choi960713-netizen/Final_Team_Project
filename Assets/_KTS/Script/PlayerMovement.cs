@@ -314,6 +314,14 @@ namespace KTS
                 using (MaidRoomStory.ForMovement(interaction))
                 {
                     kcc.Move(velocity, jumpImpulse);
+                    if (HasStateAuthority && interaction && !DeathView.Eliminated(interaction))
+                    {
+                        bool running = isSprinting && kcc.IsGrounded && input.MoveDirection.sqrMagnitude > 0.01f &&
+                            Vector3.ProjectOnPlane(kcc.RealVelocity, Vector3.up).sqrMagnitude > 0.25f;
+                        bool talking = input.Buttons.IsSet(PlayerButton.VoiceNoise);
+                        if ((running || talking) && StoryQuestManager.For(Runner) is StoryQuestManager story)
+                            story.Noise.Sample(story, Object, running, talking);
+                    }
 
                     // 이삿짐 상호작용
                     if (interaction != null)
