@@ -28,6 +28,21 @@ namespace KTS
         [SerializeField] private float largeSpeed = 0.35f;
         [SerializeField, Range(0.05f, 1f)] private float soloDragSpeed = 0.15f;
 
+        [SerializeField] private PantryKind pantryKind;
+        internal PantryKind PantryType => pantryKind;
+        [Networked] private TickTimer CurseTimer { get; set; }
+        private bool pendingCurse;
+
+        internal float CurseSpeed
+        {
+            get
+            {
+                if (pantryKind != PantryKind.CursedSack || !CurseTimer.IsRunning) return 1f;
+                var story = StoryQuestManager.For(Runner);
+                return story ? story.SackSpeed(CurseTimer.RemainingTime(Runner) ?? 0f) : 1f;
+            }
+        }
+
         [Header("Durability Settings")]
         [SerializeField] private int maxDurability = 100;
         // 이미 파손된 상태로 배치된 소품도 운반할 수 있다.
@@ -49,7 +64,7 @@ namespace KTS
 
         // Only State Authority performs the carry casts. Keep world geometry solid.
         private TickTimer pickupGrace;
-        private enum ContactFilter { All, IgnoreCargo, WallsOnly }
+        private enum ContactFilter { All, Carry, IgnoreCargo, WallsOnly }
 
         // 입구에 연결된 두 동상만 적용한다. 같은 모델의 일반 배송 물건은 제외한다.
         internal bool EntranceStatue { get; set; }
@@ -59,7 +74,7 @@ namespace KTS
             if (itemSize == ItemSize.Small && IsCarried) return ContactFilter.WallsOnly;
             if (startingLift || IsPickingUp || (IsCarried && !pickupGrace.ExpiredOrNotRunning(Runner)))
                 return ContactFilter.IgnoreCargo;
-            return ContactFilter.All;
+            return ContactFilter.Carry;
         }
 
         [Header("Cooperative Carry Settings")]
@@ -262,7 +277,7 @@ namespace KTS
         {
             ItemSize.Small => smallSpeed,
             ItemSize.Medium => mediumSpeed,
-            ItemSize.Large => IsSoloDragging ? soloDragSpeed : largeSpeed,
+            ItemSize.Large => (IsSoloDragging ? soloDragSpeed : largeSpeed) * CurseSpeed,
             _ => 1f
         };
 
@@ -285,6 +300,7 @@ namespace KTS
 
         private void Awake()
         {
+            if (pantryKind == PantryKind.CursedSack) SackMesh.Apply(gameObject);
             itemCollider = GetComponent<BoxCollider>();
             Container = GetComponent<PackingBox>();
             TryGetComponent(out bookVisual);
@@ -299,13 +315,17 @@ namespace KTS
         public override void Spawned()
         {
             throwVelocity = Vector3.zero;
+            fallingAfterThrow = false;
             pushLock = TickTimer.None;
             pusher = null;
+            pendingCurse = false;
+            noiseCarrier = null;
             originalPosition = transform.position;
             originalRotation = transform.rotation;
 
             if (HasStateAuthority)
             {
+                CurseTimer = TickTimer.None;
                 Progress = new CarryProgress();
                 if (!Container)
                 {
@@ -409,7 +429,15 @@ namespace KTS
                 if (distance > 0.001f)
                 {
                     float targetDistance = Mathf.Min(distance, Mathf.Max(soloMinGripDistance, distance - soloGripPullIn));
-                    SoloAnchorOffset -= flatOffset.normalized * (distance - targetDistance);
+                    // 모서리에서는 면 중앙까지의 거리보다 실제 캡슐과 면의 간격이 짧다.
+                    float pull = distance - targetDistance;
+                    if (pull > 0f && player.TryGetComponent(out Fusion.Addons.SimpleKCC.SimpleKCC controller))
+                    {
+                        Vector3 normal = SoloBaseRotation * largeCarryGrip.Normal(gripEnd);
+                        float clearance = Vector3.Dot(-flatOffset, normal) - controller.Collider.radius;
+                        pull = Mathf.Min(pull, Mathf.Max(0f, clearance - 0.02f));
+                    }
+                    SoloAnchorOffset -= flatOffset.normalized * pull;
                 }
                 Carrier = player;
                 SoloPreviousPlayerPosition = player.transform.position;
@@ -624,7 +652,7 @@ namespace KTS
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = groundHits[i];
-                if (!IsObstacle(hit.collider, filter) || hit.normal.y < 0.6f) continue;
+                if (!IsObstacle(hit.collider, filter, groundProbe: true) || hit.normal.y < 0.6f) continue;
                 groundY = Mathf.Max(groundY, hit.point.y);
             }
             return !float.IsNegativeInfinity(groundY);
@@ -840,7 +868,7 @@ namespace KTS
 
             Vector3 dirA = a.normalized;
             Vector3 dirB = b.normalized;
-            float speed = Mathf.Min(first.CarryWalkSpeed, second.CarryWalkSpeed) * largeSpeed * Mathf.Min(a.magnitude, b.magnitude);
+            float speed = Mathf.Min(first.CarryWalkSpeed, second.CarryWalkSpeed) * SpeedMultiplier * Mathf.Min(a.magnitude, b.magnitude);
 
             // 같은 월드 방향이면 두 플레이어에게 동일한 이동 속도 적용
             if (Vector3.Dot(dirA, dirB) >= Mathf.Cos(coopMoveAngle * Mathf.Deg2Rad))
@@ -1015,6 +1043,21 @@ namespace KTS
         private NetworkObject pusher;
         private TickTimer pushLock;
         private Vector3 throwVelocity;
+        private bool fallingAfterThrow;
+
+        // 실제 손에서 출발하는 위치와 물리 틱 중력을 반영한다. 일반 투척 속도는 유지한다.
+        internal Vector3 AimAtLure(Transform hold, Vector3 velocity, Vector3 target)
+        {
+            Vector3 origin = GetCenter(ThrowPosition(hold, 1f), hold.rotation);
+            Vector3 offset = target - origin;
+            Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
+            float speed = Vector3.ProjectOnPlane(velocity, Vector3.up).magnitude;
+            if (speed < .1f || flat.magnitude < .15f || Vector3.Dot(flat, velocity) <= 0f) return velocity;
+            float time = flat.magnitude / speed;
+            float vertical = offset.y / time + .5f * gravity * (time + Runner.DeltaTime);
+            if (Mathf.Abs(vertical) > velocity.magnitude) return velocity;
+            return flat.normalized * speed + Vector3.up * vertical;
+        }
         internal bool CanPush => !ReservedForStory && itemSize != ItemSize.Small && !IsCarried && !IsPickingUp &&
             !IsFalling && !IsRhythmActive && !Carrier && !SecondCarrier;
 
@@ -1151,6 +1194,7 @@ namespace KTS
             if (!HasStateAuthority || itemSize != ItemSize.Small || !IsCarried || IsPickingUp || Carrier != player) return;
             BeginDrop();
             throwVelocity = velocity;
+            ButlerRoomStory.For(Runner)?.CheckLureAtRelease(this, itemCollider);
         }
 
         // Use the same tick integration and swept box for local prediction and host flight.
@@ -1213,10 +1257,15 @@ namespace KTS
                     ButlerRoomStory.For(Runner) is ButlerRoomStory room && room.TryBreakLureFromThrow(this, hit.collider);
                 bool landed = hit.normal.y >= 0.6f && throwVelocity.y <= 0f;
                 if (landed) HandleImpact(throwVelocity.magnitude);
-                else ApplyDamage(wallDamage);
+                else
+                {
+                    ImpactNoise(true, throwVelocity.magnitude);
+                    ApplyDamage(wallDamage);
+                }
                 FallSpeed = landed ? 0f : Mathf.Max(0f, -throwVelocity.y);
                 // A shattered vase can no longer support a throw that hit its top.
                 IsFalling = !landed || brokeVase;
+                fallingAfterThrow = !landed && !brokeVase;
                 throwVelocity = Vector3.zero;
             }
             if (transform.position.y < -20f) ResetToOriginalPosition();
@@ -1312,7 +1361,15 @@ namespace KTS
         {
             if (!HasStateAuthority) return;
 
+            fallingAfterThrow = false;
             bool wasCarried = IsCarried;
+            if (wasCarried && pantryKind == PantryKind.CursedSack)
+            {
+                pendingCurse = true;
+                CurseTimer = TickTimer.None;
+            }
+            noiseCarrier = Carrier;
+            if (wasCarried && hitWall) ImpactNoise(true, 1f);
 
             // 리듬 실패 또는 E키 취소 시에도 양쪽 운반 상태 해제
             if (IsRhythmActive) RhythmResult = -1;
@@ -1334,6 +1391,8 @@ namespace KTS
                 }
             }
 
+            if (wasCarried) LiftOutOfLoadingSurface();
+
             // 모든 운반자의 상태 해제
             ClearCarriers();
 
@@ -1346,6 +1405,36 @@ namespace KTS
 
             UpdateCollider();
             Physics.SyncTransforms();
+        }
+
+        // 이미 바닥과 겹치면 아래 방향 BoxCast가 바닥을 놓칠 수 있다.
+        private void LiftOutOfLoadingSurface()
+        {
+            var scene = gameObject.scene.GetPhysicsScene();
+            var rotation = transform.rotation;
+            var center = GetCenter(transform.position, rotation);
+            var half = GetHalfSize();
+            int count = scene.OverlapBox(center, half, poseHits, rotation, obstacleMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var surface = poseHits[i];
+                if (!(surface.GetComponentInParent<TruckDelivery>() is TruckDelivery truck) ||
+                    !truck.LoadingSurface(surface)) continue;
+
+                float lift = surface.bounds.max.y - center.y + GetVerticalExtent(rotation) + 2f * Skin;
+                if (lift <= 0f) continue;
+                int hits = scene.BoxCast(center + Vector3.up * lift, half, Vector3.down, obstacleHits,
+                    rotation, lift + Skin, obstacleMask, QueryTriggerInteraction.Ignore);
+                for (int j = 0; j < hits; j++)
+                {
+                    var hit = obstacleHits[j];
+                    if (hit.collider != surface || hit.normal.y < 0.5f) continue;
+                    float correction = Mathf.Max(0f, lift - hit.distance + Skin);
+                    transform.position += Vector3.up * correction;
+                    center.y += correction;
+                    break;
+                }
+            }
         }
 
         // 운반자 초기화
@@ -1396,6 +1485,8 @@ namespace KTS
                 UpdatePickup();
                 return;
             }
+            if (pantryKind == PantryKind.CursedSack && IsCarried && !CurseTimer.IsRunning)
+                CurseTimer = TickTimer.CreateFromSeconds(Runner, StoryQuestManager.For(Runner)?.SackDuration ?? 25f);
             UpdateLargeCarry();
 
             if (!IsFalling) return;
@@ -1423,10 +1514,13 @@ namespace KTS
 
                 transform.position += Vector3.down * moveDistance;
 
+                // 벽에 맞아 수평 속도가 사라져도 처음 착지할 때까지 실제 투척으로 취급한다.
+                bool brokeVase = fallingAfterThrow && ButlerRoomStory.For(Runner) is ButlerRoomStory room &&
+                    room.TryBreakLureFromThrow(this, hit.collider);
+                fallingAfterThrow = false;
                 HandleImpact(FallSpeed);
-
                 FallSpeed = 0f;
-                IsFalling = false;
+                IsFalling = brokeVase;
             }
             else
             {
@@ -1441,8 +1535,26 @@ namespace KTS
         }
 
         // 낙하 충격에 따른 데미지
+        private NetworkObject noiseCarrier;
+        private void ImpactNoise(bool wall, float speed)
+        {
+            var story = StoryQuestManager.For(Runner);
+            if (!story || !HasStateAuthority || !noiseCarrier || !noiseCarrier.IsValid) return;
+            story.ReportNoise(wall ? MansionNoiseKind.Collision : MansionNoiseKind.Drop, transform.position,
+                Mathf.Clamp(speed / 8f, 0.25f, 2f), wall ? story.Noise.collisionRadius : story.Noise.dropRadius,
+                noiseCarrier.gameObject);
+        }
+
         private void HandleImpact(float impactSpeed)
         {
+            if (pendingCurse)
+            {
+                pendingCurse = false;
+                StoryQuestManager.For(Runner)?.Scream(transform.position,
+                    noiseCarrier && noiseCarrier.IsValid ? noiseCarrier.gameObject : null);
+            }
+            else if (impactSpeed > 0.5f) ImpactNoise(false, impactSpeed);
+            noiseCarrier = null;
             if (impactSpeed <= safeImpactSpeed) return;
 
             int damage = Mathf.CeilToInt((impactSpeed - safeImpactSpeed) * impactDamageMultiplier);
@@ -1515,13 +1627,17 @@ namespace KTS
         }
 
         // 자기 자신의 Collider 및 플레이어 제외
-        private bool IsObstacle(Collider obstacle, ContactFilter filter = ContactFilter.All)
+        private bool IsObstacle(Collider obstacle, ContactFilter filter, bool groundProbe = false)
         {
             if (obstacle == null) return false;
             if (obstacle.transform == transform || obstacle.transform.IsChildOf(transform)) return false;
             if (obstacle.GetComponentInParent<PlayerMovement>() != null) return false;
             if (itemSize != ItemSize.Small && IsFloorRug(obstacle)) return false;
             if (filter == ContactFilter.All) return true;
+            // 적재 중 이동 검사만 통과시킨다. 끄는 끝의 지면 검사와 낙하 물리는 유지한다.
+            if (!groundProbe && obstacle.GetComponentInParent<TruckDelivery>() is TruckDelivery truck &&
+                truck.AllowsCarriedItem(obstacle)) return false;
+            if (filter == ContactFilter.Carry) return true;
             if (obstacle.GetComponentInParent<CarryableItem>() != null) return false;
             if (filter == ContactFilter.IgnoreCargo) return true;
 
@@ -1546,6 +1662,9 @@ namespace KTS
             if (!HasStateAuthority) return;
 
             ClearCarriers();
+            pendingCurse = false;
+            fallingAfterThrow = false;
+            CurseTimer = TickTimer.None;
 
             IsCarried = false;
             IsFalling = false;

@@ -12,13 +12,15 @@ namespace KTS
         DispatchTruck,
         Rhythm,
         ItemAction,
-        PushHeld
+        PushHeld,
+        VoiceNoise
     }
 
     public struct GameplayInput : INetworkInput
     {
         public Vector2 MoveDirection;
         public Vector2 LookRotation;
+        public Vector2 FreeLook;
         public NetworkButtons Buttons;
         public NetworkId ThrowReleaseItem;
     }

@@ -26,7 +26,8 @@ namespace KTS
 
         internal bool AtEntrance(Vector3 feet)
         {
-            if (!NeedsRemoval || mounted == null || mounted.Length == 0) return false;
+            // 다른 팀원이 판자를 모두 뜯었더라도 정문 위치는 그대로 사용한다.
+            if (!Object || !Object.IsValid || displayedMask < 0 || mounted == null || mounted.Length == 0) return false;
             Vector3 offset = feet - mounted[0].position;
             float depth = Vector3.Dot(offset, transform.right);
             return depth > 0f && depth <= 3f && Mathf.Abs(offset.y) <= 2f &&
@@ -56,6 +57,95 @@ namespace KTS
                    a.min.z - (statueLine.z - halfDoor) < playerWidth &&
                    b.min.z - a.max.z < playerWidth &&
                    statueLine.z + halfDoor - b.max.z < playerWidth;
+        }
+
+        [Header("첫 입장 연출 (플레이어별 1회)")]
+        [SerializeField, Min(0.2f)] private float crossingSeconds = 1.6f;
+        [SerializeField] private float crossingDepth = 5f;
+        [SerializeField] private float crossingHalfWidth = 3.5f;
+        private bool approached, crossed;
+        private Transform innerLeft, innerRight;
+        private float innerDoorRange;
+
+        private void BindInnerDoors()
+        {
+            innerLeft = innerRight = null;
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                if (!root.TryGetComponent(out MansionDoorInteract doors) || !doors.doorRigRoot) continue;
+                foreach (var bone in doors.doorRigRoot.GetComponentsInChildren<Transform>(true))
+                {
+                    if (bone.name == "Door_1F_02_L") innerLeft = bone;
+                    if (bone.name == "Door_1F_02_R") innerRight = bone;
+                }
+                innerDoorRange = doors.interactRange;
+                if (innerLeft && innerRight) return;
+            }
+            Debug.LogWarning("[입구] 동상 뒤 양문을 찾지 못해 귀신 연출을 생략합니다.", this);
+        }
+
+        private bool InnerDoorsOpen(Vector3 feet)
+        {
+            if (!innerLeft || !innerRight) return false;
+            // 문짝의 폭은 로컬 X축이다. 닫힌 문은 양 경첩을 잇는 선과 평행하다.
+            // 처음 관찰했을 때 이미 열려 있거나 반대편에서 열어도 동일하게 판정한다.
+            Vector3 across = Vector3.ProjectOnPlane(innerLeft.position - innerRight.position, Vector3.up);
+            if (across.sqrMagnitude < .01f) return false;
+            across.Normalize();
+            var center = (innerLeft.position + innerRight.position) * .5f;
+            Vector3 normal = Vector3.Cross(Vector3.up, across);
+            if (Mathf.Abs(Vector3.Dot(feet - center, normal)) > innerDoorRange + .35f) return false;
+            float threshold = Mathf.Cos(50f * Mathf.Deg2Rad);
+            return Mathf.Abs(Vector3.Dot(innerLeft.right, across)) <= threshold &&
+                   Mathf.Abs(Vector3.Dot(innerRight.right, across)) <= threshold;
+        }
+
+        internal void CheckFirstEntry(Vector3 feet)
+        {
+            if (crossed || !Object || !Object.IsValid || displayedMask < 0 || Locked) return;
+            if (!approached)
+            {
+                approached = InsideFoyer(feet);
+                return;
+            }
+
+            Vector3 offset = feet - statueLine;
+            if (offset.x < -2f || Mathf.Abs(offset.z) > 2.3f || Mathf.Abs(offset.y) > 2f ||
+                StatuesBlockPath() || !InnerDoorsOpen(feet)) return;
+            crossed = true;
+
+            // AI와 NetworkObject가 있는 루트는 복제하지 않고 자식 모델만 재생한다.
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                if (root.name != "Ghost01") continue;
+                var model = root.transform.Find("Ghost01_T_Pose");
+                if (!model || !model.TryGetComponent(out Animator animator) ||
+                    model.GetComponentInChildren<MonoBehaviour>(true)) continue;
+                StartCoroutine(CrossHall(animator));
+                return;
+            }
+            Debug.LogWarning("입구 연출용 Ghost01/Ghost01_T_Pose 모델을 찾지 못했습니다.", this);
+        }
+
+        private System.Collections.IEnumerator CrossHall(Animator model)
+        {
+            Vector3 middle = statueLine + Vector3.left * crossingDepth + Vector3.down * 0.9f;
+            Vector3 span = Vector3.forward * crossingHalfWidth;
+            var ghost = Instantiate(model, middle - span, Quaternion.identity, transform);
+            ghost.transform.localScale = model.transform.lossyScale;
+            ghost.gameObject.SetActive(true);
+            ghost.enabled = true;
+            ghost.applyRootMotion = false;
+            ghost.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            ghost.SetInteger("GhostState", 1);
+            ghost.Play("Base Layer.Ghost01_Hover_Move", 0, 0f);
+            float duration = Mathf.Max(0.2f, crossingSeconds);
+            for (float t = 0; ghost && t < duration; t += Time.deltaTime)
+            {
+                ghost.transform.position = Vector3.Lerp(middle - span, middle + span, t / duration);
+                yield return null;
+            }
+            if (ghost) Destroy(ghost.gameObject);
         }
 
         internal int IndexOf(Collider hit) => System.Array.IndexOf<Collider>(planks, hit);
@@ -100,6 +190,8 @@ namespace KTS
 
         public override void Spawned()
         {
+            approached = crossed = false;
+            BindInnerDoors();
             SetStatueProtection(true);
             mounted = new Pose[planks.Length];
             for (int i = 0; i < planks.Length; ++i)
