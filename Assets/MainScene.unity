@@ -102921,6 +102921,8 @@ MonoBehaviour:
   onDrainPlay:
     m_PersistentCalls:
       m_Calls: []
+  pullLift: 0.06
+  pullTremor: 0.01
   snapDelay: 1
 --- !u!4 &416457869
 Transform:
@@ -165907,6 +165909,58 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 4756249228729570595, guid: 30f07d7fdf8c50f41ac083d336b583a5, type: 3}
   m_PrefabInstance: {fileID: 996099579}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &719687919
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 719687920}
+  - component: {fileID: 719687921}
+  m_Layer: 0
+  m_Name: HairUIRoot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &719687920
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 719687919}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 279042575}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &719687921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 719687919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9340e59319ebc2d4787628db9c90106b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MJS.HairRemovalUI
+  panel: {fileID: 0}
+  progressFill: {fileID: 0}
+  promptText: {fileID: 0}
+  timerText: {fileID: 0}
+  jumpScareRoot: {fileID: 0}
+  jumpScareSeconds: 0.8
+  audioSource: {fileID: 0}
+  jumpScareClip: {fileID: 0}
 --- !u!1 &720212108
 GameObject:
   m_ObjectHideFlags: 0
@@ -465866,6 +465920,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6537990246256289137, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
       insertIndex: 0
       addedObject: {fileID: 92299017}
+    - targetCorrespondingSourceObject: {fileID: 6537990246256289137, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 719687920}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 892a74b7575a9fa449b127de7ce7ba6b, type: 3}
 --- !u!114 &2053031343 stripped

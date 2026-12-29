@@ -5468,6 +5468,7 @@ GameObject:
   - component: {fileID: 2931608622832360503}
   - component: {fileID: -9017437873038735308}
   - component: {fileID: 8320328024721993761}
+  - component: {fileID: -1737403393865603372}
   m_Layer: 10
   m_Name: Player01
   m_TagString: Player
@@ -5523,6 +5524,7 @@ MonoBehaviour:
   - {fileID: 9005777051501048908}
   - {fileID: 3890429761856295375}
   - {fileID: 8320328024721993761}
+  - {fileID: -1737403393865603372}
   ForceRemoteRenderTimeframe: 0
 --- !u!54 &1201916261172438227
 Rigidbody:
@@ -5643,6 +5645,7 @@ MonoBehaviour:
     m_Bits: 4294967295
   _HeldItem: {fileID: 0}
   _Shelter: {fileID: 0}
+  throwDistanceMultiplier: 1.5
   throwSpeed: 8
   throwLift: 2.6
   mediumPushSpeed: 0.8
@@ -5949,6 +5952,30 @@ MonoBehaviour:
     RawValue: 0
   _EscapeProgress: 0
   _GrabTimeRemaining: 0
+--- !u!114 &-1737403393865603372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7933919208946416300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 165183460f1919d40a265a4f438950f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MJS.HairRemovalMinigame
+  playerMovement: {fileID: 0}
+  progressPerPress: 6
+  decayPerSecond: 12
+  timeLimit: 8
+  jerkAmount: 10
+  jerkInterval: {x: 1.5, y: 3}
+  failDamage: 1
+  successEventId: Laundry.Drain
+  _IsActive:
+    RawValue: 0
+  _Progress: 0
+  _TimeRemaining: 0
 --- !u!1 &8011326202766106019
 GameObject:
   m_ObjectHideFlags: 0

@@ -240,6 +240,13 @@ namespace KTS
                     TubEffect = TickTimer.CreateFromSeconds(Runner, inspectDelay);
                 return true;
             }
+            // [MJS 추가] 머리카락 제거 단계는 A/D 연타 미니게임으로 진행한다.
+            if (!story.IsComplete("Laundry.Drain"))
+            {
+                if (pressed && player.TryGetComponent(out MJS.HairRemovalMinigame hair))
+                    hair.Begin();
+                return true;
+            }
             bool wash = story.IsComplete("Laundry.Drain");
             if (!TubEffect.ExpiredOrNotRunning(Runner)) return true;
             int tick = (int)Runner.Tick;
@@ -271,6 +278,7 @@ namespace KTS
                 if (UniformHolder != player.Object) return "세탁용 욕조 · 유니폼 소지자가 사용할 수 있다";
                 if (!story.IsComplete("Laundry.Tub")) return "[E] 구리 욕조 조사";
                 bool wash = story.IsComplete("Laundry.Drain");
+                if (!wash) return "[E] 머리카락 제거 (A/D 연타)";   // [MJS 추가] 퍼센트 대신 안내 문구
                 if (!TubEffect.ExpiredOrNotRunning(Runner))
                 {
                     string effect = wash ? "깨끗한 물로 바뀌는 중" : "배수구 조사 중";
