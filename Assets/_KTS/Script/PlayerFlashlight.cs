@@ -19,6 +19,13 @@ namespace KTS
         public float BatteryRatio => Mathf.Clamp01(Battery / Mathf.Max(0.001f, maxBattery));
         public float MaxBattery => maxBattery;
 
+        internal bool CoversRescueTarget(Vector3 forward, Vector3 delta)
+        {
+            return IsFlashlightOn && Battery > 0 && flashlight &&
+                delta.sqrMagnitude <= flashlight.range * flashlight.range &&
+                Vector3.Angle(forward, delta) <= flashlight.spotAngle * 0.5f;
+        }
+
         // 초기 상태
         public override void Spawned()
         {

@@ -5,7 +5,7 @@ using UnityEngine.Events;
 namespace KTS
 {
     // 1단계 = 1점. 단계가 바뀐 뒤 작은 감쇠로 즉시 되돌아가지 않도록 하강 경계에 여유를 둔다.
-    internal struct ServantMeter
+    internal struct AlertMeter
     {
         internal float Points { get; private set; }
         internal int Level { get; private set; }
@@ -61,7 +61,7 @@ namespace KTS
         [Header("모든 화면 · 표현 전용 (비활성 -1, 대기 0, 공격 4)")]
         public UnityEvent<int> onVisualLevel = new();
 
-        private ServantMeter meter;
+        private AlertMeter meter;
         private PlayerInteraction source;
         private float lastRadius;
         private int visualLevel;
@@ -110,7 +110,7 @@ namespace KTS
             if (!story.ServantActive || !story.HasStateAuthority) return;
             Vector3 origin = listener ? listener.position : story.East.servant.center;
             Vector3 offset = sound.Position - origin;
-            float radius = Mathf.Min(hearingRange, sound.Radius);
+            float radius = sound.Kind == MansionNoiseKind.Curse ? sound.Radius : Mathf.Min(hearingRange, sound.Radius);
             if (radius <= 0 || Mathf.Abs(offset.y) > verticalRange || offset.sqrMagnitude > radius * radius) return;
             float gain = Gain(sound.Kind) * sound.Strength;
             if (!(gain > 0) || !float.IsFinite(gain)) return;

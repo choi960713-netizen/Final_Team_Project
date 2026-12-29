@@ -22,6 +22,7 @@ namespace KTS
         private Camera mainCamera;
         private ItemOutline currentOutline;
         private TMP_Text questItemLabel;
+        private TMP_Text rescueNotice;
         private CarryableItem inspectedItem;
         private HoldProgressRing boardRing;
         private bool showBoardProgress;
@@ -173,8 +174,41 @@ namespace KTS
             if (available) diningHUD.Refresh(DiningRoomStory.For(runner), ButlerRoomStory.For(runner), interactionText);
             else diningHUD.Hide();
             UpdateEntranceTip(available);
+            UpdateRescueNotice(available);
             if (boardRing && boardRing.enabled != showBoardProgress)
                 boardRing.enabled = showBoardProgress;
+        }
+
+        private void UpdateRescueNotice(bool available)
+        {
+            var story = available ? StoryQuestManager.For(runner) : null;
+            if (!story || !story.MaidVictim || !story.MaidVictim.IsValid || !mainCamera)
+            {
+                if (rescueNotice) rescueNotice.enabled = false;
+                return;
+            }
+
+            if (!rescueNotice)
+            {
+                rescueNotice = OperatorDialogue.Label((RectTransform)interactionText.transform.parent,
+                    "CeilingMaidNotice", interactionText, 100, 82, 26, new Color32(255, 210, 129, 255));
+                var rect = rescueNotice.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.74f);
+                rect.sizeDelta = new Vector2(720, 82);
+                rect.anchoredPosition = Vector2.zero;
+            }
+            rescueNotice.enabled = true;
+            if (story.RescuePrompt(playerInteraction, mainCamera.transform.forward, out var prompt))
+            {
+                rescueNotice.text = prompt;
+                interactionText.text = "";
+                SetOutline(null);
+                if (story.MaidLightProgress > 0f) ShowHoldRing(story.MaidLightProgress);
+            }
+            else
+            {
+                rescueNotice.text = $"Player {story.MaidVictim.InputAuthority.PlayerId} 메이드 습격!  {story.MaidSecondsLeft:0.0}초\n가까이서 [E] 또는 [F] 손전등으로 계속 비추기";
+            }
         }
 
         private void UpdatePrompt()
@@ -437,6 +471,11 @@ namespace KTS
 
             string treasure = ButlerRoomStory.For(runner)?.IsValuable(item) == true ?
                 "<color=#FFD36A>[귀중품]</color> " : "";
+            if (item.PantryType != PantryKind.None)
+                treasure = item.PantryType == PantryKind.CursedSack ?
+                    "<color=#FF8877>[저주]</color> " : "<color=#FFD36A>[고가품]</color> ";
+            if (item.PantryType == PantryKind.CursedSack && item.IsCarried)
+                status += $" <color=#FF8877>속도 {item.CurseSpeed * 100f:0}%</color>";
             itemInfoText.text = $"{treasure}{item.ItemName} ({sizeName}){status}\n" +
                                 $"무게 : {item.Weight:0.#}kg | 가치 : {item.Value} G\n" +
                                 $"<color={durabilityColor}>내구도 : {durabilityPercent}%</color>";
@@ -497,6 +536,7 @@ namespace KTS
 
         private void OnDisable()
         {
+            if (rescueNotice) rescueNotice.enabled = false;
             if (questItemLabel) questItemLabel.enabled = false;
             diningHUD.Hide();
             maidHUD.Hide();

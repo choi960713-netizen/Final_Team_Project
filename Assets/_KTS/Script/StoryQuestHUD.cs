@@ -32,10 +32,27 @@ namespace KTS
                 while (count < q.steps.Length && story.IsComplete(q.steps[count].eventId)) count++;
                 if (count == q.steps.Length) continue;
                 if (lines > 0) text.AppendLine();
-                text.Append("<color=#F9CF7D>").Append(q.optional ? "[선택] " : "[필수] ").Append(q.title)
+                bool chef = q == story.East.route && q.steps[count].eventId == EastWingStory.Hall;
+                text.Append("<color=#F9CF7D>").Append(q.optional ? "[선택] " : "[필수] ")
+                    .Append(chef ? "동관 · 공포의 요리장" :
+                        q == story.East.route && q.steps[count].eventId == EastWingStory.Pantry ?
+                        "동관 · 천장의 메이드" :
+                        q == story.East.route && q.steps[count].eventId == EastWingStory.Exit ?
+                        "동관 · 욕심쟁이 우후훗" : q.title)
                     .Append("   ").Append(count).Append('/').Append(q.steps.Length).AppendLine("</color>");
+                if (q == story.East.route && q.steps[count].eventId == EastWingStory.Exit)
+                {
+                    text.AppendLine("포대자루는 들수록 느려지고,");
+                    text.AppendLine("내려놓으면 비명이 울립니다.");
+                    lines += 2;
+                }
                 text.Append(q.steps[count].text);
                 lines += 3;
+                if (chef && !string.IsNullOrWhiteSpace(story.Kitchen.objective))
+                {
+                    text.AppendLine().Append(story.Kitchen.objective);
+                    lines += 2;
+                }
             }
             if (story.East.enabled && story.IsComplete(EastWingStory.Dining) && !story.IsComplete(EastWingStory.Complete))
             {

@@ -20030,6 +20030,84 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 18362406671090505, guid: 0197a556fc3930c4c9652d639a949a18, type: 3}
   m_PrefabInstance: {fileID: 1689483937}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &55042813
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 55042816}
+  - component: {fileID: 55042815}
+  - component: {fileID: 55042814}
+  m_Layer: 0
+  m_Name: East Wing Armor Hall
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &55042814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55042813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aef4228e968f6445ba3dfbe2ea331c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArmorHallController
+  story: {fileID: 1856670104}
+  noiseRequired: 3
+  noiseCooldown: 0.5
+  voiceWeight: 1
+  sprintWeight: 1
+  onStageChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  onAttackEnabled:
+    m_PersistentCalls:
+      m_Calls: []
+  debugArmor: 1
+  _Stage: 0
+--- !u!114 &55042815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55042813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 2504241260
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 55042814}
+  ForceRemoteRenderTimeframe: 0
+--- !u!4 &55042816
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55042813}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -32, y: 1.5, z: 33.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &55398907 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3545556474157319817, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
@@ -417405,6 +417483,9 @@ MonoBehaviour:
   leftStatue: {fileID: 1977994505}
   rightStatue: {fileID: 2081741030}
   statueLine: {x: 7.18, y: 1, z: 0.14}
+  crossingSeconds: 1.6
+  crossingDepth: 5
+  crossingHalfWidth: 3.5
 --- !u!1 &1856670010
 GameObject:
   m_ObjectHideFlags: 0
@@ -418611,6 +418692,381 @@ MonoBehaviour:
       text: "\uC7A5\uC2DD \uD56D\uC544\uB9AC \uB610\uB294 \uC5EC\uD589 \uAC00\uBC29
         \uC138\uD2B8 \uB4E4\uC5B4 \uC62C\uB9AC\uAE30"
   debugEvents: 0
+  east:
+    enabled: 1
+    targets:
+      chairA: {fileID: 0}
+      chairB: {fileID: 0}
+      hutch: {fileID: 0}
+      portrait: {fileID: 0}
+      cabinet: {fileID: 0}
+      dishes: {fileID: 0}
+      candleA: {fileID: 0}
+      candleB: {fileID: 0}
+      urnA: {fileID: 0}
+      urnB: {fileID: 0}
+    bindSceneArt: 1
+    banquet:
+      m_Center: {x: -2.5, y: 1.5, z: 32.5}
+      m_Extent: {x: 6.9, y: 2.5, z: 12}
+    servant:
+      m_Center: {x: -16.3, y: 1.5, z: 35}
+      m_Extent: {x: 6.8, y: 2.5, z: 9}
+    armor:
+      m_Center: {x: -32, y: 1.5, z: 33.5}
+      m_Extent: {x: 8.5, y: 2.5, z: 5}
+    kitchen:
+      m_Center: {x: -52, y: 1.5, z: 33.5}
+      m_Extent: {x: 11, y: 2.5, z: 5}
+    longHall:
+      m_Center: {x: -52, y: 1.5, z: 49}
+      m_Extent: {x: 16.5, y: 2.5, z: 4}
+    pantry:
+      m_Center: {x: -68.5, y: 1.5, z: 33}
+      m_Extent: {x: 5, y: 2.5, z: 6}
+    table:
+      m_Center: {x: -2.5, y: 1.5, z: 32.2}
+      m_Extent: {x: 5, y: 2.5, z: 3}
+    outside:
+      m_Center: {x: 25, y: 1.5, z: 0}
+      m_Extent: {x: 2, y: 2.5, z: 4}
+    signals:
+    - id: East.Dining
+      requires: []
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.Servant
+      requires:
+      - East.Dining
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.Armor
+      requires:
+      - East.Servant
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.Kitchen
+      requires:
+      - East.Armor
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.ArmorReturn
+      requires:
+      - East.Kitchen
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.LongHall
+      requires:
+      - East.Kitchen
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.Pantry
+      requires:
+      - East.LongHall
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.PantryExit
+      requires:
+      - East.Pantry
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.DiningReturn
+      requires:
+      - East.PantryExit
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.Ambush
+      requires:
+      - East.DiningReturn
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.Escape
+      requires:
+      - East.Ambush
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.DiningCargo
+      requires:
+      - East.ChairA
+      - East.ChairB
+      - East.Hutch
+      - East.Portrait
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.ServantCargo
+      requires:
+      - East.Cabinet
+      - East.Dishes
+      - East.CandleA
+      - East.CandleB
+      - East.UrnA
+      - East.UrnB
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    - id: East.Complete
+      requires:
+      - East.DiningCargo
+      - East.ServantCargo
+      - East.Escape
+      repeat: 0
+      cooldown: 1
+      onHost:
+        m_PersistentCalls:
+          m_Calls: []
+      onEveryone:
+        m_PersistentCalls:
+          m_Calls: []
+      onActor:
+        m_PersistentCalls:
+          m_Calls: []
+      onState:
+        m_PersistentCalls:
+          m_Calls: []
+    route:
+      title: "\uB3D9\uAD00 \xB7 \uB05D\uB098\uC9C0 \uC54A\uB294 \uB9CC\uCC2C"
+      optional: 0
+      start: East.Dining
+      steps:
+      - eventId: East.Servant
+        text: "\uB9CC\uCC2C\uC7A5\uC5D0\uC11C \uC5F0\uACB0\uD640 \uBCF5\uB3C4\uB85C
+          \uC774\uB3D9\uD558\uC138\uC694."
+      - eventId: East.Armor
+        text: "\uACE0\uAC1C \uC219\uC778 \uD558\uC778 \xB7 \uC18C\uC74C\uC744 \uC904\uC774\uACE0
+          \uAC11\uC637 \uD1B5\uB85C\uB85C \uC774\uB3D9\uD558\uC138\uC694."
+      - eventId: East.Kitchen
+        text: "\uC5F0\uACB0\uD640\uC744 \uC9C0\uB098 \uC8FC\uBC29\uC5D0 \uC9C4\uC785\uD558\uC138\uC694."
+      - eventId: East.LongHall
+        text: "\uC8FC\uBC29\uC744 \uC9C0\uB098 \uAE34 \uBCF5\uB3C4\uB85C \uC774\uB3D9\uD558\uC138\uC694."
+      - eventId: East.Pantry
+        text: "\uAE34 \uBCF5\uB3C4\uB97C \uC9C0\uB098 \uC2DD\uC790\uC7AC\uC2E4\uB85C
+          \uB4E4\uC5B4\uAC00\uC138\uC694."
+      - eventId: East.PantryExit
+        text: "\uC2DD\uC790\uC7AC\uC2E4\uC5D0\uC11C \uB098\uC624\uC138\uC694. \uACE0\uAC00\uD488
+          \uC6B4\uBC18\uC740 \uC120\uD0DD\uC785\uB2C8\uB2E4."
+      - eventId: East.DiningReturn
+        text: "\uB9CC\uCC2C\uC7A5\uC73C\uB85C \uB3CC\uC544\uAC00\uC138\uC694."
+      - eventId: East.Ambush
+        text: "\uB9CC\uCC2C\uC7A5 \uC2DD\uD0C1 \uADFC\uCC98\uB97C \uD655\uC778\uD558\uC138\uC694."
+      - eventId: East.Escape
+        text: "\uD604\uAD00\uC744 \uD1B5\uD574 \uC800\uD0DD \uBC16\uC73C\uB85C \uB098\uAC00\uC138\uC694."
+    onDiningCargo:
+      m_PersistentCalls:
+        m_Calls: []
+    onStartEating:
+      m_PersistentCalls:
+        m_Calls: []
+    onWatchCarrier:
+      m_PersistentCalls:
+        m_Calls: []
+    onTurnToCarrier:
+      m_PersistentCalls:
+        m_Calls: []
+    onResumeEating:
+      m_PersistentCalls:
+        m_Calls: []
+  noise:
+    voiceThreshold: 0.08
+    interval: 0.5
+    sprintRadius: 9
+    voiceRadius: 12
+    dropRadius: 10
+    collisionRadius: 12
+    debugNoise: 0
+    onNoise:
+      m_PersistentCalls:
+        m_Calls: []
+  servantAlert:
+    listener: {fileID: 0}
+    hearingRange: 12
+    verticalRange: 3
+    quietSeconds: 4
+    decayPerSecond: 0.5
+    sprint: 1
+    voice: 0.75
+    drop: 1.5
+    collision: 1.5
+    trap: 1
+    rescue: 1
+    curse: 3
+    debugAlert: 0
+    onIdle:
+      m_PersistentCalls:
+        m_Calls: []
+    onNotice:
+      m_PersistentCalls:
+        m_Calls: []
+    onTurn:
+      m_PersistentCalls:
+        m_Calls: []
+    onSearch:
+      m_PersistentCalls:
+        m_Calls: []
+    onAttack:
+      m_PersistentCalls:
+        m_Calls: []
+    onSearchNoise:
+      m_PersistentCalls:
+        m_Calls: []
+    onVisualLevel:
+      m_PersistentCalls:
+        m_Calls: []
+  _ServantAlertLevel: 0
   testEvent: Maid.Enter
 --- !u!114 &1856670105
 MonoBehaviour:
@@ -517479,3 +517935,4 @@ SceneRoots:
   - {fileID: 403446515}
   - {fileID: 24760240}
   - {fileID: 104066882}
+  - {fileID: 55042816}
