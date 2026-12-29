@@ -9,6 +9,7 @@ namespace KTS
     {
         [Header("References")]
         [SerializeField] private Transform cameraRoot;
+        internal Vector3 RescueEye => cameraRoot ? cameraRoot.position : transform.position + Vector3.up;
         [SerializeField] private Transform holdPoint;
 
         [Header("Interaction Settings")]
@@ -480,6 +481,11 @@ namespace KTS
         {
             if (!HasStateAuthority) return;
             if (cameraRoot == null || holdPoint == null) return;
+
+            // 구조 입력만 소비한다. 들고 있는 물건의 위치 갱신은 계속한다.
+            if (input.Buttons.IsSet(PlayerButton.Interact) && StoryQuestManager.For(Runner) is StoryQuestManager rescue &&
+                rescue.RescueKey(this, input.LookRotation, input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)))
+                input.Buttons.Set(PlayerButton.Interact, false);
 
             if (BoardHoldTime > 0f)
             {

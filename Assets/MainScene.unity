@@ -20030,6 +20030,84 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 18362406671090505, guid: 0197a556fc3930c4c9652d639a949a18, type: 3}
   m_PrefabInstance: {fileID: 1689483937}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &55042813
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 55042816}
+  - component: {fileID: 55042815}
+  - component: {fileID: 55042814}
+  m_Layer: 0
+  m_Name: East Wing Armor Hall
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &55042814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55042813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aef4228e968f6445ba3dfbe2ea331c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArmorHallController
+  story: {fileID: 1856670104}
+  noiseRequired: 3
+  noiseCooldown: 0.5
+  voiceWeight: 1
+  sprintWeight: 1
+  onStageChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  onAttackEnabled:
+    m_PersistentCalls:
+      m_Calls: []
+  debugArmor: 1
+  _Stage: 0
+--- !u!114 &55042815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55042813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 2504241260
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 55042814}
+  ForceRemoteRenderTimeframe: 0
+--- !u!4 &55042816
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55042813}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -32, y: 1.5, z: 33.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &55398907 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3545556474157319817, guid: 78d96161a3cdec34d8c34eaae5f8a018, type: 3}
@@ -517914,3 +517992,4 @@ SceneRoots:
   - {fileID: 403446515}
   - {fileID: 24760240}
   - {fileID: 104066882}
+  - {fileID: 55042816}

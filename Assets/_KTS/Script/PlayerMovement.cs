@@ -83,8 +83,20 @@ namespace KTS
             status = GetComponent<KTS.PlayerStatus>();
         }
 
+        private System.Func<KCC, Collider, bool> previousCollisionFilter;
+
+        // 운반자 자신의 KCC에만 적용한다. 다른 사람의 접근, 합류 레이와 짐의 벽 검사는 유지한다.
+        private bool ResolvePlayerCollision(KCC controller, Collider hit)
+        {
+            if (previousCollisionFilter != null && !previousCollisionFilter(controller, hit)) return false;
+            var held = interaction.HeldItem;
+            return !held || !held.IsValid || !hit.transform.IsChildOf(held.transform);
+        }
+
         public override void Spawned()
         {
+            previousCollisionFilter = kcc.ResolveCollision;
+            kcc.ResolveCollision = ResolvePlayerCollision;
             kcc.SetGravity(gravity);
 
             // 기본 카메라 위치 저장
@@ -481,6 +493,9 @@ namespace KTS
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            if (kcc && kcc.ResolveCollision == ResolvePlayerCollision)
+                kcc.ResolveCollision = previousCollisionFilter;
+            previousCollisionFilter = null;
             RenderPipelineManager.beginCameraRendering -= BeginFirstPerson;
             RenderPipelineManager.endCameraRendering -= EndFirstPerson;
             ClearFirstPerson();
