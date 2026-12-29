@@ -22,11 +22,13 @@ namespace KTS
         private Camera mainCamera;
         private ItemOutline currentOutline;
         private TMP_Text questItemLabel;
+        private TMP_Text rescueNotice;
         private CarryableItem inspectedItem;
         private HoldProgressRing boardRing;
         private bool showBoardProgress;
         private readonly OperatorDialogue dialogue = new();
         private readonly DiningRoomHUD diningHUD = new();
+        private readonly DocumentInventory documents = new();
         private readonly MaidRoomHUD maidHUD = new();
         private readonly StoryQuestHUD storyHUD = new();
         private bool lookingAtOperator;
@@ -136,6 +138,22 @@ namespace KTS
             lookingAtOperator = false;
             inspectedItem = null;
             UpdatePrompt();
+            bool wasReading = DocumentInventory.IsOpen;
+            documents.Tick(runner, interactionText, playerInteraction && playerInteraction.Object &&
+                playerInteraction.Object.IsValid && runner && runner.IsRunning && interactionText &&
+                !DeathView.LocalDead && !playerInteraction.Shelter && !NetworkManager.IsQuitting &&
+                !GameOptionManager.IsOpen && !CharacterCabinet.IsOpen && !EmoteMenu.IsOpen && !DeliveryScoreboard.IsOpen);
+            if (DocumentInventory.IsOpen)
+            {
+                if (!wasReading)
+                {
+                    MaidRoomStory.For(runner)?.DismissPreview();
+                    diningHUD.DismissPreview(DiningRoomStory.For(runner), ButlerRoomStory.For(runner));
+                }
+                ClearUI();
+                inspectedItem = null;
+                showBoardProgress = false;
+            }
             UpdateQuestItemLabel();
             bool available = false;
             if (playerInteraction && playerInteraction.Object && playerInteraction.Object.IsValid && runner && runner.IsRunning &&
@@ -173,8 +191,52 @@ namespace KTS
             if (available) diningHUD.Refresh(DiningRoomStory.For(runner), ButlerRoomStory.For(runner), interactionText);
             else diningHUD.Hide();
             UpdateEntranceTip(available);
+            UpdateRescueNotice(available);
             if (boardRing && boardRing.enabled != showBoardProgress)
                 boardRing.enabled = showBoardProgress;
+        }
+
+        private void UpdateRescueNotice(bool available)
+        {
+            var story = available ? StoryQuestManager.For(runner) : null;
+            if (!story || !story.MaidVictim || !story.MaidVictim.IsValid || !mainCamera)
+            {
+                if (rescueNotice) rescueNotice.enabled = false;
+                return;
+            }
+
+            if (!rescueNotice)
+            {
+                rescueNotice = OperatorDialogue.Label((RectTransform)interactionText.transform.parent,
+                    "CeilingMaidNotice", interactionText, 100, 82, 26, new Color32(255, 210, 129, 255));
+                var rect = rescueNotice.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.74f);
+                rect.sizeDelta = new Vector2(720, 82);
+                rect.anchoredPosition = Vector2.zero;
+            }
+            rescueNotice.enabled = true;
+            if (story.RescuePrompt(playerInteraction, InteractionRay().direction, out var prompt))
+            {
+                rescueNotice.text = prompt;
+                interactionText.text = "";
+                SetOutline(null);
+                if (story.MaidLightProgress > 0f) ShowHoldRing(story.MaidLightProgress);
+            }
+            else
+            {
+                rescueNotice.text = $"Player {story.MaidVictim.InputAuthority.PlayerId} 메이드 습격!  {story.MaidSecondsLeft:0.0}초\n가까이서 [E] 또는 [F] 손전등으로 계속 비추기";
+            }
+        }
+
+        // The host casts from the eyes even when the local camera is behind the player.
+        private Ray InteractionRay()
+        {
+            if (runner && runner.TryGetComponent(out PlayerInputHandler input))
+            {
+                var look = input.LookRotation;
+                return new Ray(playerInteraction.RescueEye, Quaternion.Euler(look.x, look.y, 0f) * Vector3.forward);
+            }
+            return new Ray(playerInteraction.RescueEye, mainCamera.transform.forward);
         }
 
         private void UpdatePrompt()
@@ -217,11 +279,11 @@ namespace KTS
                     SetOutline(null);
                     ShowItemInfo(heldItem);
                     interactionText.text = handler.ThrowBlocked
-                        ? "던질 공간이 부족합니다" : "[좌클릭 떼기] 던지기";
+                        ? "던질 공간이 부족합니다" : handler.LureHint ?? "[좌클릭 떼기] 던지기";
                     return;
                 }
                 if (heldItem && heldItem.Size == ItemSize.Small && !heldItem.IsPickingUp &&
-                    Physics.Raycast(mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)),
+                    Physics.Raycast(InteractionRay(),
                         out var boxHit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore) &&
                     boxHit.collider.GetComponentInParent<PackingBox>() is PackingBox box &&
                     box.Object && box.Object.IsValid)
@@ -267,9 +329,9 @@ namespace KTS
             }
 
             // 바라보고 있는 물건 감지
-            Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            Ray ray = InteractionRay();
             if (ButlerRoomStory.For(runner) is ButlerRoomStory theft &&
-                theft.CanReachKey(playerInteraction, new Ray(mainCamera.transform.position, ray.direction), interactionMask))
+                theft.CanReachKey(playerInteraction, ray, interactionMask))
             {
                 SetOutline(null);
                 if (itemInfoText) itemInfoText.text = "";
@@ -293,7 +355,8 @@ namespace KTS
             if (hitSomething)
             {
                 var butler = ButlerRoomStory.For(runner);
-                if (!playerInteraction.HeldItem && (butler?.StorageHint(hit.collider, playerInteraction) ??
+                if (!playerInteraction.HeldItem && (MJS.Candle.PromptFor(hit.collider) ??
+                    butler?.StorageHint(hit.collider, playerInteraction) ??
                     butler?.Prompt(hit.collider) ??
                     DiningRoomStory.For(runner)?.Prompt(hit, playerInteraction) ??
                     MaidRoomStory.For(runner)?.Prompt(hit.collider, playerInteraction)) is string hint)
@@ -437,6 +500,11 @@ namespace KTS
 
             string treasure = ButlerRoomStory.For(runner)?.IsValuable(item) == true ?
                 "<color=#FFD36A>[귀중품]</color> " : "";
+            if (item.PantryType != PantryKind.None)
+                treasure = item.PantryType == PantryKind.CursedSack ?
+                    "<color=#FF8877>[저주]</color> " : "<color=#FFD36A>[고가품]</color> ";
+            if (item.PantryType == PantryKind.CursedSack && item.IsCarried)
+                status += $" <color=#FF8877>속도 {item.CurseSpeed * 100f:0}%</color>";
             itemInfoText.text = $"{treasure}{item.ItemName} ({sizeName}){status}\n" +
                                 $"무게 : {item.Weight:0.#}kg | 가치 : {item.Value} G\n" +
                                 $"<color={durabilityColor}>내구도 : {durabilityPercent}%</color>";
@@ -497,6 +565,8 @@ namespace KTS
 
         private void OnDisable()
         {
+            documents.Dispose();
+            if (rescueNotice) rescueNotice.enabled = false;
             if (questItemLabel) questItemLabel.enabled = false;
             diningHUD.Hide();
             maidHUD.Hide();

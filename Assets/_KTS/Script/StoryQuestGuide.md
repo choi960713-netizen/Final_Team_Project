@@ -72,12 +72,18 @@ Laundry.Tub, Laundry.Drain, Laundry.Wash는 Host에서 자동으로 발생한다
 MainScene → West Wing Story → Dining Room Story에서 Table과 Drawer는 하인 전실의 TeaTable과 Dresser_Tallboy다. 두 가구는 일기장 발견까지 들거나 밀 수 없다.
 Maid.Return 후 소파 쪽에서 식탁을 바라본다. E로 두 자리를 차례로 선택하면 교환된다. 같은 자리를 선택하면 취소되며 8초가 지나도 선택이 풀린다.
 소파에서 보아 왼쪽부터 포크, 접시, 나이프 순서가 되면 Host가 Dining.Solved를 기록한다. Clue는 표시 문구만 변경한다. Table Top은 식탁 중심 기준 식기 높이, Spacing은 식기 중심 간격이다.
-높은 서랍장에서 E를 누르면 Dining.Diary가 기록되고 집사의 비밀이 시작된다. Diary Text와 Read Seconds로 일기장 본문과 표시 시간을 설정한다. J로 각자 닫거나 다시 읽고 긴 글은 좌우 방향키로 넘긴다.
+높은 서랍장에서 E를 누르면 Dining.Diary가 기록되고 집사의 비밀이 시작된다. Diary Text와 Read Seconds로 일기장 본문과 표시 시간을 설정한다. 여러 장인 경우 마우스 우클릭으로 넘긴다.
 
 ## 집사의 비밀
 MainScene → West Wing Story → Butler Room Story에서 Desk는 1층 집사 숙소의 RollTopLedger 책상, Key Drawer는 1층 욕실의 거울 달린 세면대 루트다.
 Ledger Text의 빈 줄은 페이지 구분이고 각 페이지 첫 줄은 제목이다. Read Seconds는 페이지 표시 시간이다.
-Dining.Diary 이후 빈손으로 책상에서 E를 누르면 Butler.Ledger가 기록되고 팀에 장부가 열린다. L로 다시 열거나 닫고 좌우 방향키로 페이지를 넘긴다.
+Dining.Diary 이후 빈손으로 책상에서 E를 누르면 Butler.Ledger가 기록되고 팀에 장부가 열린다. 마우스 우클릭으로 다음 장을 읽는다.
+
+### 문서 보관함
+
+I를 누르면 마우스 포인터가 활성화된다. 팀이 조사한 메이드의 메모, 하인의 일기장, 집사의 비밀 장부를 왼쪽 목록에서 선택한다. 문서 내용은 기존 Inspector 본문을 사용한다. 마우스 우클릭으로 다음 장을 읽고 마지막 장에서는 첫 장으로 돌아간다. 이전 장과 다음 장 버튼도 사용할 수 있다.
+
+I, Esc 또는 닫기 버튼으로 게임에 복귀한다. 처음 조사했을 때의 미리보기와 달리 보관함에서는 시간 제한이 없다. 열람 중 내 이동과 상호작용은 차단되지만 게임은 계속 진행된다. 다른 팀원의 선택과 페이지에는 영향을 주지 않는다.
 세면대 서랍에서 E를 누르면 Butler.UpstairsKey가 기록된다. 실제 소지자는 ButlerRoomStory.UpstairsKeyHolder로 확인한다. 사망·퇴장 시 세면대에서 다시 얻을 수 있다. 재획득은 스토리 이벤트를 반복하지 않는다.
 Butler.Appear는 별도의 퇴실 이벤트다. 2층 열쇠와 물품창고 열쇠(Butler.KeyStolen)를 구분한다.
 
@@ -148,5 +154,5 @@ Valuables는 씬의 CarryableItem 배열이다. 팀원 누구든 하나를 실�
 
 ## 고정 유인 항아리
 MainScene → West Wing Story → Butler Lure Vase는 집사 숙소 복도에 배치한 고정 소품이다. 위치를 옮기면 유인 지점도 따라간다. 파란색 +Z 방향으로 1.2m 떨어진 곳에서 임시 집사가 항아리를 바라보므로 뒤에 플레이어 공간을 남겨 둔다.
-집사 등장 후 소형 이삿짐을 들고 좌클릭을 유지해 조준한 뒤 놓는다. 실제 투척의 첫 충돌이 고정 항아리일 때만 Host가 ReportVaseBroken을 호출한다. E키, 예측 궤적, 일반 낙하로는 깨지지 않는다. 이 소품에는 별도 파괴 스크립트나 CarryableItem을 붙이지 않는다. 운반용 항아리와 창고 귀중품은 그대로 둔다.
+집사 등장 후 소형 이삿짐을 들고 좌클릭을 유지해 조준한 뒤 놓는다. 6m 안에서 고정 항아리를 직접 조준하면 투척 궤적을 보정한다. 최초 충돌이 항아리로 예상되면 명중 안내가 표시된다. Host가 실제 접촉을 확인해야 파손된다. 투척 직후 이미 겹친 경우와 벽에 맞은 뒤 항아리 위에 떨어지는 경우도 포함한다. E키, 예측 궤적, 일반 낙하로는 깨지지 않는다. 이 소품에는 별도 파괴 스크립트나 CarryableItem을 붙이지 않는다. 운반용 항아리와 창고 귀중품은 그대로 둔다.
 AI가 없으면 Stand In Delay(2초) 뒤 임시 집사가 파편 앞에 나타나 Stand In Cleaning(12초) 동안 탈취를 허용한다. 실제 AI 사용 시에는 BeginCleaning/EndCleaning을 사용한다. AI Arrival Timeout(25초) 내에 청소가 시작되지 않거나 청소 후 열쇠를 얻지 못하면 Vase Retry Delay(5초) 뒤 항아리가 복원된다.

@@ -28,6 +28,21 @@ namespace KTS
         [SerializeField] private float largeSpeed = 0.35f;
         [SerializeField, Range(0.05f, 1f)] private float soloDragSpeed = 0.15f;
 
+        [SerializeField] private PantryKind pantryKind;
+        internal PantryKind PantryType => pantryKind;
+        [Networked] private TickTimer CurseTimer { get; set; }
+        private bool pendingCurse;
+
+        internal float CurseSpeed
+        {
+            get
+            {
+                if (pantryKind != PantryKind.CursedSack || !CurseTimer.IsRunning) return 1f;
+                var story = StoryQuestManager.For(Runner);
+                return story ? story.SackSpeed(CurseTimer.RemainingTime(Runner) ?? 0f) : 1f;
+            }
+        }
+
         [Header("Durability Settings")]
         [SerializeField] private int maxDurability = 100;
         // 이미 파손된 상태로 배치된 소품도 운반할 수 있다.
@@ -262,7 +277,7 @@ namespace KTS
         {
             ItemSize.Small => smallSpeed,
             ItemSize.Medium => mediumSpeed,
-            ItemSize.Large => IsSoloDragging ? soloDragSpeed : largeSpeed,
+            ItemSize.Large => (IsSoloDragging ? soloDragSpeed : largeSpeed) * CurseSpeed,
             _ => 1f
         };
 
@@ -285,6 +300,7 @@ namespace KTS
 
         private void Awake()
         {
+            if (pantryKind == PantryKind.CursedSack) SackMesh.Apply(gameObject);
             itemCollider = GetComponent<BoxCollider>();
             Container = GetComponent<PackingBox>();
             TryGetComponent(out bookVisual);
@@ -299,13 +315,17 @@ namespace KTS
         public override void Spawned()
         {
             throwVelocity = Vector3.zero;
+            fallingAfterThrow = false;
             pushLock = TickTimer.None;
             pusher = null;
+            pendingCurse = false;
+            noiseCarrier = null;
             originalPosition = transform.position;
             originalRotation = transform.rotation;
 
             if (HasStateAuthority)
             {
+                CurseTimer = TickTimer.None;
                 Progress = new CarryProgress();
                 if (!Container)
                 {
@@ -409,7 +429,15 @@ namespace KTS
                 if (distance > 0.001f)
                 {
                     float targetDistance = Mathf.Min(distance, Mathf.Max(soloMinGripDistance, distance - soloGripPullIn));
-                    SoloAnchorOffset -= flatOffset.normalized * (distance - targetDistance);
+                    // 모서리에서는 면 중앙까지의 거리보다 실제 캡슐과 면의 간격이 짧다.
+                    float pull = distance - targetDistance;
+                    if (pull > 0f && player.TryGetComponent(out Fusion.Addons.SimpleKCC.SimpleKCC controller))
+                    {
+                        Vector3 normal = SoloBaseRotation * largeCarryGrip.Normal(gripEnd);
+                        float clearance = Vector3.Dot(-flatOffset, normal) - controller.Collider.radius;
+                        pull = Mathf.Min(pull, Mathf.Max(0f, clearance - 0.02f));
+                    }
+                    SoloAnchorOffset -= flatOffset.normalized * pull;
                 }
                 Carrier = player;
                 SoloPreviousPlayerPosition = player.transform.position;
@@ -840,7 +868,7 @@ namespace KTS
 
             Vector3 dirA = a.normalized;
             Vector3 dirB = b.normalized;
-            float speed = Mathf.Min(first.CarryWalkSpeed, second.CarryWalkSpeed) * largeSpeed * Mathf.Min(a.magnitude, b.magnitude);
+            float speed = Mathf.Min(first.CarryWalkSpeed, second.CarryWalkSpeed) * SpeedMultiplier * Mathf.Min(a.magnitude, b.magnitude);
 
             // 같은 월드 방향이면 두 플레이어에게 동일한 이동 속도 적용
             if (Vector3.Dot(dirA, dirB) >= Mathf.Cos(coopMoveAngle * Mathf.Deg2Rad))
@@ -1015,6 +1043,21 @@ namespace KTS
         private NetworkObject pusher;
         private TickTimer pushLock;
         private Vector3 throwVelocity;
+        private bool fallingAfterThrow;
+
+        // 실제 손에서 출발하는 위치와 물리 틱 중력을 반영한다. 일반 투척 속도는 유지한다.
+        internal Vector3 AimAtLure(Transform hold, Vector3 velocity, Vector3 target)
+        {
+            Vector3 origin = GetCenter(ThrowPosition(hold, 1f), hold.rotation);
+            Vector3 offset = target - origin;
+            Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
+            float speed = Vector3.ProjectOnPlane(velocity, Vector3.up).magnitude;
+            if (speed < .1f || flat.magnitude < .15f || Vector3.Dot(flat, velocity) <= 0f) return velocity;
+            float time = flat.magnitude / speed;
+            float vertical = offset.y / time + .5f * gravity * (time + Runner.DeltaTime);
+            if (Mathf.Abs(vertical) > velocity.magnitude) return velocity;
+            return flat.normalized * speed + Vector3.up * vertical;
+        }
         internal bool CanPush => !ReservedForStory && itemSize != ItemSize.Small && !IsCarried && !IsPickingUp &&
             !IsFalling && !IsRhythmActive && !Carrier && !SecondCarrier;
 
@@ -1151,6 +1194,7 @@ namespace KTS
             if (!HasStateAuthority || itemSize != ItemSize.Small || !IsCarried || IsPickingUp || Carrier != player) return;
             BeginDrop();
             throwVelocity = velocity;
+            ButlerRoomStory.For(Runner)?.CheckLureAtRelease(this, itemCollider);
         }
 
         // Use the same tick integration and swept box for local prediction and host flight.
@@ -1221,6 +1265,7 @@ namespace KTS
                 FallSpeed = landed ? 0f : Mathf.Max(0f, -throwVelocity.y);
                 // A shattered vase can no longer support a throw that hit its top.
                 IsFalling = !landed || brokeVase;
+                fallingAfterThrow = !landed && !brokeVase;
                 throwVelocity = Vector3.zero;
             }
             if (transform.position.y < -20f) ResetToOriginalPosition();
@@ -1316,7 +1361,13 @@ namespace KTS
         {
             if (!HasStateAuthority) return;
 
+            fallingAfterThrow = false;
             bool wasCarried = IsCarried;
+            if (wasCarried && pantryKind == PantryKind.CursedSack)
+            {
+                pendingCurse = true;
+                CurseTimer = TickTimer.None;
+            }
             noiseCarrier = Carrier;
             if (wasCarried && hitWall) ImpactNoise(true, 1f);
 
@@ -1434,6 +1485,8 @@ namespace KTS
                 UpdatePickup();
                 return;
             }
+            if (pantryKind == PantryKind.CursedSack && IsCarried && !CurseTimer.IsRunning)
+                CurseTimer = TickTimer.CreateFromSeconds(Runner, StoryQuestManager.For(Runner)?.SackDuration ?? 25f);
             UpdateLargeCarry();
 
             if (!IsFalling) return;
@@ -1461,10 +1514,13 @@ namespace KTS
 
                 transform.position += Vector3.down * moveDistance;
 
+                // 벽에 맞아 수평 속도가 사라져도 처음 착지할 때까지 실제 투척으로 취급한다.
+                bool brokeVase = fallingAfterThrow && ButlerRoomStory.For(Runner) is ButlerRoomStory room &&
+                    room.TryBreakLureFromThrow(this, hit.collider);
+                fallingAfterThrow = false;
                 HandleImpact(FallSpeed);
-
                 FallSpeed = 0f;
-                IsFalling = false;
+                IsFalling = brokeVase;
             }
             else
             {
@@ -1491,7 +1547,13 @@ namespace KTS
 
         private void HandleImpact(float impactSpeed)
         {
-            if (impactSpeed > 0.5f) ImpactNoise(false, impactSpeed);
+            if (pendingCurse)
+            {
+                pendingCurse = false;
+                StoryQuestManager.For(Runner)?.Scream(transform.position,
+                    noiseCarrier && noiseCarrier.IsValid ? noiseCarrier.gameObject : null);
+            }
+            else if (impactSpeed > 0.5f) ImpactNoise(false, impactSpeed);
             noiseCarrier = null;
             if (impactSpeed <= safeImpactSpeed) return;
 
@@ -1600,6 +1662,9 @@ namespace KTS
             if (!HasStateAuthority) return;
 
             ClearCarriers();
+            pendingCurse = false;
+            fallingAfterThrow = false;
+            CurseTimer = TickTimer.None;
 
             IsCarried = false;
             IsFalling = false;

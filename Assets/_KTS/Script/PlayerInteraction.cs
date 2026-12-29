@@ -9,6 +9,7 @@ namespace KTS
     {
         [Header("References")]
         [SerializeField] private Transform cameraRoot;
+        internal Vector3 RescueEye => cameraRoot ? cameraRoot.position : transform.position + Vector3.up;
         [SerializeField] private Transform holdPoint;
 
         [Header("Interaction Settings")]
@@ -149,16 +150,21 @@ namespace KTS
         private static Vector3 ThrowDirection(Vector2 look) =>
             Quaternion.Euler(Mathf.Clamp(look.x, -85f, 45f), look.y, 0f) * Vector3.forward;
 
-        private Vector3 ThrowVelocity(Vector3 direction)
+        private Vector3 ThrowVelocity(CarryableItem item, Vector3 direction)
         {
             Vector3 velocity = direction * throwSpeed + Vector3.up * throwLift;
             velocity.x *= throwDistanceMultiplier;
             velocity.z *= throwDistanceMultiplier;
+            // 조준선에 가장 먼저 닿는 물체가 퀘스트 항아리일 때만 손과 카메라의 시차를 보정한다.
+            if (cameraRoot && ButlerRoomStory.For(Runner) is ButlerRoomStory room && room.LureReady &&
+                gameObject.scene.GetPhysicsScene().Raycast(cameraRoot.position, direction, out var hit,
+                    6f, interactionMask, QueryTriggerInteraction.Ignore) && room.IsLure(hit.collider))
+                return item.AimAtLure(holdPoint, velocity, hit.collider.bounds.center);
             return velocity;
         }
 
         internal int PreviewThrow(CarryableItem item, Vector2 look, Vector3[] path, out RaycastHit hit) =>
-            item.PredictThrow(holdPoint, ThrowVelocity(ThrowDirection(look)), path, out hit);
+            item.PredictThrow(holdPoint, ThrowVelocity(item, ThrowDirection(look)), path, out hit);
 
         private void StartThrow(Vector2 look)
         {
@@ -403,7 +409,7 @@ namespace KTS
                 return;
             }
             if (elapsed < ReleaseTime) return;
-            actionItem.ThrowFrom(Object, ThrowVelocity(actionDirection));
+            actionItem.ThrowFrom(Object, ThrowVelocity(actionItem, actionDirection));
             actionItem = null;
         }
 
@@ -480,6 +486,11 @@ namespace KTS
         {
             if (!HasStateAuthority) return;
             if (cameraRoot == null || holdPoint == null) return;
+
+            // 구조 입력만 소비한다. 들고 있는 물건의 위치 갱신은 계속한다.
+            if (input.Buttons.IsSet(PlayerButton.Interact) && StoryQuestManager.For(Runner) is StoryQuestManager rescue &&
+                rescue.RescueKey(this, input.LookRotation, input.Buttons.WasPressed(previousButtons, PlayerButton.Interact)))
+                input.Buttons.Set(PlayerButton.Interact, false);
 
             if (BoardHoldTime > 0f)
             {
@@ -593,6 +604,7 @@ namespace KTS
                 return;
             }
             if (hitSomething && MansionDoorNetwork.TryInteract(hit.collider)) return;
+            if (hitSomething && !HeldItem && !Shelter && MJS.Candle.TryInteract(hit.collider)) return;
             // [MJS 추가] 구덩이 벽잡기 (물건을 든 상태에서는 불가)
             if (hitSomething && !IsCarrying
                 && MJS.LedgeClimbPoint.TryInteract(hit.collider, GetComponent<PlayerMovement>())) return;

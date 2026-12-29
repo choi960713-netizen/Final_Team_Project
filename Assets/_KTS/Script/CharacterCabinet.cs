@@ -64,7 +64,7 @@ namespace KTS
             if (Object == null || !Object.IsValid) return;
 
             NetworkObject player = GetLocalPlayer();
-            bool canUse = !GameOptionManager.IsOpen && !DeliveryScoreboard.IsOpen && CanUse(player);
+            bool canUse = !DocumentInventory.IsOpen && !GameOptionManager.IsOpen && !DeliveryScoreboard.IsOpen && CanUse(player);
 
             if (!canUse || EmoteMenu.IsOpen)
                 CloseMenu();

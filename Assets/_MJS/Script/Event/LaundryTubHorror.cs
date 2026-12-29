@@ -60,8 +60,21 @@ namespace MJS
         [SerializeField] private UnityEvent onTubPlay = new UnityEvent();
         [SerializeField] private UnityEvent onDrainPlay = new UnityEvent();
 
+        // ============================================================
+        // 머리카락 당김 (A/D 미니게임 진행도에 따라 뽑혀 올라오며 떤다)
+        // ============================================================
+        [Header("머리카락 당김 (미니게임)")]
+        [SerializeField] private float pullLift = 0.06f;      // 진행도 100%일 때 머리카락이 위로 뽑혀 올라오는 높이(m)
+        [SerializeField] private float pullTremor = 0.01f;    // 떨리는 정도(m)
+
         [Header("중간 접속자 복원")]
         [SerializeField, Min(0.1f)] private float snapDelay = 1f;
+
+        // HairRemovalMinigame이 접근하는 씬의 욕조 (한 개 기준)
+        public static LaundryTubHorror Instance { get; private set; }
+
+        private float pullTarget, pullCurrent;
+        private bool pullApplied, removing;
 
         // --- 초기 상태 저장 ---
         private Material waterMat;
@@ -76,6 +89,8 @@ namespace MJS
 
         private void Awake()
         {
+            Instance = this;
+
             if (hairs == null) hairs = new Transform[0];
 
             if (waterRenderer != null)
@@ -104,6 +119,9 @@ namespace MJS
 
         private void OnDestroy()
         {
+            if (Instance == this)
+                Instance = null;
+
             // Awake에서 만든 머티리얼 복사본 정리
             if (waterMat != null)
                 Destroy(waterMat);
@@ -221,6 +239,12 @@ namespace MJS
 
         private IEnumerator RemoveHairs()
         {
+            // 당김 연출을 멈추고, 지금(뽑혀 올라온) 위치에서 이어서 제거한다
+            removing = true;
+            pullTarget = 0f;
+            pullCurrent = 0f;
+            pullApplied = false;
+
             Vector3[] startPos = new Vector3[hairs.Length];
             Vector3[] endPos = new Vector3[hairs.Length];
             for (int i = 0; i < hairs.Length; i++)
@@ -257,6 +281,48 @@ namespace MJS
 
             SetHairsVisible(false);
             RestoreHairPose();
+            removing = false;
+        }
+
+        // ============================================================
+        // 머리카락 당김 (HairRemovalMinigame이 진행도를 전달)
+        // ============================================================
+        // progress01: 0~1. 높을수록 머리카락이 위로 뽑혀 올라오며 떤다.
+        public void SetPull(float progress01)
+        {
+            pullTarget = Mathf.Clamp01(progress01);
+        }
+
+        private void LateUpdate()
+        {
+            pullCurrent = Mathf.Lerp(pullCurrent, pullTarget, 1f - Mathf.Exp(-10f * Time.deltaTime));
+
+            if (removing || hairs.Length == 0)
+                return;
+
+            // 당김이 끝났으면 원래 자세로 한 번만 복원
+            if (pullCurrent < 0.002f)
+            {
+                if (pullApplied)
+                {
+                    RestoreHairPose();
+                    pullApplied = false;
+                }
+                return;
+            }
+
+            if (!HairsVisible())
+                return;
+
+            pullApplied = true;
+            for (int i = 0; i < hairs.Length; i++)
+            {
+                Transform h = hairs[i];
+                if (h == null) continue;
+
+                Vector3 tremor = UnityEngine.Random.insideUnitSphere * (pullTremor * pullCurrent);
+                h.localPosition = hairPos0[i] + ToLocal(h, Vector3.up * (pullLift * pullCurrent)) + tremor;
+            }
         }
 
         // ============================================================
@@ -406,6 +472,8 @@ namespace MJS
             StopAllCoroutines();
             tubCo = hairCo = drainCo = null;
             tubPlayed = drainPlayed = drainDone = false;
+            removing = pullApplied = false;
+            pullTarget = pullCurrent = 0f;
 
             if (drainParticles != null) drainParticles.Stop();
 
