@@ -420196,6 +420196,13 @@ MonoBehaviour:
   standInDelay: 2
   standInCleaning: 12
   vaseEffects: {fileID: 1926100003}
+  additionalVases:
+  - vase: {fileID: 785097501}
+    effects: {fileID: 1926300013}
+  - vase: {fileID: 1578698703}
+    effects: {fileID: 1926300023}
+  - vase: {fileID: 1684968559}
+    effects: {fileID: 1926300033}
   stealSeconds: 2
   stealRange: 1.6
   rearHalfAngle: 55
@@ -420232,8 +420239,15 @@ MonoBehaviour:
     m_Center: {x: -58.9, y: 1.8, z: -63.5}
     m_Extent: {x: 1, y: 2.5, z: 2.5}
   corridorSpawn: {x: -66.7, y: 0.05, z: -47.8}
-  laundrySpawn: {x: -57.8, y: 0.05, z: -63.7}
-  butlerAiPrefab: {fileID: 0}
+  laundrySpawn: {x: -61.6, y: 0.05, z: -63.7}
+  butlerAiPrefab: {fileID: 2563648126571882297, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
+  patrolPoints:
+  - {fileID: 1926200002}
+  - {fileID: 1926200003}
+  - {fileID: 1926200004}
+  chaseArea1: {fileID: 1926200005}
+  chaseArea2: {fileID: 1926200006}
+  maidExclusion: {fileID: 1926200012}
   appearanceModel: {fileID: 6577554835287970177, guid: b06690fe7499a0343a7eca83a7f14c7e, type: 3}
   idleController: {fileID: 9100000, guid: 3c146715246553748851c5af9f78b637, type: 2}
   appearanceScale: 3.6
@@ -524017,6 +524031,318 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54873998fa584974a270206184cdac9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.ContributionZone
+--- !u!1001 &1926200000
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications: []
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3da23b05bd6ebb4438dc2dd8361c9975, type: 3}
+--- !u!4 &1926200001 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3236290933507232011, guid: 3da23b05bd6ebb4438dc2dd8361c9975, type: 3}
+  m_PrefabInstance: {fileID: 1926200000}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1926200002 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 659053481018010048, guid: 3da23b05bd6ebb4438dc2dd8361c9975, type: 3}
+  m_PrefabInstance: {fileID: 1926200000}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1926200003 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9140946251359207965, guid: 3da23b05bd6ebb4438dc2dd8361c9975, type: 3}
+  m_PrefabInstance: {fileID: 1926200000}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1926200004 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7588090636575163301, guid: 3da23b05bd6ebb4438dc2dd8361c9975, type: 3}
+  m_PrefabInstance: {fileID: 1926200000}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1926200005 stripped
+BoxCollider:
+  m_CorrespondingSourceObject: {fileID: 1613563322667572725, guid: 3da23b05bd6ebb4438dc2dd8361c9975, type: 3}
+  m_PrefabInstance: {fileID: 1926200000}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1926200006 stripped
+BoxCollider:
+  m_CorrespondingSourceObject: {fileID: 4202242413920842955, guid: 3da23b05bd6ebb4438dc2dd8361c9975, type: 3}
+  m_PrefabInstance: {fileID: 1926200000}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1926200010
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications: []
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4b83583d1d3937543b3e61694987ba1c, type: 3}
+--- !u!4 &1926200011 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5391976658036837102, guid: 4b83583d1d3937543b3e61694987ba1c, type: 3}
+  m_PrefabInstance: {fileID: 1926200010}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1926200012 stripped
+BoxCollider:
+  m_CorrespondingSourceObject: {fileID: 3869091783394912743, guid: 4b83583d1d3937543b3e61694987ba1c, type: 3}
+  m_PrefabInstance: {fileID: 1926200010}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1926300010
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1926300011}
+  - component: {fileID: 1926300012}
+  - component: {fileID: 1926300013}
+  m_Layer: 0
+  m_Name: West - Vase FX 1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1926300011
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1926300010}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -61.99, y: 0.043, z: -39.97}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1926300012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1926300010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 1926300010
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1926300013}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &1926300013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1926300010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f4fe3b7de9ca8741834d9a60fe82c1e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MJS.VaseBreakable
+  intactRoot: {fileID: 0}
+  shardsRoot: {fileID: 0}
+  collidersToDisable: []
+  brokenEventId:
+  noiseRadius: 20
+  breakSfx: {fileID: 0}
+  breakParticles: {fileID: 0}
+  onBroken:
+    m_PersistentCalls:
+      m_Calls: []
+  onCleaned:
+    m_PersistentCalls:
+      m_Calls: []
+  _Shattered:
+    RawValue: 0
+  _Cleaned:
+    RawValue: 0
+--- !u!1 &1926300020
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1926300021}
+  - component: {fileID: 1926300022}
+  - component: {fileID: 1926300023}
+  m_Layer: 0
+  m_Name: West - Vase FX 2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1926300021
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1926300020}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -54.9, y: 0.043, z: -50.38}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1926300022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1926300020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 1926300020
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1926300023}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &1926300023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1926300020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f4fe3b7de9ca8741834d9a60fe82c1e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MJS.VaseBreakable
+  intactRoot: {fileID: 0}
+  shardsRoot: {fileID: 0}
+  collidersToDisable: []
+  brokenEventId:
+  noiseRadius: 20
+  breakSfx: {fileID: 0}
+  breakParticles: {fileID: 0}
+  onBroken:
+    m_PersistentCalls:
+      m_Calls: []
+  onCleaned:
+    m_PersistentCalls:
+      m_Calls: []
+  _Shattered:
+    RawValue: 0
+  _Cleaned:
+    RawValue: 0
+--- !u!1 &1926300030
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1926300031}
+  - component: {fileID: 1926300032}
+  - component: {fileID: 1926300033}
+  m_Layer: 0
+  m_Name: West - Vase FX 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1926300031
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1926300030}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -45.14, y: 0.043, z: -44.36}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1926300032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1926300030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 1926300030
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1926300033}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &1926300033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1926300030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f4fe3b7de9ca8741834d9a60fe82c1e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MJS.VaseBreakable
+  intactRoot: {fileID: 0}
+  shardsRoot: {fileID: 0}
+  collidersToDisable: []
+  brokenEventId:
+  noiseRadius: 20
+  breakSfx: {fileID: 0}
+  breakParticles: {fileID: 0}
+  onBroken:
+    m_PersistentCalls:
+      m_Calls: []
+  onCleaned:
+    m_PersistentCalls:
+      m_Calls: []
+  _Shattered:
+    RawValue: 0
+  _Cleaned:
+    RawValue: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -524078,3 +524404,8 @@ SceneRoots:
   - {fileID: 1926100011}
   - {fileID: 1926100101}
   - {fileID: 1926100201}
+  - {fileID: 1926200001}
+  - {fileID: 1926200011}
+  - {fileID: 1926300011}
+  - {fileID: 1926300021}
+  - {fileID: 1926300031}
