@@ -1446,6 +1446,7 @@ GameObject:
   - component: {fileID: 2563648126571882297}
   - component: {fileID: 5257076349630324827}
   - component: {fileID: 305831161262422019}
+  - component: {fileID: 2543936479275519254}
   m_Layer: 11
   m_Name: Ghost_Butler
   m_TagString: Untagged
@@ -1523,6 +1524,7 @@ MonoBehaviour:
   NetworkedBehaviours:
   - {fileID: 5257076349630324827}
   - {fileID: 305831161262422019}
+  - {fileID: 2543936479275519254}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &5257076349630324827
 MonoBehaviour:
@@ -1577,7 +1579,44 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf0d653677a2d65489b12c18f9793b78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GhostNetworkSync
-  patrol: {fileID: 0}
+  patrol: {fileID: 2543936479275519254}
+  animator: {fileID: 1203466338328927696}
+--- !u!114 &2543936479275519254
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7610842848357237339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d37b5f666c3f2f241abdb4af16de0e78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JMG_GhostButlerPatrol
+  waypoints:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  patrolSpeed: 2.5
+  waitTime: 2
+  chaseArea1: {fileID: 0}
+  chaseArea2: {fileID: 0}
+  detectionRange: 12
+  eyeHeight: 3
+  playerHeight: 3
+  maxVerticalDifference: 3
+  debugDetection: 1
+  chaseSpeed: 5
+  destinationUpdateInterval: 0.2
+  attackRange: 2.5
+  attackAnimationDuration: 1
+  attackRecoveryDuration: 1.5
+  attackHitTime: 0.45
+  attackDamage: 1
+  maidArea: {fileID: 0}
+  maidAreaDetourPadding: 0.5
+  detourSampleRadius: 2.5
+  debugMaidArea: 1
   animator: {fileID: 1203466338328927696}
 --- !u!1 &7792591417445299369
 GameObject:
