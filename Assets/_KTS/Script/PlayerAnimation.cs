@@ -359,8 +359,36 @@ namespace KTS
             return angle * Mathf.Rad2Deg * weight;
         }
 
+        private Vector2 displayedHeadOffset;
+
+        private void ApplyFreeLook()
+        {
+            if (!playerMovement || !Object || !Object.IsValid || !animator ||
+                !animator.isActiveAndEnabled || !animator.isHuman || DeathView.Eliminated(this) ||
+                (interaction && interaction.Shelter))
+            {
+                displayedHeadOffset = default;
+                return;
+            }
+
+            displayedHeadOffset = Vector2.MoveTowards(displayedHeadOffset, playerMovement.HeadOffset,
+                Time.deltaTime * 540f);
+            if (displayedHeadOffset.sqrMagnitude < .001f) return;
+            var head = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (!head) return;
+            var neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+            var basis = animator.transform.rotation;
+            var turn = basis * Quaternion.Euler(displayedHeadOffset.x, displayedHeadOffset.y, 0f)
+                * Quaternion.Inverse(basis);
+            // Apply after the animated pose and carry IK, without rotating the spine or hands.
+            var target = turn * head.rotation;
+            if (neck) neck.rotation = Quaternion.Slerp(Quaternion.identity, turn, .35f) * neck.rotation;
+            head.rotation = target;
+        }
+
         private void LateUpdate()
         {
+            ApplyFreeLook();
             if (!animator || !animator.isActiveAndEnabled || !animator.isHuman ||
                 Mathf.Abs(diagonalYaw) < 0.01f)
                 return;

@@ -99,6 +99,13 @@ namespace KTS
         }
 
         public Vector2 LookRotation => gameplayInput.LookRotation;
+        private PlayerMovement cameraOwner;
+        internal PlayerMovement CameraOwner
+        {
+            get => cameraOwner;
+            set { cameraOwner = value; gameplayInput.FreeLook = default; }
+        }
+        internal Vector2 FreeLook => gameplayInput.FreeLook;
 
         private void Update()
         {
@@ -107,6 +114,7 @@ namespace KTS
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                gameplayInput.FreeLook = default;
                 CancelAim();
                 return;
             }
@@ -116,6 +124,7 @@ namespace KTS
 
             if (keyboard == null || mouse == null)
             {
+                gameplayInput.FreeLook = default;
                 CancelAim();
                 return;
             }
@@ -136,6 +145,7 @@ namespace KTS
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                gameplayInput.FreeLook = default;
                 CancelAim();
                 return;
             }
@@ -179,8 +189,11 @@ namespace KTS
             // 마우스 입력 및 옵션 감도 적용
             Vector2 mouseDelta = mouse.delta.ReadValue() * GameOptionManager.MouseSensitivity;
 
-            gameplayInput.LookRotation.x -= mouseDelta.y;
-            gameplayInput.LookRotation.y += mouseDelta.x;
+            var delta = new Vector2(-mouseDelta.y, mouseDelta.x);
+            bool lookingAround = CameraOwner && CameraOwner.Object && CameraOwner.Object.IsValid &&
+                CameraOwner.UpdateViewInput(keyboard, mouse, delta, ref gameplayInput.FreeLook);
+            // KCC, interaction rays and movement use the unchanged body angles.
+            if (!lookingAround) gameplayInput.LookRotation += delta;
 
             gameplayInput.LookRotation.x = Mathf.Clamp(gameplayInput.LookRotation.x, -85f, 90f);
             gameplayInput.LookRotation.y = Mathf.DeltaAngle(0f, gameplayInput.LookRotation.y);
@@ -207,6 +220,7 @@ namespace KTS
             {
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
+                gameplayInput.FreeLook = default;
                 CancelAim();
             }
 
