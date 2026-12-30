@@ -18,6 +18,9 @@ namespace KTS
 
         private Transform diningTable, shakingTable, brokenSeats;
         private MeshRenderer originalDiningMesh;
+        [SerializeField] private MJS.DiningReentryHorror diningReentry;
+        [SerializeField] private Transform tableMotion;
+        private bool reentryPlaying, reentryStopped;
         private bool searchedTable;
         private bool originalEnabled;
         private bool localBake;
@@ -85,6 +88,8 @@ namespace KTS
             if (brokenSeats) Destroy(brokenSeats.gameObject);
             if (shakingTable) Destroy(shakingTable.gameObject);
             originalDiningMesh = null;
+            if (diningReentry && reentryPlaying) diningReentry.StateReentry(false);
+            reentryPlaying = reentryStopped = false;
             searchedTable = false;
             if (localBake)
             {
@@ -148,6 +153,21 @@ namespace KTS
             if (!IsComplete(EastWingStory.Return)) return;
             ShowBrokenSeat();
             if (!shakingTable) return;
+            // 팀원 연출의 미세 진동을 분리한 상판에만 더한다. 원본 식탁 충돌체는 고정한다.
+            if (diningReentry && tableMotion)
+            {
+                if (!reentryPlaying)
+                {
+                    reentryPlaying = true;
+                    if (LadyEmerging || !IsComplete(EastWingStory.Ambush)) diningReentry.PlayReentry();
+                    else diningReentry.StateReentry(true);
+                }
+                if (!reentryStopped && !LadyEmerging && IsComplete(EastWingStory.Ambush))
+                {
+                    reentryStopped = true;
+                    diningReentry.StopShake();
+                }
+            }
             float t = LadyEmerging ? IntroElapsed / ShakeTime : 1f;
             float pulse = 0;
             if (t > 0 && t < 1)
@@ -158,7 +178,9 @@ namespace KTS
             }
             float lift = diningLady.shakeHeight * pulse;
             shakingTable.localPosition = Vector3.up * lift;
+            if (reentryPlaying && tableMotion) shakingTable.localPosition += tableMotion.localPosition;
             shakingTable.localRotation = Quaternion.Euler(lift * 8 * Mathf.Sin(19 * t), 0, lift * 12 * Mathf.Cos(26 * t));
+            if (reentryPlaying && tableMotion) shakingTable.localRotation *= tableMotion.localRotation;
         }
 
         private void RenderBurst()

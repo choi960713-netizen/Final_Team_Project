@@ -18,6 +18,7 @@ namespace KTS
         [SerializeField, Min(.1f)] private float screamStrength = 1.5f;
         [SerializeField, Range(0,1)] private float screamVolume = .8f;
         [SerializeField] private AudioClip screamClip;
+        [SerializeField] private MJS.LongCorridorHorror corridorHorror;
         private bool pantrySpawned;
         internal float SackDuration => Mathf.Max(1, sackSlowSeconds);
         internal float SackSpeed(float remaining) => Mathf.Lerp(sackMinSpeed, 1f, remaining / SackDuration);
@@ -107,6 +108,8 @@ namespace KTS
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_PantryScream(Vector3 point)
         {
+            // 복도 조명 연출만 추가하고 비명과 AI 소음은 기존 경로에서 한 번씩 처리한다.
+            if (corridorHorror) corridorHorror.PlayScream(point);
             var clip = screamClip ? screamClip : Resources.Load<AudioClip>("EastPantry/CurseScream");
             if (!clip || Application.isBatchMode) return;
             var emitter = new GameObject("Pantry Scream");
