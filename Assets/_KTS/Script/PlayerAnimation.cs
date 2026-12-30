@@ -25,6 +25,10 @@ namespace KTS
 
         [Header("Carry Lower Body")]
         [SerializeField] private float carryLowerBodyBlendSpeed = 12f;
+        [Tooltip("혼자 끌 때 원본 뒷걸음 대비 보폭 비율입니다. 보폭에 맞춰 재생 속도도 조절합니다.")]
+        [SerializeField, Range(0.45f, 0.9f)] private float dragStride = 0.64f;
+        [Tooltip("짐을 들고 뒤로 걸을 때의 보폭입니다. 혼자 끌 때는 Drag Stride를 사용합니다.")]
+        [SerializeField, Range(0.65f, 1f)] private float carryBackStride = 0.87f;
 
         // 네트워크 애니메이션 상태
         [Networked] private Vector2 AnimDirection { get; set; }
@@ -492,35 +496,8 @@ namespace KTS
 
             UpdateCarryMode();
             UpdatePickup();
-            float moveSpeed = AnimSpeed;
-            if (hasCarryPlayback && hasCarryLegPlayback)
-            {
-                float bodyRate = 1f;
-                float legRate = 1f;
-                float speed = CarryHorizontalSpeed;
-                if (AnimCarrying && AnimGrounded && !playingPickup && speed > 0.001f)
-                {
-                    // 이동 중 Idle 혼합과 재생 배율로 보폭이 두 번 줄어들지 않게 한다.
-                    moveSpeed = Mathf.Max(1f, moveSpeed);
-                    Vector2 heading = direction.normalized;
-                    direction = heading * moveSpeed;
-
-                    // 원본 클립의 접지 구간 기준 속도(m/s). 협동 운반 트리에는 달리기가 없다.
-                    float run = hasCarryMode && animator.GetFloat(CarryModeHash) == 2f
-                        ? 0f : Mathf.Clamp01(moveSpeed - 1f);
-                    float forward = Mathf.Lerp(0.94f, 3.0f, run);
-                    float longitudinal = heading.y < 0f ? Mathf.Lerp(1.02f, 2.23f, run) : forward;
-                    float legSpeed = Mathf.Lerp(longitudinal, Mathf.Lerp(1.65f, 3.62f, run), heading.x * heading.x);
-                    bodyRate = Mathf.Clamp(speed / forward, 0.05f, 4f);
-                    legRate = Mathf.Clamp(speed / legSpeed, 0.05f, 4f);
-                }
-                animator.SetFloat(CarryPlaybackHash, bodyRate);
-                animator.SetFloat(CarryLegPlaybackHash, legRate);
-            }
-
-            animator.SetFloat(MoveXHash, direction.x, dampTime, Time.deltaTime);
-            animator.SetFloat(MoveYHash, direction.y, dampTime, Time.deltaTime);
-            animator.SetFloat(MoveSpeedHash, moveSpeed, dampTime, Time.deltaTime);
+            CarryableItem held = interaction != null && AnimCarrying ? interaction.HeldCarryable : null;
+            int layer = animator.GetLayerIndex("CarryLowerBody");
 
             animator.SetFloat(VerticalSpeedHash, AnimVerticalSpeed);
             animator.SetBool(GroundedHash, AnimGrounded);
@@ -537,7 +514,25 @@ namespace KTS
             animator.SetBool(JumpPreparingHash, isJumpPreparing);
 
             bool carryJump = UpdateCarryJumpArms(isJumpPreparing);
-            UpdateCarryLowerBody(carryJump);
+            if (layer >= 0 && handIK && held && held.Object && held.Object.IsValid && AnimGrounded && !playingPickup && !carryJump && hasCarryPlayback && hasCarryLegPlayback)
+            {
+                UpdateCarryWalk(direction.normalized, CarryHorizontalSpeed, layer, Time.deltaTime, held.IsSoloDragging, held.Size == ItemSize.Large, handIK);
+            }
+            else
+            {
+                ResetCarryWalk();
+                if (layer >= 0) animator.SetLayerWeight(layer, carryJump ? 0f : Mathf.MoveTowards(animator.GetLayerWeight(layer), 0f, Time.deltaTime * carryLowerBodyBlendSpeed));
+                if (handIK)
+                {
+                    handIK.DragYaw = 0f;
+                    handIK.DragStride = 1f;
+                }
+                if (hasCarryPlayback) animator.SetFloat(CarryPlaybackHash, 1f);
+                if (hasCarryLegPlayback) animator.SetFloat(CarryLegPlaybackHash, 1f);
+                animator.SetFloat(MoveXHash, direction.x, dampTime, Time.deltaTime);
+                animator.SetFloat(MoveYHash, direction.y, dampTime, Time.deltaTime);
+                animator.SetFloat(MoveSpeedHash, AnimSpeed, dampTime, Time.deltaTime);
+            }
         }
         // 기존 네트워크 운반 상태로 대형 운반 모션 선택 (모든 클라이언트)
         private void UpdateCarryMode()
@@ -641,40 +636,58 @@ namespace KTS
             return hold;
         }
 
-        // 이삿짐 운반 중 방향별 하체 애니메이션
-        private void UpdateCarryLowerBody(bool carryJump)
+        // 짐을 들면 기본 운반 보행을 유지하고 후진할 때만 하체를 교체한다.
+        private bool carryBacking;
+        private float carrySpeed, carryYaw, carryWeight;
+
+        private void UpdateCarryWalk(Vector2 travel, float speed, int layer, float dt, bool dragging, bool large, LargeCarryHandIK ik)
         {
-            int layerIndex = animator.GetLayerIndex("CarryLowerBody");
+            // 한 틱의 정지나 속도 변화가 걸음 주기와 방향을 바로 바꾸지 않도록 한다.
+            carrySpeed = Mathf.Lerp(carrySpeed, speed, 1f - Mathf.Exp(-18f * dt));
+            if (carrySpeed < 0.01f) carrySpeed = 0f;
+            float amount = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.06f, 0.55f, carrySpeed));
+            float run = large ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.65f, 2.85f, carrySpeed));
+            bool moving = speed > 0.1f && travel.sqrMagnitude > 0.5f;
+            // 횡이동 경계의 작은 속도 오차로 전진·후진이 반복 전환되지 않게 한다.
+            if (moving && Mathf.Abs(travel.y) > 0.22f) carryBacking = travel.y < 0f;
+            else if (amount <= 0f) carryBacking = false;
 
-            if (layerIndex < 0) return;
+            bool useOverlay = carryBacking && animator.GetCurrentAnimatorStateInfo(0).fullPathHash == CarryStateHash;
+            carryWeight = Mathf.MoveTowards(carryWeight, useOverlay ? amount : 0f, dt * Mathf.Clamp(carryLowerBodyBlendSpeed, 1f, 8f));
+            animator.SetLayerWeight(layer, carryWeight);
 
-            // 현재 애니메이션 상태 확인
-            bool isCarrying = animator.GetBool("IsCarrying");
-            bool isGrounded = animator.GetBool("IsGrounded");
-            bool isCarryState = animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Carry");
+            // 좌우 보행 슬롯에 같은 클립이 들어 있어 빈손 보행처럼 다리만 이동축으로 회전한다.
+            animator.SetFloat(MoveXHash, 0f);
+            animator.SetFloat(MoveYHash, carryWeight > 0f || useOverlay ? -1f - run : amount * (1f + run));
+            animator.SetFloat(MoveSpeedHash, amount * (1f + run));
+            float stride = dragging ? Mathf.Clamp(dragStride, 0.45f, 0.9f) : Mathf.Clamp(carryBackStride, 0.65f, 1f);
+            float legSpeed = Mathf.Lerp(1.1f, 2.23f, run) * stride;
+            animator.SetFloat(CarryLegPlaybackHash, Mathf.Clamp(carrySpeed / legSpeed, 0f, 3.5f));
+            float walkRate = carrySpeed / Mathf.Lerp(0.94f, 3f, run);
+            animator.SetFloat(CarryPlaybackHash, Mathf.Lerp(1f, Mathf.Clamp(walkRate, 0.35f, 2f), amount));
 
-            // 이동 방향 확인
-            float moveX = animator.GetFloat("MoveX");
-            float moveY = animator.GetFloat("MoveY");
-
-            // 좌우 및 뒤쪽 이동 확인
-            bool isMovingSideways = Mathf.Abs(moveX) > 0.1f;
-            bool isMovingBackward = moveY < -0.1f;
-
-            // 하체 레이어 활성화 조건
-            bool useLowerBody = !playingPickup && isCarrying && isGrounded && isCarryState && (isMovingSideways || isMovingBackward);
-
-            // 하체 애니메이션 가중치 조절
-            float targetWeight = useLowerBody ? 1f : 0f;
-            float currentWeight = animator.GetLayerWeight(layerIndex);
-            float weight = Mathf.MoveTowards(currentWeight, targetWeight, Time.deltaTime * carryLowerBodyBlendSpeed);
-
-            // 이륙 시 남아 있는 횡이동/후진 레이어가 점프 하체를 덮지 않게 한다.
-            animator.SetLayerWeight(layerIndex, carryJump ? 0f : weight);
+            float target = carryYaw;
+            if (moving)
+            {
+                Vector2 axis = carryBacking ? -travel : travel;
+                target = Mathf.Atan2(axis.x, Mathf.Max(0f, axis.y)) * Mathf.Rad2Deg;
+            }
+            else if (amount < 0.95f) target = 0f;
+            float turn = Mathf.Lerp(carryYaw, target, 1f - Mathf.Exp(-22f * dt));
+            carryYaw = Mathf.MoveTowards(carryYaw, turn, dt * 360f);
+            ik.DragYaw = carryYaw;
+            ik.DragStride = Mathf.Lerp(1f, stride, carryWeight);
         }
-        // 캐릭터 변경 시 Animator 교체
+
+        private void ResetCarryWalk()
+        {
+            carrySpeed = carryYaw = carryWeight = 0f;
+            carryBacking = false;
+        }
+
         public void SetCharacterAnimator(Animator newAnimator)
         {
+            ResetCarryWalk();
             if (animator != null && pickupLayer >= 0 && animator.runtimeAnimatorController == checkedController)
             {
                 animator.SetLayerWeight(pickupLayer, 0f);
