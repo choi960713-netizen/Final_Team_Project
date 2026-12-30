@@ -14,6 +14,23 @@ namespace KTS
         [SerializeField] private Transform leftIKTarget;
         [SerializeField] private Transform rightIKTarget;
 
+        [Header("Solo drag / Medium carry")]
+        [Tooltip("혼자 끌 때 팔꿈치가 굽는 각도. 0도는 완전히 편 상태입니다.")]
+        [SerializeField, Range(18f, 60f)] private float dragBend = 32f;
+        [SerializeField, Range(25f, 70f)] private float mediumBend = 43f;
+        [Tooltip("중형 짐의 접촉점을 유지하면서 손목을 올리는 각도입니다.")]
+        [SerializeField, Range(0f, 30f)] private float mediumWristLift = 21f;
+        [Tooltip("중대형 짐을 들 때 팔꿈치가 이 각도보다 펴지지 않게 합니다.")]
+        [SerializeField, Range(15f, 40f)] private float minimumCarryBend = 28f;
+        private Quaternion stepHips, stepSpine;
+        private Quaternion leftThighPose, rightThighPose, leftKneePose, rightKneePose, leftAnklePose, rightAnklePose;
+        private bool stepApplied;
+        internal float DragStride { get; set; } = 1f;
+        internal float DragYaw { get; set; }
+        private CarryableItem mediumItem;
+        private Vector3 mediumShift;
+        private Quaternion mediumLean = Quaternion.identity;
+
         [Header("Upright Carry")]
         [Tooltip("골반에서 목까지의 목표 기울기(도). 0은 수직, 양수는 앞으로 기울입니다.")]
         [SerializeField, Range(-8f, 12f)] private float torsoLean = 0f;
@@ -263,12 +280,15 @@ namespace KTS
 
         private void LateUpdate()
         {
-            if (PoseBoard() || PosePush()) return;
+            if (PoseBoard() || PosePush()) { mediumItem = null; return; }
             if (!TryGetItem(out var item))
             {
+                mediumItem = null;
                 ResetPose();
                 return;
             }
+            if (item.Size != ItemSize.Medium) mediumItem = null;
+            ApplyBackstep();
             if (item.Size != ItemSize.Large)
             {
                 PoseCarry(item);
@@ -292,14 +312,16 @@ namespace KTS
             AlignTorso();
             SetWrist(leftIKTarget, left, -1f, leftRotationOffset);
             SetWrist(rightIKTarget, right, 1f, rightRotationOffset);
-            AdjustStance((left.position + right.position) * 0.5f);
+            bool dragging = item.IsSoloDragging;
+            AdjustStance((left.position + right.position) * 0.5f, dragging);
 
             bool oneMoving = (bool)item.FirstCarrierStraining != (bool)item.SecondCarrierStraining;
             bool effort = oneMoving && item.IsCarrierStraining(interaction.Object);
             strain = Mathf.MoveTowards(strain, effort ? 1f : 0f, Time.deltaTime * 10f);
             float shake = strain * strainAmplitude * Mathf.Sin(Time.time * 2f * Mathf.PI * 12f);
-            SolveArm(leftArm, -1f, shake);
-            SolveArm(rightArm, 1f, -shake);
+            float bend = dragging ? dragBend : elbowBend;
+            SolveArm(leftArm, -1f, shake, bend, minimumCarryBend);
+            SolveArm(rightArm, 1f, -shake, bend, minimumCarryBend);
             CurlIndex(leftIndex, leftArm.data.tip, left);
             CurlIndex(rightIndex, rightArm.data.tip, right);
         }
@@ -325,8 +347,10 @@ namespace KTS
             Transform basis = box.transform;
             Vector3 l = basis.TransformPoint(left.point), r = basis.TransformPoint(right.point);
             Vector3 ln = basis.TransformDirection(left.normal), rn = basis.TransformDirection(right.normal);
-            SetCarryWrist(leftIKTarget, l, ln, basis.up, -1f, leftRotationOffset);
-            SetCarryWrist(rightIKTarget, r, rn, basis.up, 1f, rightRotationOffset);
+            bool medium = item.Size == ItemSize.Medium;
+            float lift = medium ? mediumWristLift : 0f;
+            SetCarryWrist(leftIKTarget, l, ln, basis.up, -1f, leftRotationOffset, lift);
+            SetCarryWrist(rightIKTarget, r, rn, basis.up, 1f, rightRotationOffset, lift);
 
             if (item.Size == ItemSize.Small && interaction.Throwing && interaction.ActionActive)
             {
@@ -343,9 +367,12 @@ namespace KTS
                 return;
             }
 
-            // 소형·중형은 Snatch와 보행의 골반·다리 자세를 그대로 둔다.
-            // 어깨에서 손목까지 부족한 거리만큼 상체를 제한적으로 기울인다.
-            float shortage = Mathf.Max(MissingReach(leftArm), MissingReach(rightArm));
+            // 짐의 접촉점은 그대로 두고 중형 보행의 척추·골반 보정만 모델 기준으로 완화한다.
+            float follow = mediumItem == item ? 1f - Mathf.Exp(-20f * Time.deltaTime) : 1f;
+            if (medium) mediumItem = item;
+            Quaternion lean = Quaternion.identity;
+            float bend = medium ? mediumBend : 0f;
+            float shortage = Mathf.Max(MissingReach(leftArm, bend), MissingReach(rightArm, bend));
             if (shortage > 0f)
             {
                 Vector3 shoulders = (leftArm.data.root.position + rightArm.data.root.position) * 0.5f;
@@ -355,40 +382,67 @@ namespace KTS
                 {
                     float radius = Mathf.Max(0.01f, Vector3.Distance(shoulders, spine.position));
                     float angle = Mathf.Min(18f, shortage / radius * Mathf.Rad2Deg);
-                    carrySpinePose = spine.localRotation;
-                    carryLeanApplied = true;
-                    spine.rotation = Quaternion.AngleAxis(angle * blend, axis.normalized) * spine.rotation;
+                    lean = Quaternion.AngleAxis(angle * blend, transform.InverseTransformDirection(axis));
                 }
             }
-            CarryArm(leftArm, -1f, blend);
-            CarryArm(rightArm, 1f, blend);
+            if (medium) lean = mediumLean = Quaternion.Slerp(mediumLean, lean, follow);
+            if (lean != Quaternion.identity)
+            {
+                carrySpinePose = spine.localRotation;
+                carryLeanApplied = true;
+                spine.rotation = transform.rotation * lean * Quaternion.Inverse(transform.rotation) * spine.rotation;
+            }
+
+            // 여유가 생겼을 때도 보정량을 서서히 0으로 되돌려 지지발이 튀지 않게 한다.
+            if (medium && leftFoot && rightFoot)
+            {
+                float gap = Mathf.Max(MissingReach(leftArm, bend), MissingReach(rightArm, bend));
+                Vector3 toward = (leftIKTarget.position + rightIKTarget.position - leftArm.data.root.position - rightArm.data.root.position) * 0.5f;
+                toward.y = Mathf.Min(0f, toward.y);
+                Vector3 shift = transform.InverseTransformDirection(toward.normalized) * (Mathf.Clamp(gap, 0f, 0.095f) * blend);
+                mediumShift = Vector3.Lerp(mediumShift, shift, follow);
+                if (mediumShift.sqrMagnitude > 0.00000001f)
+                {
+                    animatedHipPosition = hips.localPosition;
+                    stanceApplied = true;
+                    Vector3 lf = leftFoot.position, rf = rightFoot.position;
+                    hips.position += transform.TransformDirection(mediumShift);
+                    PlantFoot(leftFoot, lf);
+                    PlantFoot(rightFoot, rf);
+                }
+            }
+            CarryArm(leftArm, -1f, blend, medium ? mediumBend : elbowBend, medium ? minimumCarryBend : 0f);
+            CarryArm(rightArm, 1f, blend, medium ? mediumBend : elbowBend, medium ? minimumCarryBend : 0f);
             CurlFingers(leftIndex, leftArm.data.tip, l, ln, float.PositiveInfinity, blend);
             CurlFingers(rightIndex, rightArm.data.tip, r, rn, float.PositiveInfinity, blend);
         }
 
-        private static float MissingReach(TwoBoneIKConstraint arm)
+        private static float MissingReach(TwoBoneIKConstraint arm, float bend = 0f)
         {
             ref var data = ref arm.data;
-            float length = UpperLength(arm) + Vector3.Distance(data.mid.position, data.tip.position);
+            float a = UpperLength(arm), b = Vector3.Distance(data.mid.position, data.tip.position);
+            float length = Mathf.Sqrt(a * a + b * b + 2f * a * b * Mathf.Cos(bend * Mathf.Deg2Rad));
             return Vector3.Distance(data.root.position, data.target.position) - length;
         }
 
         private void SetCarryWrist(Transform target, Vector3 point, Vector3 normal, Vector3 up,
-            float side, Vector3 offset)
+            float side, Vector3 offset, float lift)
         {
             Vector3 fingers = Vector3.Cross(up, normal) * -side;
+            // 손가락 방향을 표면을 따라 아래로 돌리면 같은 접점에서 손목이 올라간다.
+            if (lift > 0f) fingers = Vector3.RotateTowards(fingers.normalized, Vector3.ProjectOnPlane(-up, normal).normalized, lift * Mathf.Deg2Rad, 0f);
             Quaternion rotation = Quaternion.LookRotation(-normal, fingers)
                 * Quaternion.AngleAxis(-side * fingerInwardAngle, Vector3.forward) * Quaternion.Euler(offset);
             target.SetPositionAndRotation(point - rotation * PalmOffset, rotation);
         }
 
-        private void CarryArm(TwoBoneIKConstraint arm, float side, float blend)
+        private void CarryArm(TwoBoneIKConstraint arm, float side, float blend, float bend = -1f, float minimum = 0f)
         {
             Transform wrist = arm.data.tip;
             Transform upper = arm.data.root, elbow = arm.data.mid, clavicle = upper.parent;
             Quaternion shoulderPose = clavicle.localRotation, upperPose = upper.localRotation;
             Quaternion elbowPose = elbow.localRotation, wristPose = wrist.localRotation;
-            SolveArm(arm, side, 0f);
+            SolveArm(arm, side, 0f, bend < 0f ? elbowBend : bend, minimum);
             // 손목뿐 아니라 팔꿈치와 쇄골도 원본 Carry에서 부드럽게 전환한다.
             clavicle.localRotation = Quaternion.Slerp(shoulderPose, clavicle.localRotation, blend);
             upper.localRotation = Quaternion.Slerp(upperPose, upper.localRotation, blend);
@@ -424,24 +478,85 @@ namespace KTS
             target.SetPositionAndRotation(contact.position - rotation * PalmOffset, rotation);
         }
 
-        private void AdjustStance(Vector3 center)
+        // 손을 고정하고 캐릭터별 팔 길이와 높이 차로 필요한 어깨의 전후 이동량을 계산한다.
+        private float DragShift(TwoBoneIKConstraint arm, Vector3 correction)
+        {
+            float a = UpperLength(arm), b = Vector3.Distance(arm.data.mid.position, arm.data.tip.position);
+            float reachSq = a * a + b * b + 2f * a * b * Mathf.Cos(dragBend * Mathf.Deg2Rad);
+            Vector3 delta = arm.data.target.position - arm.data.root.position - correction;
+            float depth = Vector3.Dot(delta, transform.forward);
+            return depth - Mathf.Sqrt(Mathf.Max(0f, reachSq - (delta.sqrMagnitude - depth * depth)));
+        }
+
+        // 후진 클립의 양발과 무릎을 골반과 함께 돌리고 상체의 월드 방향은 유지한다.
+        private void ApplyBackstep()
+        {
+            if (!leftFoot || !rightFoot || (DragStride >= 1f && Mathf.Abs(DragYaw) < 0.01f)) return;
+            stepHips = hips.localRotation;
+            stepSpine = spine.localRotation;
+            leftThighPose = leftFoot.parent.parent.localRotation;
+            rightThighPose = rightFoot.parent.parent.localRotation;
+            leftKneePose = leftFoot.parent.localRotation;
+            rightKneePose = rightFoot.parent.localRotation;
+            leftAnklePose = leftFoot.localRotation;
+            rightAnklePose = rightFoot.localRotation;
+            stepApplied = true;
+            Quaternion facing = spine.rotation;
+            // 옆걸음은 허리를 과도하게 비틀지 않도록 남은 각도를 양쪽 고관절에 나눠 적용한다.
+            float hipYaw = Mathf.Clamp(DragYaw, -55f, 55f);
+            Quaternion turn = Quaternion.AngleAxis(hipYaw, Vector3.up);
+            hips.rotation = turn * hips.rotation;
+            spine.rotation = facing;
+            if (Mathf.Abs(DragYaw - hipYaw) > 0.01f)
+            {
+                Quaternion legTurn = Quaternion.AngleAxis(DragYaw - hipYaw, Vector3.up);
+                leftFoot.parent.parent.rotation = legTurn * leftFoot.parent.parent.rotation;
+                rightFoot.parent.parent.rotation = legTurn * rightFoot.parent.parent.rotation;
+            }
+            if (DragStride >= 1f) return;
+            Vector3 axis = Quaternion.AngleAxis(DragYaw, Vector3.up) * transform.forward;
+            Vector3 origin = transform.position;
+            PlantFoot(leftFoot, leftFoot.position - axis * (Vector3.Dot(leftFoot.position - origin, axis) * (1f - DragStride)));
+            PlantFoot(rightFoot, rightFoot.position - axis * (Vector3.Dot(rightFoot.position - origin, axis) * (1f - DragStride)));
+        }
+
+        private void AdjustStance(Vector3 center, bool dragging)
         {
             // 잡은 거리와 옆으로 빗나간 만큼만 시각 골격을 정렬한다. 루트, 모델 Transform, 충돌체는 이동하지 않는다.
             Vector3 offset = Vector3.ProjectOnPlane(center - transform.position, Vector3.up) - transform.forward * gripDistance;
             Vector3 shoulders = (leftArm.data.root.position + rightArm.data.root.position) * 0.5f;
             float sway = Vector3.Dot(shoulders - transform.position, transform.right);
             offset -= transform.right * (sway - Mathf.Clamp(sway, -0.04f, 0.04f));
-            hips.position += Vector3.ClampMagnitude(offset, maxStanceShift);
-            if (leftFoot == null || rightFoot == null) return;
+            if (!leftFoot || !rightFoot)
+            {
+                hips.position += Vector3.ClampMagnitude(offset, maxStanceShift);
+                return;
+            }
 
             // 처음 합류하는 사람은 기울어진 짐의 낮은 쪽을 잡는다. 발의 현재 보행 위치를 보존한다.
             float shoulderY = (leftArm.data.root.position.y + rightArm.data.root.position.y) * 0.5f;
             float wristY = (leftIKTarget.position.y + rightIKTarget.position.y) * 0.5f;
             float armLength = (UpperLength(leftArm) + UpperLength(rightArm)) * 0.5f;
             float drop = Mathf.Clamp(shoulderY - wristY - armLength - 0.015f, 0f, maxKneeDrop);
-            if (drop <= 0.0001f) return;
-            Vector3 l = leftFoot.position, r = rightFoot.position;
-            hips.position += Vector3.down * drop;
+            if (dragging)
+            {
+                Vector3 side = Vector3.Project(offset, transform.right);
+                Vector3 correction = side + Vector3.down * drop;
+                float shift = Mathf.Max(DragShift(leftArm, correction), DragShift(rightArm, correction));
+                offset = side + transform.forward * shift;
+            }
+            offset = Vector3.ClampMagnitude(offset, maxStanceShift);
+            // 어깨가 흔들려도 지지발은 같이 밀리지 않도록 팔 보정 이전의 발 궤적을 사용한다.
+            Vector3 footOffset = offset;
+            if (dragging)
+            {
+                float stanceDepth = (armLength * 2f + palmDepth) * 0.9f;
+                footOffset = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(center - transform.position, Vector3.up) - transform.forward * stanceDepth, maxStanceShift);
+            }
+            Vector3 l = leftFoot.position + footOffset;
+            Vector3 r = rightFoot.position + footOffset;
+            hips.position += offset + Vector3.down * drop;
+            if (!dragging && drop <= 0.0001f) return;
             PlantFoot(leftFoot, l);
             PlantFoot(rightFoot, r);
         }
@@ -461,7 +576,7 @@ namespace KTS
             foot.rotation = rotation;
         }
 
-        private void SolveArm(TwoBoneIKConstraint arm, float side, float shake)
+        private void SolveArm(TwoBoneIKConstraint arm, float side, float shake, float bend, float minimum)
         {
             ref var data = ref arm.data;
             Transform upper = data.root, elbow = data.mid, wrist = data.tip;
@@ -471,7 +586,7 @@ namespace KTS
             if (a < 0.001f || b < 0.001f) return;
 
             // 손이 먼 경우 쇄골만 제한적으로 따라가고 상체 기울기를 다시 바꾸지 않는다.
-            float reachSq = a * a + b * b + 2f * a * b * Mathf.Cos(elbowBend * Mathf.Deg2Rad);
+            float reachSq = a * a + b * b + 2f * a * b * Mathf.Cos(bend * Mathf.Deg2Rad);
             if ((goal - upper.position).sqrMagnitude > reachSq)
             {
                 Transform clavicle = upper.parent;
@@ -488,8 +603,30 @@ namespace KTS
 
             // 낮은 팔꿈치를 기준으로 굽힘 평면을 정한다. 힘주는 효과는 목표 좌표를 바꾸지 않는다.
             Vector3 hint = transform.rotation * new Vector3(side * elbowOffset.x + shake, elbowOffset.y, elbowOffset.z);
+            Quaternion wristRotation = data.target.rotation;
+            if (minimum > 0f)
+            {
+                // 쇄골 보정 후에도 팔이 잠기면 손바닥 접점을 축으로 손목부터 돌려 여유를 확보한다.
+                float limit = Mathf.Sqrt(a * a + b * b + 2f * a * b * Mathf.Cos(minimum * Mathf.Deg2Rad));
+                Vector3 delta = goal - upper.position;
+                if (delta.sqrMagnitude > limit * limit)
+                {
+                    Vector3 palm = wristRotation * PalmOffset;
+                    Vector3 contact = delta + palm;
+                    float radius = palm.magnitude, distance = contact.magnitude;
+                    if (radius > 0.001f && distance > 0.001f)
+                    {
+                        float cosine = (distance * distance + radius * radius - limit * limit) / (2f * distance * radius);
+                        float turn = Vector3.Angle(palm, contact) - Mathf.Acos(Mathf.Clamp(cosine, -1f, 1f)) * Mathf.Rad2Deg;
+                        Vector3 rotated = Vector3.RotateTowards(palm, contact, Mathf.Clamp(turn, 0f, 24f) * Mathf.Deg2Rad, 0f);
+                        wristRotation = Quaternion.FromToRotation(palm, rotated) * wristRotation;
+                        delta = contact - rotated;
+                    }
+                    goal = upper.position + Vector3.ClampMagnitude(delta, limit);
+                }
+            }
             SolveChain(upper, elbow, wrist, goal, hint, transform.right * side);
-            wrist.rotation = data.target.rotation;
+            wrist.rotation = wristRotation;
         }
 
         private static void SolveChain(Transform upper, Transform elbow, Transform wrist, Vector3 goal, Vector3 hint, Vector3 fallback)
@@ -589,6 +726,21 @@ namespace KTS
         {
             if (carryLeanApplied && spine) spine.localRotation = carrySpinePose;
             carryLeanApplied = false;
+            if (stepApplied && hips && spine)
+            {
+                hips.localRotation = stepHips;
+                spine.localRotation = stepSpine;
+                if (leftFoot && rightFoot)
+                {
+                    leftFoot.parent.parent.localRotation = leftThighPose;
+                    rightFoot.parent.parent.localRotation = rightThighPose;
+                    leftFoot.parent.localRotation = leftKneePose;
+                    rightFoot.parent.localRotation = rightKneePose;
+                    leftFoot.localRotation = leftAnklePose;
+                    rightFoot.localRotation = rightAnklePose;
+                }
+            }
+            stepApplied = false;
             if (!stanceApplied) return;
             if (hips != null) hips.localPosition = animatedHipPosition;
             stanceApplied = false;
@@ -596,6 +748,9 @@ namespace KTS
 
         private void OnDisable()
         {
+            mediumItem = null;
+            DragStride = 1f;
+            DragYaw = 0f;
             boardBlend = 0f;
             ResetPose();
         }
