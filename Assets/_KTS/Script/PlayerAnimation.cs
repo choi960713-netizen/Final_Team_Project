@@ -369,7 +369,7 @@ namespace KTS
         {
             if (!playerMovement || !Object || !Object.IsValid || !animator ||
                 !animator.isActiveAndEnabled || !animator.isHuman || DeathView.Eliminated(this) ||
-                (interaction && interaction.Shelter))
+                (playerMovement && playerMovement.IsButlerGrabbed) || (interaction && interaction.Shelter))
             {
                 displayedHeadOffset = default;
                 return;
@@ -477,6 +477,22 @@ namespace KTS
                 StopItemAction();
                 return;
             }
+            if (playerMovement != null && playerMovement.IsButlerGrabbed)
+            {
+                StopHeadHit();
+                StopItemAction();
+                animator.SetFloat(MoveXHash, 0f);
+                animator.SetFloat(MoveYHash, 0f);
+                animator.SetFloat(MoveSpeedHash, 0f);
+                animator.SetFloat(VerticalSpeedHash, 0f);
+                animator.SetBool(GroundedHash, true);
+                animator.SetBool(CarryingHash, false);
+                animator.SetBool(JumpPreparingHash, false);
+                if (hasLocomotionPlayback)
+                    animator.SetFloat(LocomotionPlaybackHash, 1f);
+                return;
+            }
+
             RenderItemAction();
             RenderHeadHit();
 

@@ -71,5 +71,26 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: c6de1feb134370b4b9c22114b9ce4bfd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1198924045259317620}
   m_SourcePrefab: {fileID: 100100000, guid: c6de1feb134370b4b9c22114b9ce4bfd, type: 3}
+--- !u!1 &5877564352482195368 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: c6de1feb134370b4b9c22114b9ce4bfd, type: 3}
+  m_PrefabInstance: {fileID: 6723914318565214969}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1198924045259317620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5877564352482195368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 156ccf2f383a0d048b16277dd72efb82, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.ButlerGrabPoseDriver
+  grabHoldClip: {fileID: 7400000, guid: 3ad66d7501f6c5348a716aefa4a80c95, type: 2}

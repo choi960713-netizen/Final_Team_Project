@@ -1555,12 +1555,12 @@ GameObject:
   - component: {fileID: 194349703271628064}
   - component: {fileID: 7903002004326745812}
   m_Layer: 11
-  m_Name: GhostSeniorMaid
+  m_Name: Ghost_SeniorMaid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1158012456064982419
 Transform:
   m_ObjectHideFlags: 0
@@ -1739,7 +1739,7 @@ MonoBehaviour:
   stage2Threshold: 50
   stage3Threshold: 75
   stage4Threshold: 100
-  noisePauseDuration: 1.5
+  noisePauseDuration: 2
   headPivot: {fileID: 1077840782748506111}
   gazeDuration: 3
   gazeTurnSpeed: 180
@@ -1753,6 +1753,8 @@ MonoBehaviour:
   stage4VisionRange: 10
   stage4VisionDuration: 5
   detectionRange: 7
+  proximity360Range: 2
+  chaseVisionRange: 12
   fieldOfViewAngle: 65
   eyeHeight: 3
   playerHeight: 3

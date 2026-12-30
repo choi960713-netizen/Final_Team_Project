@@ -4,7 +4,7 @@ using UnityEngine.AI;
 using System.Collections;
 using System.Collections.Generic;
 
-public class JMG_Ghost01Patrol : MonoBehaviour
+public class JMG_GhostGirlPatrol : MonoBehaviour
 {
     [Header("Patrol Settings")]
     [SerializeField] private Transform[] waypoints;

@@ -48,6 +48,88 @@ namespace KTS
 
         [Networked] private NetworkButtons PreviousButtons { get; set; }
         [Networked] public NetworkBool IsCrouching { get; set; }
+
+        // 집사 잡기 단계는 네트워크로 복제해 모든 클라이언트에서 같은 포즈를 재생한다.
+        [Networked] public NetworkBool IsButlerGrabbed { get; private set; }
+        [Networked] public NetworkBool IsButlerNeckSnapped { get; private set; }
+        [Networked] private NetworkBool IsButlerThrown { get; set; }
+        [Networked] private Vector3 ButlerThrowStart { get; set; }
+        [Networked] private Vector3 ButlerThrowVelocity { get; set; }
+        [Networked] private float ButlerThrowDuration { get; set; }
+        [Networked] private TickTimer ButlerThrowTimer { get; set; }
+        private Transform butlerGrabPoint;
+
+        public bool BeginButlerGrab(Transform grabPoint)
+        {
+            if (!HasStateAuthority || grabPoint == null || status == null || status.IsEliminated)
+                return false;
+
+            butlerGrabPoint = grabPoint;
+            IsButlerGrabbed = true;
+            IsButlerNeckSnapped = false;
+            IsButlerThrown = false;
+            ButlerThrowTimer = TickTimer.None;
+            KnockbackVelocity = Vector3.zero;
+            IsJumpPreparing = false;
+            JumpTimer = TickTimer.None;
+            ClimbTimer = TickTimer.None;
+            return true;
+        }
+
+        public bool SnapButlerNeck()
+        {
+            if (!HasStateAuthority || !IsButlerGrabbed)
+                return false;
+
+            IsButlerNeckSnapped = true;
+            return true;
+        }
+
+        public bool BeginButlerThrow(Vector3 velocity, float duration)
+        {
+            if (!HasStateAuthority || !IsButlerGrabbed || duration <= 0f)
+                return false;
+
+            ButlerThrowStart = transform.position;
+            ButlerThrowVelocity = velocity;
+            ButlerThrowDuration = duration;
+            ButlerThrowTimer = TickTimer.CreateFromSeconds(Runner, duration);
+            IsButlerThrown = true;
+            IsButlerGrabbed = false;
+            butlerGrabPoint = null;
+            KnockbackVelocity = Vector3.zero;
+            return true;
+        }
+
+        public void EndButlerGrab()
+        {
+            if (!HasStateAuthority)
+                return;
+
+            IsButlerGrabbed = false;
+            IsButlerNeckSnapped = false;
+            butlerGrabPoint = null;
+        }
+
+        private void UpdateButlerThrow()
+        {
+            if (!HasStateAuthority || kcc == null)
+                return;
+
+            float duration = Mathf.Max(ButlerThrowDuration, 0.01f);
+            float remaining = ButlerThrowTimer.RemainingTime(Runner) ?? 0f;
+            float elapsed = Mathf.Clamp(duration - remaining, 0f, duration);
+            Vector3 position = ButlerThrowStart
+                + ButlerThrowVelocity * elapsed
+                + Vector3.up * (0.5f * gravity * elapsed * elapsed);
+            kcc.SetPosition(position);
+
+            if (ButlerThrowTimer.Expired(Runner))
+            {
+                ButlerThrowTimer = TickTimer.None;
+                IsButlerThrown = false;
+            }
+        }
         // [MJS 추가] 벽잡기 올라오기 상태 (호스트가 시작, 값은 모든 피어에 복제)
         [Networked] private TickTimer ClimbTimer { get; set; }
         [Networked] private Vector3 ClimbStart { get; set; }
@@ -208,7 +290,26 @@ namespace KTS
         }
         public override void FixedUpdateNetwork()
         {
+            // 죽음 판정 뒤에도 집사가 던진 궤적을 끝까지 네트워크 동기화한다.
+            if (IsButlerThrown)
+            {
+                UpdateButlerThrow();
+                return;
+            }
+
             if (DeathView.Eliminated(this)) return;
+
+            // 집사에게 잡힌 동안 일반 입력/KCC 이동을 중단한다.
+            // 손 Transform은 State Authority에서만 참조하고, KCC 위치는 Fusion으로 복제된다.
+            if (IsButlerGrabbed)
+            {
+                if (HasStateAuthority && butlerGrabPoint != null)
+                {
+                    kcc.SetPosition(butlerGrabPoint.position);
+                }
+                return;
+            }
+
             // [MJS 추가] 올라오는 중에는 일반 이동 대신 경로를 따라 이동
             if (ClimbTimer.IsRunning)
             {

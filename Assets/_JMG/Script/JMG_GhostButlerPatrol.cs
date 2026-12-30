@@ -1,4 +1,4 @@
-﻿using Fusion;
+using Fusion;
 using UnityEngine;
 using UnityEngine.AI;
 using System.Collections.Generic;
@@ -26,10 +26,22 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     [Header("Attack Settings")]
     [SerializeField] private float attackRange = 2.5f;
-    [SerializeField] private float attackAnimationDuration = 1f;
+    [SerializeField] private float attackAnimationDuration = 5.42f;
     [SerializeField] private float attackRecoveryDuration = 1.5f;
     [SerializeField] private float attackHitTime = 0.45f;
     [SerializeField] private int attackDamage = 1;
+
+    [Header("Butler Grab / Neck Snap / Throw")]
+    [SerializeField] private Transform grabPoint;
+    [SerializeField, Min(0f)] private float grabStartTime = 0.25f;
+    [Tooltip("잡은 뒤 던지기까지의 시간. 목 꺾기는 이 시점 직전에 재생됩니다.")]
+    [SerializeField, Min(0f)] private float killDelayAfterGrab = 4.6f;
+    [SerializeField, Min(0f)] private float neckSnapLeadTime = 0.45f;
+    [SerializeField, Min(0.1f)] private float throwDuration = 0.65f;
+    [SerializeField, Min(0f)] private float throwHorizontalSpeed = 5f;
+    [SerializeField, Min(0f)] private float throwUpwardSpeed = 5.5f;
+    private float killDelayTimer;
+    [SerializeField] private bool debugGrabAttack = true;
 
     [Header("Maid Area Avoidance")]
     [SerializeField] private BoxCollider maidArea;
@@ -50,7 +62,8 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     private const int MOVE = 1;
     private const int CHASE = 2;
     private const int ATTACK = 3;
-    private const int COMBAT_IDLE = 6;
+    private const int COMBAT_IDLE = 4;
+    private const int CANDLE = 5;
 
     private NavMeshAgent agent;
     private Transform player;
@@ -58,6 +71,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     private float waitTimer;
     private float destinationTimer;
     private float attackTimer;
+    private float attackElapsedTimer;
     private float recoveryTimer;
     private bool isWaiting;
     private bool isChasing;
@@ -65,6 +79,9 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     private bool isAttacking;
     private bool isRecovering;
     private bool hasAppliedAttackDamage;
+    private bool hasGrabbedPlayer;
+    private bool hasNeckSnapped;
+    private PlayerMovement grabbedMovement;
     private Vector3 originalDestination;
 
     // Vase investigation state. All callbacks and movement decisions run on State Authority.
@@ -129,6 +146,9 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>(true);
+
+        if (grabPoint == null && debugGrabAttack)
+            Debug.LogWarning("[Butler] GrabPoint가 연결되지 않았습니다. 공격 시 플레이어를 들어 올릴 수 없습니다.", this);
         if (animator != null)
             animator.applyRootMotion = false;
 
@@ -332,7 +352,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
         isChasing = isAttacking = isRecovering = false;
         hasAppliedAttackDamage = false;
-        attackTimer = recoveryTimer = destinationTimer = 0f;
+        attackTimer = attackElapsedTimer = recoveryTimer = destinationTimer = 0f;
         player = null;
         hasPendingVase = false;
         isInvestigatingVase = true;
@@ -576,26 +596,60 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         SetGhostState(CHASE);
     }
 
-    // ATTACK - Ghost01 방식
+    // ATTACK - 플레이어를 손에 붙잡아 들어 올린 뒤 즉사시킨다.
     private void StartAttack()
     {
         if (isAttacking || isRecovering || player == null) return;
+        if (grabPoint == null)
+        {
+            Debug.LogError("[Butler] GrabPoint가 설정되지 않아 공격을 시작할 수 없습니다.", this);
+            return;
+        }
+
         isAttacking = true;
         hasAppliedAttackDamage = false;
-        attackTimer = attackAnimationDuration;
+        hasGrabbedPlayer = false;
+        grabbedMovement = null;
+        killDelayTimer = 0f;
+        attackElapsedTimer = 0f;
+        hasNeckSnapped = false;
+        attackTimer = Mathf.Max(attackAnimationDuration, grabStartTime + killDelayAfterGrab + throwDuration);
         agent.isStopped = true;
         agent.ResetPath();
+
+        Vector3 lookTarget = player.position - transform.position;
+        lookTarget.y = 0f;
+        if (lookTarget.sqrMagnitude > 0.001f)
+            transform.rotation = Quaternion.LookRotation(lookTarget.normalized);
+
         SetGhostState(ATTACK);
-        Debug.Log("[Butler] 공격 시작!");
+        if (debugGrabAttack) Debug.Log("[Butler] 즉사 공격 애니메이션 시작", this);
     }
 
     private void UpdateAttack()
     {
         attackTimer -= Time.deltaTime;
-        float elapsed = attackAnimationDuration - attackTimer;
-        if (!hasAppliedAttackDamage && elapsed >= attackHitTime) ApplyAttackDamage();
+        attackElapsedTimer += Time.deltaTime;
+        float elapsed = attackElapsedTimer;
+
+        if (!hasGrabbedPlayer && elapsed >= grabStartTime)
+            GrabPlayer();
+
+        // 붙잡은 포즈를 유지하다가 목을 꺾고, 잠시 뒤 던지면서 기존 사망 처리를 시작한다.
+        if (hasGrabbedPlayer && !hasAppliedAttackDamage)
+        {
+            killDelayTimer += Time.deltaTime;
+            float neckSnapTime = Mathf.Max(0f, killDelayAfterGrab - neckSnapLeadTime);
+            if (!hasNeckSnapped && killDelayTimer >= neckSnapTime && grabbedMovement != null)
+                hasNeckSnapped = grabbedMovement.SnapButlerNeck();
+
+            if (hasNeckSnapped && killDelayTimer >= killDelayAfterGrab)
+                ThrowGrabbedPlayer();
+        }
+
         if (attackTimer <= 0f)
         {
+            ReleaseGrabbedPlayer();
             isAttacking = false;
             isRecovering = true;
             recoveryTimer = attackRecoveryDuration;
@@ -603,24 +657,74 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         }
     }
 
-    private void ApplyAttackDamage()
+    private void GrabPlayer()
     {
-        if (player == null || !player.gameObject.activeInHierarchy) return;
-        if (!IsInsideChaseArea(player.position) ||
-            Vector3.Distance(transform.position, player.position) > attackRange ||
-            Mathf.Abs(transform.position.y - player.position.y) > maxVerticalDifference)
+        if (player == null || !player.gameObject.activeInHierarchy || grabPoint == null)
             return;
 
-        KTS.PlayerStatus status = player.GetComponentInParent<KTS.PlayerStatus>();
-        if (status == null)
+        grabbedMovement = player.GetComponentInParent<PlayerMovement>();
+        if (grabbedMovement == null)
         {
-            Debug.LogWarning("[Butler] 플레이어의 KTS.PlayerStatus를 찾지 못했습니다.");
-            hasAppliedAttackDamage = true;
+            Debug.LogWarning("[Butler] 플레이어의 PlayerMovement를 찾지 못해 잡기 동작을 취소합니다.", this);
             return;
         }
+
+        if (!grabbedMovement.BeginButlerGrab(grabPoint))
+        {
+            grabbedMovement = null;
+            return;
+        }
+
+        hasGrabbedPlayer = true;
+        hasNeckSnapped = false;
+        killDelayTimer = 0f;
+        if (debugGrabAttack) Debug.Log("[Butler] 플레이어 붙잡기 성공", this);
+    }
+
+    private void ThrowGrabbedPlayer()
+    {
+        if (hasAppliedAttackDamage || grabbedMovement == null)
+            return;
+
+        PlayerStatus status = grabbedMovement.GetComponent<PlayerStatus>();
+        if (status == null)
+            status = grabbedMovement.GetComponentInParent<PlayerStatus>();
+
+        if (status == null)
+        {
+            Debug.LogWarning("[Butler] 붙잡은 플레이어의 PlayerStatus를 찾지 못했습니다.", this);
+            return;
+        }
+
+        Vector3 away = grabbedMovement.transform.position - transform.position;
+        away.y = 0f;
+        if (away.sqrMagnitude < 0.001f)
+            away = transform.forward;
+        away.Normalize();
+
+        Vector3 throwVelocity = away * throwHorizontalSpeed + Vector3.up * throwUpwardSpeed;
+        if (!grabbedMovement.BeginButlerThrow(throwVelocity, throwDuration))
+            return;
+
         hasAppliedAttackDamage = true;
-        status.RPC_TakeDamage(attackDamage);
-        Debug.Log("[Butler] 공격 적중! 데미지=" + attackDamage);
+        if (status.HasStateAuthority && !status.IsDead)
+        {
+            // 기존 PlayerStatus 사망 처리와 DeathView의 사망 클립을 그대로 사용한다.
+            status.TakeDamage(status.Health);
+            if (debugGrabAttack) Debug.Log("[Butler] 목 꺾기 후 플레이어를 던지고 사망 처리", this);
+        }
+
+        grabbedMovement = null;
+        hasGrabbedPlayer = false;
+    }
+
+    private void ReleaseGrabbedPlayer()
+    {
+        if (grabbedMovement != null)
+            grabbedMovement.EndButlerGrab();
+
+        grabbedMovement = null;
+        hasGrabbedPlayer = false;
     }
 
     private void UpdateAttackRecovery()
@@ -628,8 +732,9 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         recoveryTimer -= Time.deltaTime;
         if (recoveryTimer > 0f) return;
         isRecovering = false;
-        if (player != null && player.gameObject.activeInHierarchy && IsInsideChaseArea(player.position) &&
-            Mathf.Abs(transform.position.y - player.position.y) <= maxVerticalDifference)
+        PlayerStatus targetStatus = player != null ? player.GetComponentInParent<PlayerStatus>() : null;
+        if (player != null && player.gameObject.activeInHierarchy && targetStatus != null && !targetStatus.IsDead &&
+            IsInsideChaseArea(player.position) && Mathf.Abs(transform.position.y - player.position.y) <= maxVerticalDifference)
         {
             destinationTimer = 0f;
             agent.isStopped = false;
@@ -641,6 +746,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     private void ReturnToPatrol()
     {
+        ReleaseGrabbedPlayer();
         isChasing = false;
         isAttacking = false;
         isRecovering = false;
@@ -854,9 +960,28 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         return length;
     }
 
+    // Animator 파라미터는 실제 상태가 바뀌는 순간에만 갱신한다.
+    // UpdateChase/Patrol 등에서 같은 상태가 반복 요청되어도 클립을 재시작하지 않는다.
+    private int lastAppliedGhostState = int.MinValue;
+
     private void SetGhostState(int state)
     {
-        if (animator != null && animator.GetInteger(GhostStateHash) != state)
+        if (animator == null)
+            return;
+
+        int currentAnimatorState = animator.GetInteger(GhostStateHash);
+
+        // 캐시와 Animator 값이 모두 같으면 아무 작업도 하지 않는다.
+        if (lastAppliedGhostState == state && currentAnimatorState == state)
+            return;
+
+        // Animator 값이 이미 목표 상태라면 캐시만 동기화한다.
+        if (currentAnimatorState != state)
             animator.SetInteger(GhostStateHash, state);
+
+        lastAppliedGhostState = state;
+
+        if (debugGrabAttack)
+            Debug.Log($"[Butler][Animation] GhostState 변경: {state}", this);
     }
 }

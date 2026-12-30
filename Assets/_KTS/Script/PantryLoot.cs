@@ -1,4 +1,4 @@
-using Fusion;
+﻿using Fusion;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -89,7 +89,7 @@ namespace KTS
             if (!IsReady || !HasStateAuthority) return;
             RPC_PantryScream(point);
             ReportNoise(MansionNoiseKind.Curse, point, screamStrength, screamRadius, actor);
-            AlertNearby<JMG_Ghost01Patrol>(point, g => g.ReportNoise(point, screamRadius));
+            AlertNearby<JMG_GhostGirlPatrol>(point, g => g.ReportNoise(point, screamRadius));
             AlertNearby<JMG_GhostBoyPatrol>(point, g => g.ReportNoise(point, screamRadius));
             AlertNearby<JMG_GhostPatrol>(point, g => g.ReportNoise(point, screamRadius));
         }
