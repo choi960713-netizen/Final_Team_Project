@@ -8,6 +8,7 @@ namespace KTS
     {
         [Header("스토리 연결")]
         [SerializeField] private StoryQuestManager story;
+        [SerializeField] private MJS.ArmorHallTrap hallTrap;
 
         [Header("갑옷 경계 설정")]
         [SerializeField, Min(1)]
@@ -104,6 +105,12 @@ namespace KTS
             if (!NoiseTimer.ExpiredOrNotRunning(Runner))
                 return;
 
+            if (hallTrap)
+            {
+                if (hallTrap.Object && hallTrap.Object.IsValid && hallTrap.Runner == Runner)
+                    hallTrap.ReportNoise(noise.Position, weight * noise.Strength);
+                return;
+            }
             pendingNoise += weight * noise.Strength;
         }
 
@@ -132,7 +139,19 @@ namespace KTS
                 story.IsComplete(EastWingStory.ReturnArmor))
             {
                 ReturnApplied = true;
-                IncreaseStage("주방 복귀");
+                if (hallTrap) hallTrap.OnKitchenReturn();
+                else IncreaseStage("주방 복귀");
+            }
+
+            // 연결된 씬은 실제 함정의 단계만 사용한다.
+            if (hallTrap)
+            {
+                if (hallTrap.Object && hallTrap.Object.IsValid && Stage != hallTrap.Stage)
+                {
+                    Stage = hallTrap.Stage;
+                    onAttackEnabled?.Invoke(Stage >= 3);
+                }
+                return;
             }
 
             if (pendingNoise <= 0f || Stage >= 3)

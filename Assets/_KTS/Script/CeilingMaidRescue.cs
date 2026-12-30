@@ -203,6 +203,11 @@ namespace KTS
             if (ReferenceEquals(shownVictim, victim)) return;
             if (!ReferenceEquals(shownVictim, null)) ceilingMaid.onHideAttached?.Invoke();
             shownVictim = victim;
+            if (corridorHorror)
+            {
+                if (victim) corridorHorror.Follow(victim.transform);
+                else corridorHorror.StopFollow();
+            }
             if (victim) ceilingMaid.onShowAttached?.Invoke(victim.gameObject);
         }
 
