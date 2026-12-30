@@ -122,6 +122,7 @@ namespace KTS
             source.rolloffMode = AudioRolloffMode.Linear;
             source.minDistance = Mathf.Min(3, screamRadius * .5f);
             source.maxDistance = screamRadius;
+            GameOptionManager.RegisterScream(source);
             source.Play();
             Destroy(emitter, clip.length + .2f);
         }

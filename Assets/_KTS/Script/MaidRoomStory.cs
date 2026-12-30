@@ -389,7 +389,7 @@ namespace KTS
             returned = room.Returned;
             carrying = held;
             string note = laundry == null ? room.Reading : null;
-            string text = note != null ? "메이드의 메모    [I] 문서 보관함\n\n" + note : "";
+            string text = note != null ? "메이드의 메모    [" + GameKeys.Name(Binding.Inventory) + "] 문서 보관함\n\n" + note : "";
             if (Time.unscaledTime < until) text += (note != null ? "\n\n" : "") + message;
             if (text.Length == 0) { Hide(); return; }
             if (!label)

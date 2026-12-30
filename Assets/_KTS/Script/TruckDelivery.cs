@@ -778,7 +778,7 @@ namespace KTS
             }
             else
             {
-                dispatchPromptText.text = "[F] 트럭 보내기";
+                dispatchPromptText.text = $"[{GameKeys.Name(Binding.Action)}] 트럭 보내기";
             }
         }
     }
