@@ -37,11 +37,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     [SerializeField] private float gaugeDecreaseSpeed = 2f;
 
     [Header("Noise Gauge Lock")]
-    [SerializeField] private float rechargeUnlockThreshold = 25f;
-    [SerializeField] private float chaseReleaseThreshold = 50f;
-
     private bool noiseGaugeLocked;
-    private bool chaseReleasedByGauge;
 
     [Header("Sound Detection Range")]
     [SerializeField] private float crouchSoundRange = 0.5f;
@@ -62,12 +58,19 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     [SerializeField] private float gazeDuration = 4f;
     [SerializeField] private float gazeTurnSpeed = 180f;
 
-    [Header("Stage 1-2 Retrigger Protection")]
-    [SerializeField] private float stageBehaviorResetThreshold = 20f;
+    [Header("Stage Retrigger Protection")]
+    [SerializeField] private float stage1ResetThreshold = 20f;
+    [SerializeField] private float stage2ResetThreshold = 40f;
+    [SerializeField] private float stage3ResetThreshold = 65f;
     [SerializeField] private float stageBehaviorResetDuration = 3f;
+
     private bool stage1BehaviorTriggered;
     private bool stage2BehaviorTriggered;
-    private float stageBehaviorResetTimer;
+    private bool stage3BehaviorTriggered;
+
+    private float stage1ResetTimer;
+    private float stage2ResetTimer;
+    private float stage3ResetTimer;
 
     [Header("Stage 3 - Investigation")]
     [SerializeField] private float investigateSpeed = 2.8f;
@@ -86,6 +89,10 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     [SerializeField] private float playerHeight = 1f;
     [SerializeField] private float maxVerticalDifference = 3f;
     [SerializeField] private float chaseUpdateInterval = 0.2f;
+
+    [Header("Chase Memory")]
+    [Tooltip("플레이어를 시야에서 놓친 뒤 추격을 종료하기까지의 시간")]
+    [SerializeField] private float chaseLostSightDuration = 1.5f;
 
     [Header("Vision Blocker")]
     // Unity Layer 7: NavMeshWall
@@ -121,11 +128,14 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     private float destinationTimer;
     private float attackTimer;
     private float stage4VisionTimer;
+    private float chaseLostSightTimer;
+    private bool targetCurrentlyVisible;
 
     private bool waiting;
     private bool hasAppliedDamage;
     private bool isDetouring;
     private bool soundDestinationReached;
+    private float soundPathRetryTimer;
 
     private int currentStage;
     private int previousWaypointIndex = -1;
@@ -201,8 +211,8 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             return;
 
         UpdatePlayerList();
-        UpdateNoiseGauge();
 
+        // 시야로 플레이어를 먼저 발견하면 같은 프레임부터 소음 게이지를 멈춘다.
         if (state != MaidState.Attack &&
             state != MaidState.Recovery &&
             state != MaidState.Chase)
@@ -214,6 +224,18 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
                 StartChase(visible);
                 return;
             }
+        }
+
+        UpdateNoiseGauge();
+
+        // 추격, 공격, 회복 상태 전체에서 시야 상실 시간을 계산한다.
+        // 공격/회복 애니메이션 중에도 1.5초 타이머가 멈추지 않는다.
+        if (state == MaidState.Chase ||
+            state == MaidState.Attack ||
+            state == MaidState.Recovery)
+        {
+            if (!UpdateChaseVisibility())
+                return;
         }
 
         switch (state)
@@ -340,35 +362,18 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void UpdateNoiseGauge()
     {
+        // 단계 행동이 시작되면 순찰을 재개할 때까지 게이지를 고정한다.
+        // 1단계 정지, 2단계 응시, 3단계 소음 위치 이동,
+        // 4단계 소음 위치 이동/탐색, 실제 추격/공격/회복 모두 포함한다.
+        // 게이지는 Patrol 상태로 돌아온 뒤 다시 증가하거나 감소한다.
+        if (state != MaidState.Patrol)
+            return;
+
+        // 100% 도달 후에는 추격 시스템이 종료될 때까지 100%로 잠근다.
+        // 잠금 중에는 게이지 감소 및 별도 해제 조건을 적용하지 않는다.
         if (noiseGaugeLocked)
         {
-            noiseGauge -= gaugeDecreaseSpeed * Time.deltaTime;
-            noiseGauge = Mathf.Clamp(noiseGauge, 0f, 100f);
-
-            if (!chaseReleasedByGauge &&
-                noiseGauge <= chaseReleaseThreshold)
-            {
-                chaseReleasedByGauge = true;
-
-                if (debugMode)
-                    Debug.Log("[Senior Maid] 50% 이하: 추격 해제", this);
-
-                ReturnToPatrol();
-            }
-
-            if (noiseGauge <= rechargeUnlockThreshold)
-            {
-                noiseGauge = rechargeUnlockThreshold;
-                noiseGaugeLocked = false;
-                chaseReleasedByGauge = false;
-                currentStage = 1;
-
-                if (debugMode)
-                    Debug.Log("[Senior Maid] 25% 이하: 게이지 잠금 해제", this);
-
-                ReturnToPatrol();
-            }
-
+            noiseGauge = 100f;
             UpdateGaugeDebug();
             return;
         }
@@ -448,10 +453,9 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         {
             noiseGauge = 100f;
             noiseGaugeLocked = true;
-            chaseReleasedByGauge = false;
 
             if (debugMode)
-                Debug.Log("[Senior Maid] 100% 도달: 게이지 잠금", this);
+                Debug.Log("[Senior Maid] 100% 도달: 게이지 100% 잠금, 4단계 추격 시작", this);
         }
 
         UpdateStage();
@@ -460,32 +464,83 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void UpdateStageBehaviorReset()
     {
-        // 게이지가 20% 이하로 3초간 유지되어야 1·2단계 재발동 제한을 해제한다.
-        // 20%를 초과하면 유지 시간을 처음부터 다시 계산한다.
-        if (noiseGauge > stageBehaviorResetThreshold)
+        // 각 단계의 재발동 조건을 독립적으로 관리한다.
+        // 기준 이하에서 3초 유지해야 해당 단계만 다시 활성화된다.
+
+        if (stage1BehaviorTriggered)
         {
-            stageBehaviorResetTimer = 0f;
-            return;
+            if (noiseGauge <= stage1ResetThreshold)
+            {
+                stage1ResetTimer += Time.deltaTime;
+
+                if (stage1ResetTimer >= stageBehaviorResetDuration)
+                {
+                    stage1BehaviorTriggered = false;
+                    stage1ResetTimer = 0f;
+
+                    if (debugMode)
+                        Debug.Log("[Senior Maid] 1단계 재활성화 가능: 게이지 20% 이하 3초 유지", this);
+                }
+            }
+            else
+            {
+                stage1ResetTimer = 0f;
+            }
+        }
+        else
+        {
+            stage1ResetTimer = 0f;
         }
 
-        // 이미 초기화된 상태에서는 타이머를 반복 실행하지 않는다.
-        if (!stage1BehaviorTriggered && !stage2BehaviorTriggered)
+        if (stage2BehaviorTriggered)
         {
-            stageBehaviorResetTimer = 0f;
-            return;
+            if (noiseGauge <= stage2ResetThreshold)
+            {
+                stage2ResetTimer += Time.deltaTime;
+
+                if (stage2ResetTimer >= stageBehaviorResetDuration)
+                {
+                    stage2BehaviorTriggered = false;
+                    stage2ResetTimer = 0f;
+
+                    if (debugMode)
+                        Debug.Log("[Senior Maid] 2단계 재활성화 가능: 게이지 40% 이하 3초 유지", this);
+                }
+            }
+            else
+            {
+                stage2ResetTimer = 0f;
+            }
+        }
+        else
+        {
+            stage2ResetTimer = 0f;
         }
 
-        stageBehaviorResetTimer += Time.deltaTime;
+        if (stage3BehaviorTriggered)
+        {
+            if (noiseGauge <= stage3ResetThreshold)
+            {
+                stage3ResetTimer += Time.deltaTime;
 
-        if (stageBehaviorResetTimer < stageBehaviorResetDuration)
-            return;
+                if (stage3ResetTimer >= stageBehaviorResetDuration)
+                {
+                    stage3BehaviorTriggered = false;
+                    stage3ResetTimer = 0f;
 
-        stage1BehaviorTriggered = false;
-        stage2BehaviorTriggered = false;
-        stageBehaviorResetTimer = 0f;
-
-        if (debugMode)
-            Debug.Log("[Senior Maid] 게이지 20% 이하 3초 유지: 1·2단계 재발동 제한 해제", this);
+                    if (debugMode)
+                        Debug.Log("[Senior Maid] 3단계 재활성화 가능: 게이지 65% 이하 3초 유지", this);
+                }
+            }
+            else
+            {
+                stage3ResetTimer = 0f;
+            }
+        }
+        else
+        {
+            stage3ResetTimer = 0f;
+        }
     }
 
     private void UpdateGaugeDebug()
@@ -537,14 +592,15 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             state == MaidState.Recovery)
             return;
 
-        // 1단계와 2단계는 각각 한 번만 발동한다.
-        // 게이지가 20% 이하에서 설정 시간 동안 유지되어야 다시 발동할 수 있다.
+        // 각 단계는 최초 1회 발동하며, 단계별 재활성화 기준을
+        // 3초간 만족한 경우에만 다시 발동할 수 있다.
         if (newStage == 1)
         {
             if (stage1BehaviorTriggered)
                 return;
 
             stage1BehaviorTriggered = true;
+            stage1ResetTimer = 0f;
         }
         else if (newStage == 2)
         {
@@ -552,6 +608,15 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
                 return;
 
             stage2BehaviorTriggered = true;
+            stage2ResetTimer = 0f;
+        }
+        else if (newStage == 3)
+        {
+            if (stage3BehaviorTriggered)
+                return;
+
+            stage3BehaviorTriggered = true;
+            stage3ResetTimer = 0f;
         }
 
         ApplyStageBehavior(newStage);
@@ -628,9 +693,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         agent.isStopped = true;
         agent.ResetPath();
 
-        // 시작하자마자 소음 위치를 바라봄
-        RotateHeadToward(gazeTargetPosition);
-
+        // 기존 Head Pivot 회전 방식은 유지한다.
         SetAnimation(gazeState);
 
         if (debugMode)
@@ -639,8 +702,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void UpdateGaze()
     {
-        // 응시 중 새로운 소음이 발생해도
-        // 처음 저장한 위치만 계속 바라봄
+        // 응시 중 새로운 소음이 발생해도 처음 저장한 위치만 계속 바라본다.
         RotateHeadToward(gazeTargetPosition);
 
         stateTimer -= Time.deltaTime;
@@ -664,18 +726,24 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         agent.isStopped = false;
         agent.speed = investigateSpeed;
+        soundDestinationReached = false;
+        soundPathRetryTimer = 0f;
 
         if (TrySetSafeDestination(lastSoundPosition))
         {
+            // 75% 단계는 소음 위치까지 걷는다.
             SetAnimation(moveState);
         }
         else
         {
-            ReturnToPatrol();
+            // 경로를 한 번 설정하지 못해도 행동을 취소하지 않는다.
+            // UpdateInvestigate에서 목적지 설정을 재시도한다.
+            agent.isStopped = true;
+            SetAnimation(idleState);
         }
 
         if (debugMode)
-            Debug.Log("[Senior Maid] 3단계: 소음 위치 확인", this);
+            Debug.Log("[Senior Maid] 3단계: 소음 위치까지 도보 이동 시작 (게이지 고정)", this);
     }
 
     private void UpdateInvestigate()
@@ -683,19 +751,51 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (agent.pathPending)
             return;
 
-        if (!agent.hasPath ||
-            agent.pathStatus != NavMeshPathStatus.PathComplete)
+        bool validPath =
+            agent.hasPath &&
+            agent.pathStatus == NavMeshPathStatus.PathComplete;
+
+        if (!validPath)
         {
-            ReturnToPatrol();
+            soundPathRetryTimer -= Time.deltaTime;
+
+            if (soundPathRetryTimer <= 0f)
+            {
+                soundPathRetryTimer = 0.5f;
+                agent.isStopped = false;
+
+                if (TrySetSafeDestination(lastSoundPosition))
+                {
+                    agent.speed = investigateSpeed;
+                    SetAnimation(moveState);
+
+                    if (debugMode)
+                        Debug.Log("[Senior Maid] 75% 소음 위치 경로 재설정 성공", this);
+                }
+                else
+                {
+                    agent.isStopped = true;
+                    SetAnimation(idleState);
+
+                    if (debugMode)
+                        Debug.LogWarning("[Senior Maid] 75% 소음 위치 경로 재설정 실패: 재시도 대기", this);
+                }
+            }
+
             return;
         }
 
         if (agent.remainingDistance <=
             Mathf.Max(agent.stoppingDistance, soundArrivalDistance))
         {
-            if (debugMode)
-                Debug.Log("[Senior Maid] 3단계: 플레이어 미발견, 순찰 재개", this);
+            agent.isStopped = true;
+            agent.ResetPath();
 
+            if (debugMode)
+                Debug.Log("[Senior Maid] 75% 소음 위치 도착: 순찰 재개", this);
+
+            // 75% 단계는 실제 플레이어 추격이 아니므로 게이지를 초기화하지 않는다.
+            // 순찰 재개 후 게이지 변화 및 단계 재활성화 판정이 다시 시작된다.
             ReturnToPatrol();
         }
     }
@@ -711,39 +811,39 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         agent.isStopped = false;
         agent.speed = chaseSpeed;
 
-        stage4VisionTimer = stage4VisionDuration;
+        // 100% 단계의 탐색 시간은 소음 위치에 도착한 뒤부터 시작한다.
+        stage4VisionTimer = 0f;
         soundDestinationReached = false;
+        soundPathRetryTimer = 0f;
 
         if (TrySetSafeDestination(lastSoundPosition))
         {
+            // 100% 단계는 소음 위치까지 Chase 애니메이션으로 이동한다.
             SetAnimation(chaseState);
         }
         else
         {
-            ReturnToPatrol();
+            // 경로 설정 실패만으로 100% 상태를 초기화하거나 순찰로 돌리지 않는다.
+            agent.isStopped = true;
+            SetAnimation(idleState);
         }
 
         if (debugMode)
-            Debug.Log("[Senior Maid] 4단계: 확대 시야 탐색 시작", this);
+            Debug.Log("[Senior Maid] 100%: 소음 위치까지 추격 이동 시작 (게이지 100% 고정)", this);
     }
 
     private void UpdateSoundChase()
     {
-        // 확대 시야 시간 관리
-        if (stage4VisionTimer > 0f)
+        // 소음 위치에 도착한 이후에만 확대 시야 탐색 시간을 계산한다.
+        if (soundDestinationReached && stage4VisionTimer > 0f)
         {
             stage4VisionTimer -= Time.deltaTime;
 
             if (stage4VisionTimer <= 0f)
-            {
                 stage4VisionTimer = 0f;
-
-                if (debugMode)
-                    Debug.Log("[Senior Maid] 확대 시야 종료", this);
-            }
         }
 
-        // 확대 시야 또는 기본 시야로 플레이어 확인
+        // 이동 중에도 플레이어를 발견하면 실제 플레이어 추격으로 전환한다.
         Transform visible = FindVisiblePlayer();
 
         if (visible != null)
@@ -757,10 +857,38 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             if (agent.pathPending)
                 return;
 
-            if (!agent.hasPath ||
-                agent.pathStatus != NavMeshPathStatus.PathComplete)
+            bool validPath =
+                agent.hasPath &&
+                agent.pathStatus == NavMeshPathStatus.PathComplete;
+
+            if (!validPath)
             {
-                ReturnToPatrol();
+                // 목적지 경로가 없더라도 100% 상태를 유지하고 재시도한다.
+                soundPathRetryTimer -= Time.deltaTime;
+
+                if (soundPathRetryTimer <= 0f)
+                {
+                    soundPathRetryTimer = 0.5f;
+                    agent.isStopped = false;
+
+                    if (TrySetSafeDestination(lastSoundPosition))
+                    {
+                        agent.speed = chaseSpeed;
+                        SetAnimation(chaseState);
+
+                        if (debugMode)
+                            Debug.Log("[Senior Maid] 100% 소음 위치 경로 재설정 성공", this);
+                    }
+                    else
+                    {
+                        agent.isStopped = true;
+                        SetAnimation(idleState);
+
+                        if (debugMode)
+                            Debug.LogWarning("[Senior Maid] 100% 소음 위치 경로 재설정 실패: 재시도 대기", this);
+                    }
+                }
+
                 return;
             }
 
@@ -768,20 +896,26 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
                 Mathf.Max(agent.stoppingDistance, soundArrivalDistance))
             {
                 soundDestinationReached = true;
+                stage4VisionTimer = stage4VisionDuration;
 
-                // 소음 위치에 도착하면 그 자리에서 탐색
                 agent.isStopped = true;
                 agent.ResetPath();
+                SetAnimation(idleState);
 
                 if (debugMode)
-                    Debug.Log("[Senior Maid] 소음 위치 도착: 주변 탐색", this);
+                    Debug.Log("[Senior Maid] 100% 소음 위치 도착: 해당 위치에서 플레이어 탐색 시작", this);
             }
+
+            return;
         }
 
-        // 확대 시야 시간이 끝난 뒤에도 기본 시야로 확인
-        // 기본 시야에서도 플레이어가 없으면 순찰 복귀
-        if (soundDestinationReached && stage4VisionTimer <= 0f)
+        // 소음 위치에 도착한 뒤 탐색 시간이 끝났을 때만 100% 행동을 종료한다.
+        // 실제 플레이어 추격이 시작된 경우에는 UpdateChaseVisibility가 종료를 담당한다.
+        if (stage4VisionTimer <= 0f)
         {
+            if (debugMode)
+                Debug.Log("[Senior Maid] 100% 소음 위치 탐색 종료: 게이지 초기화 후 순찰 재개", this);
+
             ReturnToPatrol();
         }
     }
@@ -800,6 +934,8 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         state = MaidState.Chase;
         destinationTimer = 0f;
+        chaseLostSightTimer = 0f;
+        targetCurrentlyVisible = true;
         waiting = false;
 
         agent.isStopped = false;
@@ -812,26 +948,59 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             Debug.Log("[Senior Maid] 플레이어 발견! 실제 추격 시작", this);
     }
 
+    private bool UpdateChaseVisibility()
+    {
+        if (targetPlayer == null ||
+            !targetPlayer.gameObject.activeInHierarchy)
+        {
+            ReturnToPatrol();
+            return false;
+        }
+
+        targetCurrentlyVisible = CanSeePlayer(targetPlayer);
+
+        // 4단계에서 시작된 확장 시야는 실제 추격으로 전환된 뒤에도
+        // 남은 시간 동안 유지한다.
+        if (currentStage >= 4 && stage4VisionTimer > 0f)
+            stage4VisionTimer -= Time.deltaTime;
+
+        if (targetCurrentlyVisible)
+        {
+            chaseLostSightTimer = 0f;
+            lastKnownPlayerPosition = targetPlayer.position;
+            return true;
+        }
+
+        chaseLostSightTimer += Time.deltaTime;
+
+        if (chaseLostSightTimer >= chaseLostSightDuration)
+        {
+            if (debugMode)
+                Debug.Log("[Senior Maid] 플레이어를 1.5초 동안 시야에서 놓침: 게이지 10% 초기화 후 순찰 재개", this);
+
+            ReturnToPatrol();
+            return false;
+        }
+
+        return true;
+    }
+
     private void UpdateChase()
     {
         if (targetPlayer == null ||
-            !targetPlayer.gameObject.activeInHierarchy ||
-            !IsValidMaidPosition(targetPlayer.position))
+            !targetPlayer.gameObject.activeInHierarchy)
         {
-            BeginLastPositionSearch();
+            ReturnToPatrol();
             return;
         }
 
-        if (!CanSeePlayer(targetPlayer))
-        {
-            BeginLastPositionSearch();
-            return;
-        }
+        // UpdateChaseVisibility()에서 계산한 실제 시야 판정을 사용한다.
+        // 시야를 놓친 동안에는 마지막으로 확인한 위치를 향해 이동한다.
+        bool canSeeTarget = targetCurrentlyVisible;
 
-        lastKnownPlayerPosition = targetPlayer.position;
-
-        if (Vector3.Distance(transform.position, targetPlayer.position)
-            <= attackRange)
+        // 공격은 현재 플레이어가 실제로 보일 때만 시작한다.
+        if (canSeeTarget &&
+            Vector3.Distance(transform.position, targetPlayer.position) <= attackRange)
         {
             StartAttack();
             return;
@@ -841,11 +1010,14 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         if (destinationTimer <= 0f)
         {
-            if (!TrySetSafeDestination(targetPlayer.position))
-            {
-                BeginLastPositionSearch();
-                return;
-            }
+            // 보일 때는 플레이어의 현재 위치,
+            // 보이지 않을 때는 마지막으로 확인한 위치를 추적한다.
+            Vector3 chaseDestination = canSeeTarget
+                ? targetPlayer.position
+                : lastKnownPlayerPosition;
+
+            if (!TrySetSafeDestination(chaseDestination) && debugMode)
+                Debug.LogWarning("[Senior Maid] 추격 경로 갱신 실패: 기존 경로 유지", this);
 
             destinationTimer = chaseUpdateInterval;
         }
@@ -970,14 +1142,33 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void ReturnToPatrol()
     {
+        bool wasChasing =
+            state == MaidState.Chase ||
+            state == MaidState.Attack ||
+            state == MaidState.Recovery ||
+            (state == MaidState.SoundChase && noiseGaugeLocked);
+
         state = MaidState.Patrol;
+
+        // 추격이 끝나면 게이지를 10%로 초기화하고 잠금을 해제한다.
+        if (wasChasing)
+        {
+            noiseGauge = 10f;
+            noiseGaugeLocked = false;
+            currentStage = 0;
+
+            if (debugMode)
+                Debug.Log("[Senior Maid] 추격 종료: 소음 게이지 10% 초기화 및 잠금 해제", this);
+        }
 
         targetPlayer = null;
         waiting = false;
         isDetouring = false;
         destinationTimer = 0f;
+        chaseLostSightTimer = 0f;
         stage4VisionTimer = 0f;
         soundDestinationReached = false;
+        soundPathRetryTimer = 0f;
 
         agent.isStopped = false;
         agent.speed = patrolSpeed;
@@ -1292,16 +1483,22 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         float distance = direction.magnitude;
 
         bool expanded =
-            state == MaidState.SoundChase && stage4VisionTimer > 0f;
+            currentStage >= 4 && stage4VisionTimer > 0f;
+
+        // 실제 추격·공격·회복 중에는 정면 시야각을 사용하지 않는다.
+        // 플레이어가 선임메이드 뒤로 돌아가도 감지 범위 안이면 계속 추적한다.
+        bool chase360Vision =
+            state == MaidState.Chase ||
+            state == MaidState.Attack ||
+            state == MaidState.Recovery;
 
         float currentRange = expanded ? stage4VisionRange : detectionRange;
 
         if (distance <= 0.001f || distance > currentRange)
             return false;
 
-        // 평상시에는 정면 시야각을 적용한다.
-        // 4단계 확대 시야 5초 동안은 각도 검사를 완전히 생략하여 360도 감지한다.
-        if (!expanded)
+        // 추격 중이 아니고 4단계 확장 시야도 아닐 때만 정면 시야각을 적용한다.
+        if (!expanded && !chase360Vision)
         {
             Vector3 horizontalDirection = target.position - transform.position;
             horizontalDirection.y = 0f;
@@ -1414,15 +1611,20 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (stateTimer > 0f)
             return;
 
-        Transform visible = FindVisiblePlayer();
-
-        if (visible != null)
+        // 공격 후에도 시야를 새로 요구하지 않는다.
+        // 기존 추격 대상이 살아 있고 활성 상태라면 추격을 이어간다.
+        if (targetPlayer != null &&
+            targetPlayer.gameObject.activeInHierarchy)
         {
-            StartChase(visible);
+            state = MaidState.Chase;
+            agent.isStopped = false;
+            agent.speed = chaseSpeed;
+            destinationTimer = 0f;
+            SetAnimation(chaseState);
             return;
         }
 
-        BeginLastPositionSearch();
+        ReturnToPatrol();
     }
 
     // =====================================================

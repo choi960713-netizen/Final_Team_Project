@@ -1732,11 +1732,9 @@ MonoBehaviour:
   gaugeIncreaseWalk: 5
   gaugeIncreaseRun: 10
   gaugeDecreaseSpeed: 2
-  rechargeUnlockThreshold: 25
-  chaseReleaseThreshold: 50
   crouchSoundRange: 0
-  walkSoundRange: 45
-  runSoundRange: 45
+  walkSoundRange: 60
+  runSoundRange: 60
   stage1Threshold: 25
   stage2Threshold: 50
   stage3Threshold: 75
@@ -1745,18 +1743,25 @@ MonoBehaviour:
   headPivot: {fileID: 1077840782748506111}
   gazeDuration: 3
   gazeTurnSpeed: 180
+  stage1ResetThreshold: 20
+  stage2ResetThreshold: 40
+  stage3ResetThreshold: 65
+  stageBehaviorResetDuration: 3
   investigateSpeed: 2.5
   soundArrivalDistance: 1
   chaseSpeed: 4
   stage4VisionRange: 10
-  stage4VisionAngle: 120
   stage4VisionDuration: 5
-  detectionRange: 5
-  fieldOfViewAngle: 50
+  detectionRange: 7
+  fieldOfViewAngle: 65
   eyeHeight: 3
   playerHeight: 3
   maxVerticalDifference: 3
   chaseUpdateInterval: 0.2
+  chaseLostSightDuration: 2
+  visionBlockerMask:
+    serializedVersion: 2
+    m_Bits: 128
   attackRange: 1.5
   attackAnimationDuration: 1
   attackHitTime: 0.4
