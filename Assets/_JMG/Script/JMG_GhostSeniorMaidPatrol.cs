@@ -62,6 +62,13 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     [SerializeField] private float gazeDuration = 4f;
     [SerializeField] private float gazeTurnSpeed = 180f;
 
+    [Header("Stage 1-2 Retrigger Protection")]
+    [SerializeField] private float stageBehaviorResetThreshold = 20f;
+    [SerializeField] private float stageBehaviorResetDuration = 3f;
+    private bool stage1BehaviorTriggered;
+    private bool stage2BehaviorTriggered;
+    private float stageBehaviorResetTimer;
+
     [Header("Stage 3 - Investigation")]
     [SerializeField] private float investigateSpeed = 2.8f;
     [SerializeField] private float soundArrivalDistance = 1.2f;
@@ -69,8 +76,6 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     [Header("Stage 4 - Expanded Vision")]
     [SerializeField] private float chaseSpeed = 4.5f;
     [SerializeField] private float stage4VisionRange = 10f;
-    [SerializeField, Range(5f, 180f)]
-    private float stage4VisionAngle = 120f;
     [SerializeField] private float stage4VisionDuration = 5f;
 
     [Header("Player Vision")]
@@ -79,8 +84,12 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     private float fieldOfViewAngle = 50f;
     [SerializeField] private float eyeHeight = 1.5f;
     [SerializeField] private float playerHeight = 1f;
-    [SerializeField] private float maxVerticalDifference = 1.5f;
+    [SerializeField] private float maxVerticalDifference = 3f;
     [SerializeField] private float chaseUpdateInterval = 0.2f;
+
+    [Header("Vision Blocker")]
+    // Unity Layer 7: NavMeshWall
+    [SerializeField] private LayerMask visionBlockerMask = 1 << 7;
 
     [Header("Attack")]
     [SerializeField] private float attackRange = 2f;
@@ -251,21 +260,23 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     {
         players.Clear();
 
-        GameObject[] objects =
-            GameObject.FindGameObjectsWithTag("Player");
+        // Player 태그가 자식 오브젝트에만 붙어 있거나 태그 설정이 달라도
+        // PlayerMovement가 붙은 실제 플레이어 루트를 직접 수집한다.
+        PlayerMovement[] foundPlayers =
+            FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None);
 
-        foreach (GameObject obj in objects)
+        foreach (PlayerMovement movement in foundPlayers)
         {
-            if (obj == null || !obj.activeInHierarchy)
+            if (movement == null || !movement.gameObject.activeInHierarchy)
                 continue;
 
-            PlayerMovement movement =
-                obj.GetComponentInParent<PlayerMovement>();
-
-            if (movement != null &&
-                !players.Contains(movement.transform))
-                players.Add(movement.transform);
+            Transform playerRoot = movement.transform;
+            if (!players.Contains(playerRoot))
+                players.Add(playerRoot);
         }
+
+        if (debugMode && players.Count == 0)
+            Debug.LogWarning("[Senior Maid] 감지 가능한 PlayerMovement를 찾지 못했습니다. 플레이어 오브젝트에 PlayerMovement가 있는지 확인하세요.", this);
     }
 
     // =====================================================
@@ -431,6 +442,8 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         noiseGauge = Mathf.Clamp(noiseGauge, 0f, 100f);
 
+        UpdateStageBehaviorReset();
+
         if (noiseGauge >= 100f)
         {
             noiseGauge = 100f;
@@ -443,6 +456,36 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         UpdateStage();
         UpdateGaugeDebug();
+    }
+
+    private void UpdateStageBehaviorReset()
+    {
+        // 게이지가 20% 이하로 3초간 유지되어야 1·2단계 재발동 제한을 해제한다.
+        // 20%를 초과하면 유지 시간을 처음부터 다시 계산한다.
+        if (noiseGauge > stageBehaviorResetThreshold)
+        {
+            stageBehaviorResetTimer = 0f;
+            return;
+        }
+
+        // 이미 초기화된 상태에서는 타이머를 반복 실행하지 않는다.
+        if (!stage1BehaviorTriggered && !stage2BehaviorTriggered)
+        {
+            stageBehaviorResetTimer = 0f;
+            return;
+        }
+
+        stageBehaviorResetTimer += Time.deltaTime;
+
+        if (stageBehaviorResetTimer < stageBehaviorResetDuration)
+            return;
+
+        stage1BehaviorTriggered = false;
+        stage2BehaviorTriggered = false;
+        stageBehaviorResetTimer = 0f;
+
+        if (debugMode)
+            Debug.Log("[Senior Maid] 게이지 20% 이하 3초 유지: 1·2단계 재발동 제한 해제", this);
     }
 
     private void UpdateGaugeDebug()
@@ -493,6 +536,23 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             state == MaidState.Attack ||
             state == MaidState.Recovery)
             return;
+
+        // 1단계와 2단계는 각각 한 번만 발동한다.
+        // 게이지가 20% 이하에서 설정 시간 동안 유지되어야 다시 발동할 수 있다.
+        if (newStage == 1)
+        {
+            if (stage1BehaviorTriggered)
+                return;
+
+            stage1BehaviorTriggered = true;
+        }
+        else if (newStage == 2)
+        {
+            if (stage2BehaviorTriggered)
+                return;
+
+            stage2BehaviorTriggered = true;
+        }
 
         ApplyStageBehavior(newStage);
     }
@@ -1172,8 +1232,10 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     {
         Transform closest = null;
 
-        float currentRange =
-            state == MaidState.SoundChase && stage4VisionTimer > 0f
+        bool expandedVision =
+            state == MaidState.SoundChase && stage4VisionTimer > 0f;
+
+        float currentRange = expandedVision
             ? stage4VisionRange
             : detectionRange;
 
@@ -1181,19 +1243,28 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         foreach (Transform player in players)
         {
-            if (player == null)
+            if (player == null || !player.gameObject.activeInHierarchy)
                 continue;
 
+            // 활동 가능 구역 및 집사 전용 구역 제한은 그대로 유지한다.
             if (!IsValidMaidPosition(player.position))
+            {
+                if (debugMode)
+                    Debug.Log($"[Senior Maid] 플레이어 감지 제외: 활동/금지 구역 판정 실패 ({player.name})", this);
                 continue;
+            }
 
-            if (Mathf.Abs(transform.position.y - player.position.y) >
-                maxVerticalDifference)
+            float verticalDifference =
+                Mathf.Abs(transform.position.y - player.position.y);
+
+            if (verticalDifference > maxVerticalDifference)
+            {
+                if (debugMode)
+                    Debug.Log($"[Senior Maid] 플레이어 감지 제외: 높이 차이 {verticalDifference:F2}m ({player.name})", this);
                 continue;
+            }
 
-            float distance =
-                Vector3.Distance(transform.position, player.position);
-
+            float distance = Vector3.Distance(transform.position, player.position);
             if (distance > closestDistance)
                 continue;
 
@@ -1209,81 +1280,65 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private bool CanSeePlayer(Transform target)
     {
-        if (target == null ||
-            !IsValidMaidPosition(target.position))
+        if (target == null || !target.gameObject.activeInHierarchy)
             return false;
 
-        Vector3 origin =
-            transform.position + Vector3.up * eyeHeight;
+        if (!IsValidMaidPosition(target.position))
+            return false;
 
-        Vector3 targetPoint =
-            target.position + Vector3.up * playerHeight;
-
+        Vector3 origin = transform.position + Vector3.up * eyeHeight;
+        Vector3 targetPoint = target.position + Vector3.up * playerHeight;
         Vector3 direction = targetPoint - origin;
         float distance = direction.magnitude;
 
         bool expanded =
-            state == MaidState.SoundChase &&
-            stage4VisionTimer > 0f;
+            state == MaidState.SoundChase && stage4VisionTimer > 0f;
 
-        float currentRange =
-            expanded ? stage4VisionRange : detectionRange;
-
-        float currentAngle =
-            expanded ? stage4VisionAngle : fieldOfViewAngle;
+        float currentRange = expanded ? stage4VisionRange : detectionRange;
 
         if (distance <= 0.001f || distance > currentRange)
             return false;
 
-        Vector3 horizontalDirection =
-            target.position - transform.position;
+        // 평상시에는 정면 시야각을 적용한다.
+        // 4단계 확대 시야 5초 동안은 각도 검사를 완전히 생략하여 360도 감지한다.
+        if (!expanded)
+        {
+            Vector3 horizontalDirection = target.position - transform.position;
+            horizontalDirection.y = 0f;
 
-        horizontalDirection.y = 0f;
+            Vector3 forward = transform.forward;
+            forward.y = 0f;
 
-        Vector3 forward = transform.forward;
-        forward.y = 0f;
+            if (horizontalDirection.sqrMagnitude < 0.001f ||
+                forward.sqrMagnitude < 0.001f)
+                return false;
 
-        if (horizontalDirection.sqrMagnitude < 0.001f ||
-            forward.sqrMagnitude < 0.001f)
-            return false;
+            float angle = Vector3.Angle(
+                forward.normalized,
+                horizontalDirection.normalized);
 
-        float angle = Vector3.Angle(
-            forward.normalized,
-            horizontalDirection.normalized);
+            if (angle > fieldOfViewAngle * 0.5f)
+                return false;
+        }
 
-        if (angle > currentAngle * 0.5f)
-            return false;
-
-        RaycastHit[] hits = Physics.RaycastAll(
+        // NavMeshWall 레이어만 시야 차단 대상으로 검사한다.
+        // 가구, 장식물, 플레이어 등 다른 레이어의 Collider는 무시한다.
+        bool blockedByWall = Physics.Raycast(
             origin,
             direction.normalized,
-            distance + 0.35f,
-            ~0,
+            distance,
+            visionBlockerMask,
             QueryTriggerInteraction.Ignore);
 
-        System.Array.Sort(
-            hits,
-            (a, b) => a.distance.CompareTo(b.distance));
-
-        foreach (RaycastHit hit in hits)
+        if (blockedByWall)
         {
-            Transform h = hit.transform;
-
-            if (h == null)
-                continue;
-
-            if (h == transform || h.IsChildOf(transform))
-                continue;
-
-            if (h == target ||
-                h.IsChildOf(target) ||
-                target.IsChildOf(h))
-                return true;
+            if (debugMode)
+                Debug.Log($"[Senior Maid] 시야 차단: NavMeshWall / 대상: {target.name}", this);
 
             return false;
         }
 
-        return false;
+        return true;
     }
 
     // =====================================================
