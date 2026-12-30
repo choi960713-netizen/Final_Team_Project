@@ -26,8 +26,11 @@ namespace KTS
         private float nextSearchTime;
         private float resultUntil;
 
+        private Image zoneImage;
+        private Color zoneDefault;
         private void Awake()
         {
+            if (successZone && successZone.TryGetComponent(out zoneImage)) zoneDefault=zoneImage.color;
             if (timingSlider != null)
             {
                 timingSlider.minValue = 0f;
@@ -90,6 +93,12 @@ namespace KTS
 
         private void ShowRhythm(CarryableItem item)
         {
+            if (zoneImage)
+            {
+                Color color=GameOptionManager.SuccessColor(zoneDefault);
+                color.a=zoneDefault.a;
+                zoneImage.color=color;
+            }
             if (!rhythmPanel.activeSelf) rhythmPanel.SetActive(true);
             float halfRange = Mathf.Max(0.01f, item.RhythmInterval);
             float timeToBeat = item.RhythmTimeToBeat;
@@ -118,8 +127,8 @@ namespace KTS
             SetStatus(partnerStatusText, "팀원", partnerHit);
             if (keyText != null)
             {
-                keyText.text = myHit ? "팀원 입력 대기 중" : ready ? "준비" : inWindow ? "[ R ] 지금!" : "[ R ] 타이밍에 맞춰 누르기";
-                keyText.color = inWindow && !myHit ? new Color32(126, 236, 155, 255) : Color.white;
+                keyText.text = myHit ? "팀원 입력 대기 중" : ready ? "준비" : inWindow ? $"[ {GameKeys.Name(Binding.Rhythm)} ] 지금!" : $"[ {GameKeys.Name(Binding.Rhythm)} ] 타이밍에 맞춰 누르기";
+                keyText.color = inWindow && !myHit ? GameOptionManager.Signal(0) : Color.white;
             }
         }
 
@@ -127,7 +136,7 @@ namespace KTS
         {
             if (text == null) return;
             text.text = hit ? $"{label} : 성공" : $"{label} : 대기";
-            text.color = hit ? new Color32(126, 236, 155, 255) : Color.white;
+            text.color = hit ? GameOptionManager.Signal(0) : Color.white;
         }
 
         private void ShowResult(bool success, bool repeat)
@@ -139,7 +148,7 @@ namespace KTS
             if (keyText != null)
             {
                 keyText.text = success ? "함께 이동하세요" : "이삿짐을 놓쳤습니다";
-                keyText.color = success ? new Color32(126, 236, 155, 255) : new Color32(255, 128, 128, 255);
+                keyText.color = success ? GameOptionManager.Signal(0) : GameOptionManager.Signal(2);
             }
             if (timingSlider != null) timingSlider.SetValueWithoutNotify(success ? 0.5f : 0f);
         }

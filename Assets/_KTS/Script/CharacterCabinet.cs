@@ -20,6 +20,7 @@ namespace KTS
         [SerializeField] private GameObject characterSelectPanel;
 
         private readonly List<(Button button, UnityAction action)> boundButtons = new();
+        private TMPro.TMP_Text promptKey;
         private bool menuOpen;
         private CursorLockMode previousCursorLock;
         private bool previousCursorVisible;
@@ -69,12 +70,17 @@ namespace KTS
             if (!canUse || EmoteMenu.IsOpen)
                 CloseMenu();
 
+            if (canUse && !IsOpen)
+            {
+                if (!promptKey) promptKey = characterPromptPanel.GetComponentInChildren<TMPro.TMP_Text>(true);
+                if (promptKey) promptKey.text = $"[{GameKeys.Name(Binding.Cabinet)}] 캐릭터 변경";
+            }
             characterPromptPanel.SetActive(canUse && !IsOpen && !EmoteMenu.IsOpen);
 
             if (Keyboard.current == null) return;
 
             // G키로 선택창 열기 / 닫기
-            if (Keyboard.current.gKey.wasPressedThisFrame)
+            if (GameKeys.Down(Binding.Cabinet))
             {
                 if (menuOpen)
                     CloseMenu();

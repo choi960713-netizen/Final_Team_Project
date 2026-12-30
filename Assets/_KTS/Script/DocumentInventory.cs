@@ -31,7 +31,7 @@ namespace KTS
         internal void Tick(NetworkRunner runner, TMP_Text sample, bool allowed)
         {
             var keys = Keyboard.current;
-            bool toggle = keys != null && keys.iKey.wasPressedThisFrame;
+            bool toggle = keys != null && GameKeys.Down(Binding.Inventory);
             if (active != this)
             {
                 if (!toggle || IsOpen || !allowed || !Application.isFocused ||
@@ -194,7 +194,7 @@ namespace KTS
                 labels[i] = tabs[i].GetComponentInChildren<TMP_Text>();
             }
             help = Label(left, "Controls", "", 564, 38, 18, Muted);
-            ButtonAt(left, "닫기   [I / ESC]", 28, 616, 278, 58, new Color32(86, 75, 59, 255), () => closeRequested = true);
+            ButtonAt(left, "닫기   [ESC]", 28, 616, 278, 58, new Color32(86, 75, 59, 255), () => closeRequested = true);
             heading = Label(paper, "Title", "", 27, 56, 33, Ink);
             Box(paper, "Rule", 46, 98, 688, 2, new Color32(167, 139, 99, 255));
             content = Label(paper, "Text", "", 126, 435, 25, Ink);
