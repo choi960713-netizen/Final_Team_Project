@@ -155,8 +155,7 @@ namespace KTS
                 if (!Runner.TryGetPlayerObject(id, out var obj) || !obj || !obj.IsValid || obj == MaidVictim) continue;
                 if (!obj.TryGetComponent(out PlayerInteraction helper) || !Alive(helper) || helper.Shelter ||
                     !obj.TryGetComponent(out PlayerMovement movement) ||
-                    !Reaches(helper, victim, Quaternion.Euler(movement.NetworkLookRotation.x,
-                        movement.NetworkLookRotation.y, 0) * Vector3.forward, true))
+                    !Reaches(helper, victim, movement.ViewRotation(false) * Vector3.forward, true))
                 {
                     illuminatedTicks.Remove(obj.Id);
                     continue;
@@ -217,7 +216,8 @@ namespace KTS
                     $"메이드가 등에 붙었다!  {seconds}\n팀원에게 구조를 요청하세요";
             else if (Reaches(local, victim, forward, false))
                 text = $"메이드 습격  {seconds}\n[E] 동료 구조";
-            else if (Reaches(local, victim, forward, true))
+            else if (local.TryGetComponent(out PlayerMovement movement) &&
+                Reaches(local, victim, movement.ViewRotation(true) * Vector3.forward, true))
                 text = $"손전등으로 구조 중  {seconds}\n계속 비추세요";
             return text != null;
         }

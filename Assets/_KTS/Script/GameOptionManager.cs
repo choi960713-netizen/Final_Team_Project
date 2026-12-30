@@ -106,7 +106,7 @@ namespace KTS
 
             BindLocalRecorder();
 
-            if (Keyboard.current == null) return;
+            if (Keyboard.current == null || DocumentInventory.IsOpen) return;
             if (!Keyboard.current.escapeKey.wasPressedThisFrame) return;
 
             if (IsOpen)
@@ -175,7 +175,7 @@ namespace KTS
         // 옵션창 열기
         public void OpenOption()
         {
-            if (IsOpen || DeliveryScoreboard.IsOpen || EmoteMenu.IsOpen || CharacterCabinet.IsOpen) return;
+            if (IsOpen || DocumentInventory.IsOpen || DeliveryScoreboard.IsOpen || EmoteMenu.IsOpen || CharacterCabinet.IsOpen) return;
 
             previousCursorLock = Cursor.lockState;
             previousCursorVisible = Cursor.visible;

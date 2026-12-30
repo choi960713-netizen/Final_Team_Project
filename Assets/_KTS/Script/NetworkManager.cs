@@ -119,8 +119,25 @@ namespace KTS
 #endif
         }
 
+        private void Awake()
+        {
+            // 재시작 시 기존 세션은 유지하고 새 씬의 스폰 위치만 넘긴다.
+            foreach (var active in NetworkRunner.Instances)
+            {
+                if (!active || !active.IsRunning || active.gameObject == gameObject ||
+                    !active.TryGetComponent(out NetworkPlayerSpawner current)) continue;
+                current.UseSpawnPoint(GetComponent<NetworkPlayerSpawner>());
+                gameObject.SetActive(false);
+                Destroy(gameObject);
+                return;
+            }
+        }
+
         private void Update()
         {
+            if (!IsQuitting && runner && runner.IsRunning && runner.IsServer)
+                GetComponent<NetworkPlayerSpawner>().CheckRestart(runner);
+
             if (IsQuitting || GameOptionManager.IsOpen || Keyboard.current == null || isStarting || runner != null) return;
 
             if (Keyboard.current.f1Key.wasPressedThisFrame) StartGame(GameMode.Host);
@@ -159,6 +176,7 @@ namespace KTS
                     return false;
                 }
 
+                DontDestroyOnLoad(gameObject);
                 runner = gameObject.AddComponent<NetworkRunner>();
 
                 // Photon Voice 클라이언트 생성

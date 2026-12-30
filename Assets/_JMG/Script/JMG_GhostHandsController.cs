@@ -33,6 +33,23 @@ public class JMG_GhostHandsController : NetworkBehaviour
     private AnimationCurve movementCurve =
         AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
+    [Header("Mirror Surface Clipping")]
+    [SerializeField] private Transform mirrorClipPlane;
+
+    [Tooltip("절단면 방향이 반대라면 체크하세요.")]
+    [SerializeField] private bool invertClipNormal = false;
+
+    [SerializeField] private float clipOffset = 0f;
+
+    private static readonly int MirrorPlanePointID =
+        Shader.PropertyToID("_MirrorPlanePoint");
+
+    private static readonly int MirrorPlaneNormalID =
+        Shader.PropertyToID("_MirrorPlaneNormal");
+
+    private static readonly int ClipOffsetID =
+        Shader.PropertyToID("_ClipOffset");
+
     [Networked]
     private NetworkBool IsAttacking { get; set; }
 
@@ -56,6 +73,8 @@ public class JMG_GhostHandsController : NetworkBehaviour
 
     private Renderer[] handRenderers;
 
+    private MaterialPropertyBlock propertyBlock;
+
     private bool isSpawned;
     private bool isHolding;
     private bool previousAttackState;
@@ -75,6 +94,8 @@ public class JMG_GhostHandsController : NetworkBehaviour
         handRenderers =
             GetComponentsInChildren<Renderer>(true);
 
+        propertyBlock = new MaterialPropertyBlock();
+
         for (int i = 0; i < hands.Length; i++)
         {
             if (hands[i] == null)
@@ -88,6 +109,8 @@ public class JMG_GhostHandsController : NetworkBehaviour
         }
 
         SetHandsVisible(false);
+
+        UpdateMirrorClipping();
     }
 
     public override void Spawned()
@@ -96,10 +119,95 @@ public class JMG_GhostHandsController : NetworkBehaviour
 
         previousAttackState = IsAttacking;
 
+        UpdateMirrorClipping();
+
         if (IsAttacking)
             PlayAttackLocal();
         else
             SetHandsVisible(false);
+    }
+
+    // ==========================================
+    // 셰이더 절단면 업데이트
+    // ==========================================
+
+    private void LateUpdate()
+    {
+        UpdateMirrorClipping();
+
+        if (!isSpawned)
+            return;
+
+        if (IsReturning || returnStarted)
+            return;
+
+        if (!isHolding || targetPlayer == null)
+            return;
+
+        for (int i = 0; i < hands.Length; i++)
+        {
+            if (hands[i] == null ||
+                i >= handOffsets.Length)
+                continue;
+
+            hands[i].localPosition = Vector3.Lerp(
+                hands[i].localPosition,
+                GetHandTargetLocal(i),
+                1f - Mathf.Exp(
+                    -holdFollowSpeed * Time.deltaTime
+                )
+            );
+        }
+    }
+
+    private void UpdateMirrorClipping()
+    {
+        if (mirrorClipPlane == null ||
+            handRenderers == null ||
+            propertyBlock == null)
+            return;
+
+        Vector3 planePoint = mirrorClipPlane.position;
+
+        Vector3 planeNormal = mirrorClipPlane.forward.normalized;
+
+        if (invertClipNormal)
+            planeNormal = -planeNormal;
+
+        foreach (Renderer handRenderer in handRenderers)
+        {
+            if (handRenderer == null)
+                continue;
+
+            handRenderer.GetPropertyBlock(propertyBlock);
+
+            propertyBlock.SetVector(
+                MirrorPlanePointID,
+                new Vector4(
+                    planePoint.x,
+                    planePoint.y,
+                    planePoint.z,
+                    1f
+                )
+            );
+
+            propertyBlock.SetVector(
+                MirrorPlaneNormalID,
+                new Vector4(
+                    planeNormal.x,
+                    planeNormal.y,
+                    planeNormal.z,
+                    0f
+                )
+            );
+
+            propertyBlock.SetFloat(
+                ClipOffsetID,
+                clipOffset
+            );
+
+            handRenderer.SetPropertyBlock(propertyBlock);
+        }
     }
 
     // ==========================================
@@ -124,7 +232,6 @@ public class JMG_GhostHandsController : NetworkBehaviour
             return;
 
         TargetPlayerId = playerId;
-
         IsAttacking = true;
 
         returnStarted = false;
@@ -144,8 +251,6 @@ public class JMG_GhostHandsController : NetworkBehaviour
 
         previousAttackState = IsAttacking;
 
-        // 공격 시작만 Render에서 실행
-        // 복귀는 RPC_PlayReturn에서만 실행
         if (IsAttacking)
         {
             returnStarted = false;
@@ -261,33 +366,6 @@ public class JMG_GhostHandsController : NetworkBehaviour
     // ==========================================
     // 플레이어 추적
     // ==========================================
-
-    private void LateUpdate()
-    {
-        if (!isSpawned)
-            return;
-
-        if (IsReturning || returnStarted)
-            return;
-
-        if (!isHolding || targetPlayer == null)
-            return;
-
-        for (int i = 0; i < hands.Length; i++)
-        {
-            if (hands[i] == null ||
-                i >= handOffsets.Length)
-                continue;
-
-            hands[i].localPosition = Vector3.Lerp(
-                hands[i].localPosition,
-                GetHandTargetLocal(i),
-                1f - Mathf.Exp(
-                    -holdFollowSpeed * Time.deltaTime
-                )
-            );
-        }
-    }
 
     private Vector3 GetHandTargetLocal(int index)
     {
@@ -429,7 +507,6 @@ public class JMG_GhostHandsController : NetworkBehaviour
             yield return null;
         }
 
-        // 원래 위치와 회전 강제 복원
         for (int i = 0; i < hands.Length; i++)
         {
             if (hands[i] == null)

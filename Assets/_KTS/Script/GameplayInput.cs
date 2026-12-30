@@ -20,6 +20,7 @@ namespace KTS
     {
         public Vector2 MoveDirection;
         public Vector2 LookRotation;
+        public Vector2 FreeLook;
         public NetworkButtons Buttons;
         public NetworkId ThrowReleaseItem;
     }

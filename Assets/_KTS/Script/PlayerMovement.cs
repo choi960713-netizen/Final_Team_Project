@@ -3,6 +3,7 @@ using Fusion.Addons.SimpleKCC;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
+using UnityEngine.InputSystem;
 namespace KTS
 {
     [RequireComponent(typeof(SimpleKCC))]
@@ -72,6 +73,36 @@ namespace KTS
         private PlayerInputHandler inputHandler;
         private PlayerInteraction interaction;
         private Camera mainCamera;
+
+        [Header("Third Person Camera (F5)")]
+        [SerializeField, Min(0.8f)] private float thirdPersonDistance = 3f;
+        [SerializeField] private Vector2 shoulderOffset = new Vector2(.68f, .32f);
+        [SerializeField] private LayerMask cameraObstacleMask = ~0;
+        private readonly RaycastHit[] cameraHits = new RaycastHit[32];
+        private bool thirdPerson;
+        private bool showingBody;
+        private float boomLength;
+        [SerializeField, Min(.8f)] private float minimumZoom = 1.2f;
+        [SerializeField, Min(.8f)] private float maximumZoom = 6f;
+        [SerializeField, Min(.01f)] private float zoomStep = .4f;
+        [SerializeField, Range(45f, 170f)] private float freeLookYaw = 120f;
+        [SerializeField, Min(1f)] private float returnDegreesPerSecond = 480f;
+        private float zoomDistance;
+        [Networked] private Vector2 NetworkViewOffset { get; set; }
+        internal Vector2 HeadOffset => HasInputAuthority && inputHandler
+            ? HeadAngles(inputHandler.FreeLook) : HeadAngles(NetworkViewOffset);
+
+        // The beam follows the full view angle, not the anatomical limit of the neck.
+        internal Quaternion ViewRotation(bool useLocalInput)
+        {
+            Vector2 look = useLocalInput && HasInputAuthority && inputHandler
+                ? inputHandler.LookRotation + inputHandler.FreeLook
+                : NetworkLookRotation + NetworkViewOffset;
+            return Quaternion.Euler(Mathf.Clamp(look.x, -85f, 90f), look.y, 0f);
+        }
+
+        private static Vector2 HeadAngles(Vector2 offset) =>
+            new Vector2(Mathf.Clamp(offset.x, -35f, 35f), Mathf.Clamp(offset.y, -72f, 72f));
         private PlayerAnimation playerAnimation;
         private KTS.PlayerStatus status;
 
@@ -106,13 +137,20 @@ namespace KTS
             {
                 inputHandler = Runner.GetComponent<PlayerInputHandler>();
                 mainCamera = Camera.main;
+                thirdPerson = showingBody = false;
+                boomLength = 0f;
 
                 if (!firstPersonModel && body)
                     SetFirstPersonModel(body.GetComponentInParent<Animator>());
                 RenderPipelineManager.beginCameraRendering += BeginFirstPerson;
                 RenderPipelineManager.endCameraRendering += EndFirstPerson;
 
-                if (inputHandler != null) inputHandler.LockCursor();
+                zoomDistance = Mathf.Clamp(thirdPersonDistance, minimumZoom, Mathf.Max(minimumZoom, maximumZoom));
+                if (inputHandler != null)
+                {
+                    inputHandler.CameraOwner = this;
+                    inputHandler.LockCursor();
+                }
             }
         }
 
@@ -187,7 +225,11 @@ namespace KTS
             {
                 //타깃 플레이어의 시선 방향 네트워크 동기화
                 if (HasStateAuthority)
+                {
                     NetworkLookRotation = input.LookRotation;
+                    NetworkViewOffset = interaction && interaction.Shelter ? default :
+                        new Vector2(input.FreeLook.x, Mathf.Clamp(input.FreeLook.y, -freeLookYaw, freeLookYaw));
+                }
 
                 // 시점 및 캐릭터 회전
                 kcc.SetLookRotation(input.LookRotation);
@@ -344,10 +386,6 @@ namespace KTS
                 if (HasStateAuthority && input.Buttons.WasPressed(PreviousButtons, PlayerButton.Rhythm))
                     interaction?.HeldCarryable?.TryRhythmPress(Object);
 
-                // 손전등 시선 방향 갱신
-                if (playerFlashlight != null)
-                    playerFlashlight.UpdateLookRotation(input.LookRotation);
-
                 // F키 상호작용
                 if (HasStateAuthority && interaction?.HeldCarryable?.IsPickingUp != true &&
                     input.Buttons.WasPressed(PreviousButtons, PlayerButton.DispatchTruck))
@@ -373,19 +411,52 @@ namespace KTS
             }
         }
 
+        internal bool UpdateViewInput(Keyboard keyboard, Mouse mouse, Vector2 delta, ref Vector2 offset)
+        {
+            if (status.IsEliminated || (interaction && interaction.Shelter))
+            {
+                offset = default;
+                return false;
+            }
+            if (keyboard.f5Key.wasPressedThisFrame)
+            {
+                thirdPerson = !thirdPerson;
+                boomLength = 0f;
+            }
+            float scroll = thirdPerson ? mouse.scroll.ReadValue().y : 0f;
+            if (scroll != 0f)
+            {
+                // Input System reports either normalized steps or Windows wheel units.
+                float steps = Mathf.Abs(scroll) >= 120f ? scroll / 120f : Mathf.Sign(scroll);
+                zoomDistance = Mathf.Clamp(zoomDistance - steps * zoomStep,
+                    minimumZoom, Mathf.Max(minimumZoom, maximumZoom));
+            }
+
+            if (!keyboard.leftAltKey.isPressed && !keyboard.rightAltKey.isPressed)
+            {
+                offset = Vector2.MoveTowards(offset, Vector2.zero, returnDegreesPerSecond * Time.unscaledDeltaTime);
+                return false;
+            }
+
+            float pitch = inputHandler.LookRotation.x;
+            offset.x = Mathf.Clamp(offset.x + delta.x, -85f - pitch, 90f - pitch);
+            offset.y = Mathf.Clamp(offset.y + delta.y, -freeLookYaw, freeLookYaw);
+            return true;
+        }
+
         private void LateUpdate()
         {
             if (Object == null || !HasInputAuthority) return;
             if (mainCamera == null || cameraRoot == null || inputHandler == null) return;
 
             // 1인칭 문틈 시점. 문을 열면 가림막이 함께 걷힌다.
+            showingBody = false;
             if (interaction && interaction.Shelter && interaction.Shelter.Concealed)
             {
                 var cabinet = interaction.Shelter.transform;
                 mainCamera.transform.SetPositionAndRotation(cabinet.TransformPoint(0, 1.42f, .72f), cabinet.rotation);
                 return;
             }
-            Vector2 look = inputHandler.LookRotation;
 
             // 앉기 카메라 높이 조절
             Vector3 targetCameraPosition = standingCameraPosition;
@@ -395,7 +466,46 @@ namespace KTS
 
             cameraRoot.localPosition = Vector3.Lerp(cameraRoot.localPosition, targetCameraPosition, 1f - Mathf.Exp(-crouchCameraSpeed * Time.deltaTime));
 
-            mainCamera.transform.SetPositionAndRotation(cameraRoot.position, Quaternion.Euler(look.x, look.y, 0f));
+            var rotation = ViewRotation(true);
+            if (thirdPerson && !status.IsEliminated && !DeathView.LocalDead)
+                showingBody = PlaceThirdPersonCamera(rotation);
+            if (!showingBody)
+                mainCamera.transform.SetPositionAndRotation(cameraRoot.position, rotation);
+        }
+
+        private bool PlaceThirdPersonCamera(Quaternion rotation)
+        {
+            Vector3 eye = cameraRoot.position;
+            Vector3 offset = rotation * new Vector3(shoulderOffset.x, shoulderOffset.y, -zoomDistance);
+            float limit = offset.magnitude;
+            Vector3 direction = offset.normalized;
+            var physics = gameObject.scene.GetPhysicsScene();
+            using var personalDoor = MaidRoomStory.ForMovement(interaction);
+            int count = physics.SphereCast(eye, .25f, direction, cameraHits, limit,
+                cameraObstacleMask, QueryTriggerInteraction.Ignore);
+            var held = interaction.HeldItem;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = cameraHits[i];
+                var obstacle = hit.collider.transform;
+                if (obstacle.IsChildOf(transform) || (held && held.IsValid && obstacle.IsChildOf(held.transform)))
+                    continue;
+                limit = Mathf.Min(limit, Mathf.Max(0f, hit.distance - .04f));
+            }
+
+            // Retract immediately at walls and ease back when the path clears.
+            boomLength = boomLength <= 0f ? limit : Mathf.MoveTowards(boomLength, limit, 6f * Time.deltaTime);
+            boomLength = Mathf.Min(boomLength, limit);
+            if (boomLength < .65f) return false;
+
+            Vector3 position = eye + direction * boomLength;
+            Vector3 forward = rotation * Vector3.forward;
+            float focus = physics.Raycast(eye, forward, out var target, 2.5f,
+                cameraObstacleMask, QueryTriggerInteraction.Ignore)
+                ? Mathf.Max(.35f, target.distance) : 2.5f;
+            Vector3 aim = eye + forward * focus - position;
+            mainCamera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(aim, rotation * Vector3.up));
+            return true;
         }
 
         private void OnGUI()
@@ -450,7 +560,7 @@ namespace KTS
         // 로컬 카메라에서만 전신 대신 같은 애니메이션과 IK를 사용하는 손을 표시한다.
         private void BeginFirstPerson(ScriptableRenderContext context, Camera camera)
         {
-            if (camera != mainCamera || !firstPersonModel || showingHands || !isActiveAndEnabled ||
+            if (showingBody || camera != mainCamera || !firstPersonModel || showingHands || !isActiveAndEnabled ||
                 !Object || !Object.IsValid || !HasInputAuthority || status.IsEliminated) return;
 
             showingHands = true;
@@ -493,6 +603,7 @@ namespace KTS
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            if (inputHandler && inputHandler.CameraOwner == this) inputHandler.CameraOwner = null;
             if (kcc && kcc.ResolveCollision == ResolvePlayerCollision)
                 kcc.ResolveCollision = previousCollisionFilter;
             previousCollisionFilter = null;

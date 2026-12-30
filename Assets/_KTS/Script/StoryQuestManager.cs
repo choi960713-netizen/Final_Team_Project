@@ -135,6 +135,7 @@ namespace KTS
         public bool TrySignal(string id, GameObject actor = null)
         {
             if (!CanSignal(id) || !HasStateAuthority) return false;
+            if (id == EastWingStory.Ambush && !actor) return false;
             PlayerRef who = PlayerRef.None;
             if (actor)
             {
@@ -158,6 +159,12 @@ namespace KTS
                 entry.onHost?.Invoke(actor);
                 if (id == EastWingStory.Servant) servantAlert.Activate(this);
                 if (id == EastWingStory.Kitchen) kitchen.Start(this);
+                if (id == EastWingStory.Ambush) StartLady(actor);
+                if (id == EastWingStory.Escape)
+                {
+                    LadyTargetId = default;
+                    diningLady.onEscape?.Invoke();
+                }
                 east.OnHostSignal(this, id, actor);
                 HostEvent?.Invoke(id, actor);
                 return true;
@@ -185,6 +192,7 @@ namespace KTS
             servantAlert.Tick(this);
             kitchen.Tick(this);
             TickMaid();
+            TickLady();
             foreach (var area in areas)
                 if (area && area.IsArea) area.CheckArea(this);
         }
@@ -227,6 +235,7 @@ namespace KTS
             servantAlert.Render(ServantActive ? ServantAlertLevel : -1);
             kitchen.Render(KitchenActive ? ChefLevel : KitchenEncounter.Off);
             RenderMaid(MaidVictim);
+            RenderLady();
             if (rendered == Completed) return;
             ulong changed = rendered ^ Completed;
             rendered = Completed;
@@ -237,6 +246,7 @@ namespace KTS
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            ClearLady();
             RenderMaid(null);
             ready = false;
             instances.Remove(this);

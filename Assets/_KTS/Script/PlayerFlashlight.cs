@@ -13,7 +13,7 @@ namespace KTS
         [SerializeField] private float batteryDrainPerSecond = 0.5f;
 
         [Networked] public NetworkBool IsFlashlightOn { get; set; }
-        [Networked] private float LookPitch { get; set; }
+        private PlayerMovement movement;
         [Networked] public float Battery { get; set; }
 
         public float BatteryRatio => Mathf.Clamp01(Battery / Mathf.Max(0.001f, maxBattery));
@@ -29,6 +29,7 @@ namespace KTS
         // 초기 상태
         public override void Spawned()
         {
+            movement = GetComponent<PlayerMovement>();
             if (HasStateAuthority)
                 Battery = maxBattery;
 
@@ -74,14 +75,6 @@ namespace KTS
             print($"손전등 충전 : {Battery:F1}");
         }
 
-        // 플레이어 상하 시점 동기화
-        public void UpdateLookRotation(Vector2 lookRotation)
-        {
-            if (!HasStateAuthority) return;
-
-            LookPitch = lookRotation.x;
-        }
-
         // 손전등 렌더링
         public override void Render()
         {
@@ -94,7 +87,8 @@ namespace KTS
             if (flashlight == null) return;
 
             flashlight.enabled = IsFlashlightOn;
-            flashlight.transform.localRotation = Quaternion.Euler(LookPitch, 0f, 0f);
+            if (movement && movement.Object && movement.Object.IsValid)
+                flashlight.transform.rotation = movement.ViewRotation(true);
         }
     }
 }
