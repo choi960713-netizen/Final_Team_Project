@@ -146,6 +146,18 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         if (!HasStateAuthority || agent == null || !agent.enabled || !agent.isOnNavMesh)
             return;
 
+        // 파손 지점에 도착할 때까지 유인 우선. 청소 중에는 기존 감지 규칙을 적용한다.
+        if (hasPendingVase)
+        {
+            StartPendingVaseInvestigation();
+            return;
+        }
+        if (isInvestigatingVase && !isCleaningVase)
+        {
+            UpdateVaseInvestigation();
+            return;
+        }
+
         if (isAttacking)
         {
             UpdateAttack();
@@ -162,7 +174,6 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
             return;
         }
 
-        // Player detection has priority over investigating or cleaning the vase.
         if (isCleaningVase)
         {
             Transform cleaningInterruptedBy = FindVisiblePlayer();
@@ -180,18 +191,6 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         if (detected != null)
         {
             StartChase(detected);
-            return;
-        }
-
-        if (isInvestigatingVase)
-        {
-            UpdateVaseInvestigation();
-            return;
-        }
-
-        if (hasPendingVase)
-        {
-            StartPendingVaseInvestigation();
             return;
         }
 
@@ -309,8 +308,8 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         if (!HasStateAuthority || quest == null || incident <= 0)
             return;
 
-        // Keep the incident pending while a chase/attack is active. It will be handled
-        // after the butler returns to patrol. A cleaning already in progress is not resumed.
+        if (quest == vaseQuest && incident == vaseIncident) return;
+        ClearVaseInvestigation();
         vaseQuest = quest;
         vasePosition = position;
         vaseIncident = incident;
@@ -319,7 +318,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         if (debugVaseCleaning)
             Debug.Log("[Butler][항아리] 파손 위치 접수. incident=" + incident + ", position=" + position);
 
-        if (!isChasing && !isAttacking && !isRecovering && !isCleaningVase)
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
             StartPendingVaseInvestigation();
     }
 
@@ -331,6 +330,10 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
             return;
         }
 
+        isChasing = isAttacking = isRecovering = false;
+        hasAppliedAttackDamage = false;
+        attackTimer = recoveryTimer = destinationTimer = 0f;
+        player = null;
         hasPendingVase = false;
         isInvestigatingVase = true;
         isVaseDetouring = false;
