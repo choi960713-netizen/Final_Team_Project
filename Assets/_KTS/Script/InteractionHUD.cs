@@ -43,7 +43,7 @@ namespace KTS
                 interactionText.text = "판자 정면으로 가까이 다가가세요";
                 return;
             }
-            bool holding = Keyboard.current != null && Keyboard.current.eKey.isPressed;
+            bool holding = Keyboard.current != null && GameKeys.Held(Binding.Interact);
             float seconds = holding && playerInteraction.HeldPlankIndex == index ? playerInteraction.BoardHoldTime : 0f;
             interactionText.text = seconds > 0f
                 ? $"판자 뜯는 중   {Mathf.Max(0f, boards.HoldSeconds - seconds):0.0}초"
@@ -74,8 +74,15 @@ namespace KTS
         private TMP_Text tipTitle, tipInstructions;
         private float tipRemaining;
 
+        private Color defaultAim;
+        private Vector3 aimScale;
         private void Start()
         {
+            if (crosshair)
+            {
+                defaultAim=crosshair.color;
+                aimScale=crosshair.transform.localScale;
+            }
             foreach (var barrier in FindObjectsByType<EntranceBarricade>(FindObjectsSortMode.None))
                 if (barrier.gameObject.scene == gameObject.scene)
                 {
@@ -117,7 +124,7 @@ namespace KTS
                 statueShown = true;
                 tipRemaining = 7f;
                 tipTitle.text = "동상이 길을 막고 있어요";
-                tipInstructions.text = "안쪽 문 앞의 동상을 옮겨 통로를 만드세요.\n동상 앞에서 <color=#9AE7C9>[E]</color>로 잡고 <color=#9AE7C9>[S]</color>로 뒤로 당기세요.";
+                tipInstructions.text = GameKeys.Prompt("안쪽 문 앞의 동상을 옮겨 통로를 만드세요.\n동상 앞에서 <color=#9AE7C9>[E]</color>로 잡고 <color=#9AE7C9>[S]</color>로 뒤로 당기세요.");
             }
             else if (boards && !entranceShown)
             {
@@ -125,7 +132,7 @@ namespace KTS
                 tipRemaining = 6f;
                 tipTitle.text = "저택 입구";
                 tipInstructions.text =
-                    "판자를 모두 뜯어야 저택 문을 열 수 있어요.\n판자 가까이 다가가 하나씩 바라보며 <color=#9AE7C9>[E]</color>를 꾹 누르세요.";
+                    GameKeys.Prompt("판자를 모두 뜯어야 저택 문을 열 수 있어요.\n판자 가까이 다가가 하나씩 바라보며 <color=#9AE7C9>[E]</color>를 꾹 누르세요.");
             }
             bool visible = tipRemaining > 0f;
             if (entranceTip.activeSelf != visible) entranceTip.SetActive(visible);
@@ -138,6 +145,7 @@ namespace KTS
             lookingAtOperator = false;
             inspectedItem = null;
             UpdatePrompt();
+            if (interactionText) interactionText.text = GameKeys.Prompt(interactionText.text);
             bool wasReading = DocumentInventory.IsOpen;
             documents.Tick(runner, interactionText, playerInteraction && playerInteraction.Object &&
                 playerInteraction.Object.IsValid && runner && runner.IsRunning && interactionText &&
@@ -155,6 +163,16 @@ namespace KTS
                 showBoardProgress = false;
             }
             UpdateQuestItemLabel();
+            if (crosshair)
+            {
+                if (!GameOptionManager.ShowAim) crosshair.enabled=false;
+                crosshair.color=GameOptionManager.AimColor(defaultAim);
+                crosshair.transform.localScale=aimScale*GameOptionManager.AimScale;
+            }
+            if (interactionText)
+                interactionText.text=GameOptionManager.ShowHints ? GameOptionManager.HudColors(interactionText.text) : "";
+            if (itemInfoText)
+                itemInfoText.text=GameOptionManager.ShowInfo ? GameOptionManager.HudColors(itemInfoText.text) : "";
             bool available = false;
             if (playerInteraction && playerInteraction.Object && playerInteraction.Object.IsValid && runner && runner.IsRunning &&
                 !DeathView.LocalDead && Cursor.lockState == CursorLockMode.Locked && interactionText && !playerInteraction.Shelter)
@@ -169,7 +187,7 @@ namespace KTS
                     if (entrance) entrance.CheckFirstEntry(feet);
                 }
                 else dialogue.Hide();
-                if (available && Keyboard.current != null && Keyboard.current.tabKey.isPressed)
+                if (available && (GameOptionManager.TrackAlways || GameKeys.Held(Binding.Quest)))
                 {
                     dialogue.Track(truck, interactionText);
                     storyHUD.Refresh(StoryQuestManager.For(runner), interactionText);
@@ -190,8 +208,9 @@ namespace KTS
             else maidHUD.Hide();
             if (available) diningHUD.Refresh(DiningRoomStory.For(runner), ButlerRoomStory.For(runner), interactionText);
             else diningHUD.Hide();
-            UpdateEntranceTip(available);
+            UpdateEntranceTip(available && GameOptionManager.ShowTutorial);
             UpdateRescueNotice(available);
+            if (rescueNotice && rescueNotice.enabled) rescueNotice.text = GameKeys.Prompt(rescueNotice.text);
             if (boardRing && boardRing.enabled != showBoardProgress)
                 boardRing.enabled = showBoardProgress;
         }
@@ -335,7 +354,7 @@ namespace KTS
             {
                 SetOutline(null);
                 if (itemInfoText) itemInfoText.text = "";
-                float progress = Keyboard.current != null && Keyboard.current.eKey.isPressed ?
+                float progress = Keyboard.current != null && GameKeys.Held(Binding.Interact) ?
                     theft.Progress(playerInteraction) : 0;
                 interactionText.text = theft.Busy(playerInteraction) ? "팀원이 열쇠를 훔치는 중" :
                     progress > 0 ? "물품창고 열쇠를 훔치는 중" : "[E] 꾹 눌러 물품창고 열쇠 훔치기";
@@ -542,8 +561,13 @@ namespace KTS
 
         private void SetOutline(ItemOutline nextOutline, HidingWardrobe wardrobe = null)
         {
+            if (!GameOptionManager.ShowLines) { nextOutline=null; wardrobe=null; }
             FocusWardrobe(wardrobe);
-            if (currentOutline == nextOutline) return;
+            if (currentOutline == nextOutline)
+            {
+                if (currentOutline) currentOutline.RefreshTint();
+                return;
+            }
 
             if (currentOutline != null)
                 currentOutline.SetOutline(false);

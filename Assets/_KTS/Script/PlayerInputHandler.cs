@@ -7,6 +7,7 @@ namespace KTS
     public class PlayerInputHandler : MonoBehaviour
     {
         private GameplayInput gameplayInput;
+        private bool sprintLatched;
         private bool resetJump;
         private bool resetInteract;
         private CarryableItem aimedItem;
@@ -103,7 +104,7 @@ namespace KTS
         internal PlayerMovement CameraOwner
         {
             get => cameraOwner;
-            set { cameraOwner = value; gameplayInput.FreeLook = default; }
+            set { sprintLatched = false; cameraOwner = value; gameplayInput.FreeLook = default; }
         }
         internal Vector2 FreeLook => gameplayInput.FreeLook;
 
@@ -112,6 +113,7 @@ namespace KTS
             // 메뉴 활성화 중 플레이어 입력 차단
             if (DocumentInventory.IsOpen || DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
+                sprintLatched = false;
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
                 gameplayInput.FreeLook = default;
@@ -124,6 +126,9 @@ namespace KTS
 
             if (keyboard == null || mouse == null)
             {
+                sprintLatched = false;
+                gameplayInput.Buttons = default;
+                gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.FreeLook = default;
                 CancelAim();
                 return;
@@ -143,6 +148,7 @@ namespace KTS
             
             if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked)
             {
+                sprintLatched = false;
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
                 gameplayInput.FreeLook = default;
@@ -173,16 +179,16 @@ namespace KTS
             }
 
             // 트럭 출발 입력
-            if (Keyboard.current.fKey.wasPressedThisFrame)
+            if (GameKeys.Down(Binding.Action))
                 gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, true);
 
             // 이동 입력
             Vector2 move = Vector2.zero;
 
-            if (keyboard.wKey.isPressed) move.y += 1;
-            if (keyboard.sKey.isPressed) move.y -= 1;
-            if (keyboard.aKey.isPressed) move.x -= 1;
-            if (keyboard.dKey.isPressed) move.x += 1;
+            if (GameKeys.Held(Binding.Forward)) move.y += 1;
+            if (GameKeys.Held(Binding.Back)) move.y -= 1;
+            if (GameKeys.Held(Binding.Left)) move.x -= 1;
+            if (GameKeys.Held(Binding.Right)) move.x += 1;
 
             gameplayInput.MoveDirection = move.normalized;
 
@@ -199,17 +205,20 @@ namespace KTS
             gameplayInput.LookRotation.y = Mathf.DeltaAngle(0f, gameplayInput.LookRotation.y);
 
             // 점프 및 달리기
-            if (keyboard.spaceKey.isPressed || keyboard.spaceKey.wasPressedThisFrame)
+            if (GameKeys.Held(Binding.Jump) || GameKeys.Down(Binding.Jump))
                 gameplayInput.Buttons.Set(PlayerButton.Jump, true);
 
-            gameplayInput.Buttons.Set(PlayerButton.Sprint, keyboard.leftShiftKey.isPressed);
-            
-            // 앉기 토글 입력
-            if (Keyboard.current.ctrlKey.wasPressedThisFrame)
+            if (!GameOptionManager.ToggleSprint) sprintLatched = false;
+            else if (GameKeys.Down(Binding.Sprint)) sprintLatched = !sprintLatched;
+            gameplayInput.Buttons.Set(PlayerButton.Sprint,
+                GameOptionManager.ToggleSprint ? sprintLatched : GameKeys.Held(Binding.Sprint));
+
+            // 누르기 모드는 틱마다 유지 상태를 보낸다. 토글은 기존 단발 입력을 유지한다.
+            if (GameKeys.Down(Binding.Crouch) && !GameOptionManager.HoldCrouch)
                 gameplayInput.Buttons.Set(PlayerButton.Crouch, true);
 
             // 상호작용
-            if (keyboard.eKey.isPressed || keyboard.eKey.wasPressedThisFrame)
+            if (GameKeys.Held(Binding.Interact) || GameKeys.Down(Binding.Interact))
                 gameplayInput.Buttons.Set(PlayerButton.Interact, true);
         }
 
@@ -218,10 +227,17 @@ namespace KTS
             // 메뉴 활성화 중 네트워크 입력 차단
             if (DocumentInventory.IsOpen || DeathView.LocalDead || EmoteMenu.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen)
             {
+                sprintLatched = false;
                 gameplayInput.MoveDirection = Vector2.zero;
                 gameplayInput.Buttons = default;
                 gameplayInput.FreeLook = default;
                 CancelAim();
+            }
+            else if (GameOptionManager.HoldCrouch && Application.isFocused &&
+                Cursor.lockState == CursorLockMode.Locked && Keyboard.current != null && Mouse.current != null)
+            {
+                gameplayInput.Buttons.Set(PlayerButton.HoldCrouch, true);
+                gameplayInput.Buttons.Set(PlayerButton.Crouch, GameKeys.Held(Binding.Crouch));
             }
 
             // 현재 입력값 복사
@@ -234,8 +250,9 @@ namespace KTS
             resetInteract = true;
 
             gameplayInput.Buttons.Set(PlayerButton.Crouch, false);
+            gameplayInput.Buttons.Set(PlayerButton.HoldCrouch, false);
             gameplayInput.Buttons.Set(PlayerButton.DispatchTruck, false);
-            gameplayInput.Buttons.Set(PlayerButton.Rhythm, !DocumentInventory.IsOpen && Keyboard.current != null && Keyboard.current.rKey.isPressed);
+            gameplayInput.Buttons.Set(PlayerButton.Rhythm, !GameOptionManager.IsOpen && !DocumentInventory.IsOpen && Keyboard.current != null && GameKeys.Held(Binding.Rhythm));
 
             return input;
         }
@@ -243,6 +260,7 @@ namespace KTS
         internal void ResetForScene()
         {
             CancelAim();
+            sprintLatched = false;
             gameplayInput = default;
             resetJump = resetInteract = false;
         }

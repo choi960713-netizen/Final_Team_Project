@@ -326,7 +326,7 @@ namespace KTS
             }
             body.pageToDisplay = page;
             hint.text = (pages > 1 ? $"[우클릭] {(page == pages ? "첫 장" : "다음 장")}   {page}/{pages}     " : "") +
-                "[I] 문서 보관함";
+                "[" + GameKeys.Name(Binding.Inventory) + "] 문서 보관함";
         }
     }
 }
