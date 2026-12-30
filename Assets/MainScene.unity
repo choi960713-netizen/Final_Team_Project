@@ -258462,91 +258462,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2924365852544561486, guid: a8453fe1f51db5f4b8fcb36857c7cab9, type: 3}
   m_PrefabInstance: {fileID: 288235706}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &1129179556
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 2543936479275519254, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: maidArea
-      value: 
-      objectReference: {fileID: 957159717}
-    - target: {fileID: 2543936479275519254, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: chaseArea1
-      value: 
-      objectReference: {fileID: 199600420}
-    - target: {fileID: 2543936479275519254, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: chaseArea2
-      value: 
-      objectReference: {fileID: 199600419}
-    - target: {fileID: 2543936479275519254, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: 'waypoints.Array.data[0]'
-      value: 
-      objectReference: {fileID: 199600423}
-    - target: {fileID: 2543936479275519254, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: 'waypoints.Array.data[1]'
-      value: 
-      objectReference: {fileID: 199600422}
-    - target: {fileID: 2543936479275519254, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: 'waypoints.Array.data[2]'
-      value: 
-      objectReference: {fileID: 199600421}
-    - target: {fileID: 2563648126571882297, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: SortKey
-      value: 501745579
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -52.44
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.58
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -56.4
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 90
-      objectReference: {fileID: 0}
-    - target: {fileID: 6396091562346590084, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7610842848357237339, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
-      propertyPath: m_Name
-      value: Ghost_Butler
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
 --- !u!1001 &1129523872
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -420153,12 +420068,12 @@ MonoBehaviour:
   laundrySpawn: {x: -61.6, y: 0.05, z: -63.7}
   butlerAiPrefab: {fileID: 2563648126571882297, guid: fa1d34e99531ab64d9ce321f79162b22, type: 3}
   patrolPoints:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  chaseArea1: {fileID: 0}
-  chaseArea2: {fileID: 0}
-  maidExclusion: {fileID: 0}
+  - {fileID: 199600423}
+  - {fileID: 199600422}
+  - {fileID: 199600421}
+  chaseArea1: {fileID: 199600420}
+  chaseArea2: {fileID: 199600419}
+  maidExclusion: {fileID: 957159717}
   appearanceModel: {fileID: 6577554835287970177, guid: b06690fe7499a0343a7eca83a7f14c7e, type: 3}
   idleController: {fileID: 9100000, guid: 3c146715246553748851c5af9f78b637, type: 2}
   appearanceScale: 3.6
@@ -523860,7 +523775,6 @@ SceneRoots:
   - {fileID: 199600418}
   - {fileID: 957159716}
   - {fileID: 357031337}
-  - {fileID: 1129179556}
   - {fileID: 1915590427}
   - {fileID: 1795119352}
   - {fileID: 529241136}
