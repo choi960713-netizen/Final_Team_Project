@@ -88508,6 +88508,10 @@ PrefabInstance:
       value: 2103924957
       objectReference: {fileID: 0}
     - target: {fileID: 7903002004326745812, guid: f11c350578b44d148bed2bf5f4363867, type: 3}
+      propertyPath: noisePauseDuration
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7903002004326745812, guid: f11c350578b44d148bed2bf5f4363867, type: 3}
       propertyPath: 'waypoints.Array.data[0]'
       value: 
       objectReference: {fileID: 957159733}
@@ -489237,7 +489241,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &8104500000000000002
 Transform:
   m_ObjectHideFlags: 0

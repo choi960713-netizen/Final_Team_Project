@@ -82,7 +82,12 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     [SerializeField] private float stage4VisionDuration = 5f;
 
     [Header("Player Vision")]
+    [Tooltip("순찰 중 정면 시야 감지 거리")]
     [SerializeField] private float detectionRange = 5f;
+    [Tooltip("순찰 중 플레이어가 아주 가까이 있을 때 방향과 관계없이 감지하는 인기척 거리")]
+    [SerializeField] private float proximity360Range = 2f;
+    [Tooltip("실제 추격 중 방향과 관계없이 플레이어를 감지하는 360도 감지 거리")]
+    [SerializeField] private float chaseVisionRange = 12f;
     [SerializeField, Range(5f, 180f)]
     private float fieldOfViewAngle = 50f;
     [SerializeField] private float eyeHeight = 1.5f;
@@ -1016,8 +1021,10 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
                 ? targetPlayer.position
                 : lastKnownPlayerPosition;
 
-            if (!TrySetSafeDestination(chaseDestination) && debugMode)
-                Debug.LogWarning("[Senior Maid] 추격 경로 갱신 실패: 기존 경로 유지", this);
+            if (!TrySetChaseDestination(chaseDestination) && debugMode)
+                Debug.LogWarning(
+                    "[Senior Maid] 추격 경로 갱신 실패: 추격 상태와 시야 판정 유지, 다음 갱신에서 재시도",
+                    this);
 
             destinationTimer = chaseUpdateInterval;
         }
@@ -1216,6 +1223,57 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         isDetouring = false;
         return agent.SetDestination(destination);
+    }
+
+    private bool TrySetChaseDestination(Vector3 targetPosition)
+    {
+        // 플레이어 Transform 원점이 NavMesh 위에 없을 수 있으므로
+        // 주변 NavMesh 좌표를 여러 반경으로 찾아 추격 목적지를 보정한다.
+        float[] sampleRadii = { sampleRadius, 1.5f, 2.5f, 4f };
+
+        for (int i = 0; i < sampleRadii.Length; i++)
+        {
+            if (!NavMesh.SamplePosition(
+                targetPosition,
+                out NavMeshHit hit,
+                sampleRadii[i],
+                agent.areaMask))
+                continue;
+
+            Vector3 candidate = hit.position;
+
+            // 선임메이드가 이동할 수 없는 금지 구역은 기존 우회 로직으로 처리한다.
+            if (TrySetSafeDestination(candidate))
+                return true;
+        }
+
+        // 플레이어 바로 아래에서 NavMesh를 찾지 못하면 마지막 위치 주변을
+        // 원형으로 탐색해 도달 가능한 가장 가까운 안전 지점을 찾는다.
+        const int sampleCount = 12;
+        const float ringRadius = 1.5f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float angle = i * (360f / sampleCount) * Mathf.Deg2Rad;
+            Vector3 offset = new Vector3(
+                Mathf.Cos(angle) * ringRadius,
+                0f,
+                Mathf.Sin(angle) * ringRadius);
+
+            Vector3 probe = targetPosition + offset;
+
+            if (!NavMesh.SamplePosition(
+                probe,
+                out NavMeshHit hit,
+                1f,
+                agent.areaMask))
+                continue;
+
+            if (TrySetSafeDestination(hit.position))
+                return true;
+        }
+
+        return false;
     }
 
     private bool PathCrossesForbiddenArea(Vector3 destination)
@@ -1428,7 +1486,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         float currentRange = expandedVision
             ? stage4VisionRange
-            : detectionRange;
+            : Mathf.Max(detectionRange, proximity360Range);
 
         float closestDistance = currentRange;
 
@@ -1459,7 +1517,11 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             if (distance > closestDistance)
                 continue;
 
-            if (!CanSeePlayer(player))
+            // 순찰 중에는 정면 시야가 기본이지만, 아주 가까운 거리에서는
+            // 뒤나 옆에 있는 플레이어도 인기척으로 감지한다.
+            bool closePresence = distance <= proximity360Range;
+
+            if (!CanSeePlayer(player, closePresence))
                 continue;
 
             closestDistance = distance;
@@ -1469,12 +1531,19 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         return closest;
     }
 
-    private bool CanSeePlayer(Transform target)
+    private bool CanSeePlayer(Transform target, bool closePresence360 = false)
     {
         if (target == null || !target.gameObject.activeInHierarchy)
             return false;
 
-        if (!IsValidMaidPosition(target.position))
+        bool activeChase =
+            state == MaidState.Chase ||
+            state == MaidState.Attack ||
+            state == MaidState.Recovery;
+
+        // 플레이어가 금지 구역 안으로 들어갔더라도 이미 시작된 추격의
+        // 시야 판정은 유지한다. 금지 구역 제한은 선임메이드의 이동 경로에 적용한다.
+        if (!activeChase && !IsValidMaidPosition(target.position))
             return false;
 
         Vector3 origin = transform.position + Vector3.up * eyeHeight;
@@ -1486,19 +1555,24 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             currentStage >= 4 && stage4VisionTimer > 0f;
 
         // 실제 추격·공격·회복 중에는 정면 시야각을 사용하지 않는다.
-        // 플레이어가 선임메이드 뒤로 돌아가도 감지 범위 안이면 계속 추적한다.
-        bool chase360Vision =
-            state == MaidState.Chase ||
-            state == MaidState.Attack ||
-            state == MaidState.Recovery;
+        // 추격 중에는 별도 360도 감지 거리(chaseVisionRange)를 적용한다.
+        bool chase360Vision = activeChase;
 
-        float currentRange = expanded ? stage4VisionRange : detectionRange;
+        // 순찰 중 closePresence360이 true인 경우에만 근거리 360도 인기척 감지.
+        float currentRange = chase360Vision
+            ? chaseVisionRange
+            : expanded
+                ? stage4VisionRange
+                : closePresence360
+                    ? proximity360Range
+                    : detectionRange;
 
         if (distance <= 0.001f || distance > currentRange)
             return false;
 
-        // 추격 중이 아니고 4단계 확장 시야도 아닐 때만 정면 시야각을 적용한다.
-        if (!expanded && !chase360Vision)
+        // 추격 중, 4단계 확장 시야, 근거리 인기척 감지일 때는
+        // 정면 시야각 제한을 적용하지 않는다.
+        if (!expanded && !chase360Vision && !closePresence360)
         {
             Vector3 horizontalDirection = target.position - transform.position;
             horizontalDirection.y = 0f;
@@ -1710,6 +1784,12 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(transform.position, detectionRange);
+
+        Gizmos.color = Color.magenta;
+        Gizmos.DrawWireSphere(transform.position, proximity360Range);
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, chaseVisionRange);
 
         Vector3 left = Quaternion.Euler(
             0f, -fieldOfViewAngle * 0.5f, 0f) * transform.forward;
