@@ -561,10 +561,18 @@ namespace KTS
                 laundry.Work(this, tubHit.collider, pressed)) return;
             if (!pressed) return;
             bool hitSomething = TryRaycastInteraction(input.LookRotation, out RaycastHit hit, 4.5f);
+            if (!HeldItem && !Shelter && StoryQuestManager.For(Runner) is StoryQuestManager floor)
+            {
+                var aim = new Ray(cameraRoot.position, Quaternion.Euler(input.LookRotation.x, input.LookRotation.y, 0f) * Vector3.forward);
+                float range = hitSomething ? Mathf.Min(hit.distance, interactionDistance) : interactionDistance;
+                if (floor.TalkToBoy(this, aim, range) || floor.PickupFloorItem(Object, aim, range)) return;
+            }
             if (!HeldItem && !Shelter && QuestTruck is TruckDelivery truck &&
                 truck.LookingAtOperator(new Ray(cameraRoot.position,
                     Quaternion.Euler(input.LookRotation.x, input.LookRotation.y, 0f) * Vector3.forward), interactionDistance, hit))
             {
+                if (StoryQuestManager.For(Runner) is StoryQuestManager manager &&
+                    manager.SpeakFloorOperator(truck, Object)) return;
                 truck.TalkToOperator();
                 return;
             }
@@ -586,6 +594,8 @@ namespace KTS
                 return;
             }
             if (hitSomething && EntranceBarricade.BlocksDoor(hit.collider)) return;
+            if (hitSomething && StoryQuestManager.For(Runner) is StoryQuestManager gates &&
+                gates.UseFloorGate(hit, this, interactionDistance)) return;
             if (hitSomething && ButlerRoomStory.For(Runner) is ButlerRoomStory storage &&
                 storage.UseStorageDoor(this, hit, interactionDistance)) return;
             if (hitSomething && hit.collider.GetComponentInParent<MansionDoorInteract>() is MansionDoorInteract mansion &&
@@ -679,10 +689,18 @@ namespace KTS
                 HeldItem = null;
         }
 
-        // 접속 종료 시 물건 내려놓기
+        // 개인 퀘스트 아이템 전달·드롭 요청은 소유 플레이어만 전송한다.
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        public void RPC_MoveFloorItem(int index, int revision, NetworkId target)
+        {
+            if (!HasStateAuthority || DeathView.Eliminated(this) || Shelter) return;
+            StoryQuestManager.For(Runner)?.MoveFloorItem(Object, index, revision, target);
+        }
+
         public void ReleaseOnDisconnect()
         {
             if (!HasStateAuthority) return;
+            StoryQuestManager.For(Runner)?.ReleaseFloorItems(Object);
 
             if (Pushing) EndPush();
             actionItem = null;

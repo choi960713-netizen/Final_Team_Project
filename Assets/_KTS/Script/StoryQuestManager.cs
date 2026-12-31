@@ -188,6 +188,7 @@ namespace KTS
         {
             if (!ready || !HasStateAuthority) return;
             if (east.enabled && !pantrySpawned) SpawnPantry();
+            TickFloor();
             east.Tick(this);
             servantAlert.Tick(this);
             kitchen.Tick(this);
@@ -232,6 +233,7 @@ namespace KTS
         public override void Render()
         {
             if (!ready) return;
+            RenderFloor();
             servantAlert.Render(ServantActive ? ServantAlertLevel : -1);
             kitchen.Render(KitchenActive ? ChefLevel : KitchenEncounter.Off);
             RenderMaid(MaidVictim);
@@ -246,6 +248,7 @@ namespace KTS
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            ClearFloor();
             ClearLady();
             RenderMaid(null);
             ready = false;
