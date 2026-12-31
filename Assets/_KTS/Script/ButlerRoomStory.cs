@@ -23,8 +23,10 @@ namespace KTS
         [SerializeField] private NetworkObject butlerAiPrefab;
         [SerializeField] private Transform[] patrolPoints;
         [SerializeField] private BoxCollider chaseArea1;
-        [SerializeField] private BoxCollider chaseArea2;
+
         [SerializeField] private BoxCollider maidExclusion;
+        [SerializeField] private BoxCollider maidExclusion2;
+        [SerializeField] private BoxCollider patrolBounds;
         [SerializeField] private GameObject appearanceModel;
         [SerializeField] private RuntimeAnimatorController idleController;
         [SerializeField, Min(.01f)] private float appearanceScale = 3.6f;
@@ -164,7 +166,7 @@ namespace KTS
         private void BindRoute(NetworkRunner runner, NetworkObject instance)
         {
             if (!instance.TryGetComponent(out JMG_GhostButlerPatrol patrol)) return;
-            patrol.BindWestRoute(patrolPoints, chaseArea1, chaseArea2, maidExclusion);
+            patrol.BindWestRoute(patrolPoints, chaseArea1, maidExclusion, maidExclusion2, patrolBounds);
 
             // Instantiation can attach the enabled agent to the prefab's original floor
             // before Fusion applies the spawn pose. Rebind before patrol.Spawned sets a path.
@@ -212,11 +214,11 @@ namespace KTS
                 GetPose(exit, out var position, out var rotation);
                 if (butlerAiPrefab.TryGetComponent(out JMG_GhostButlerPatrol _))
                 {
-                    if (!chaseArea1 || !chaseArea2 || patrolPoints == null || patrolPoints.Length == 0 ||
+                    if (!chaseArea1 || !maidExclusion || !maidExclusion2 || !patrolBounds || patrolPoints == null || patrolPoints.Length == 0 ||
                         System.Array.Exists(patrolPoints, point => !point) ||
                         !NavMesh.SamplePosition(position, out var hit, 1.5f, NavMesh.AllAreas))
                     {
-                        Debug.LogWarning("[Butler] Check patrol points, chase areas and spawn NavMesh.", this);
+                        Debug.LogWarning("[Butler] Check patrol points, patrol bounds, exclusion areas and spawn NavMesh.", this);
                         appearanceExit = exit;
                         return;
                     }

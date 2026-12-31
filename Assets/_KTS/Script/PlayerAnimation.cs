@@ -74,6 +74,7 @@ namespace KTS
         private static readonly int VerticalSpeedHash = Animator.StringToHash("VerticalSpeed");
         private static readonly int GroundedHash = Animator.StringToHash("IsGrounded");
         private static readonly int CarryingHash = Animator.StringToHash("IsCarrying");
+        private static readonly int ButlerGrabbedHash = Animator.StringToHash("IsButlerGrabbed");
 
         // ★ 점프 준비 파라미터
         private static readonly int JumpPreparingHash = Animator.StringToHash("IsJumpPreparing");
@@ -369,7 +370,7 @@ namespace KTS
         {
             if (!playerMovement || !Object || !Object.IsValid || !animator ||
                 !animator.isActiveAndEnabled || !animator.isHuman || DeathView.Eliminated(this) ||
-                (interaction && interaction.Shelter))
+                (playerMovement && playerMovement.IsButlerGrabbed) || (interaction && interaction.Shelter))
             {
                 displayedHeadOffset = default;
                 return;
@@ -390,9 +391,44 @@ namespace KTS
             head.rotation = target;
         }
 
+        [Header("Butler Neck Snap")]
+        [Tooltip("붙잡힌 플레이어의 목 꺾임 회전값입니다. Z 부호를 바꾸면 반대 방향으로 꺾입니다.")]
+        [SerializeField] private Vector3 butlerNeckSnapEuler = new Vector3(8f, 0f, -28f);
+        [Tooltip("붙잡힌 플레이어의 머리 꺾임 회전값입니다. Z 부호를 바꾸면 반대 방향으로 꺾입니다.")]
+        [SerializeField] private Vector3 butlerHeadSnapEuler = new Vector3(18f, 0f, -58f);
+        [SerializeField, Min(1f)] private float butlerNeckSnapBlendSpeed = 36f;
+
+        private float butlerNeckSnapWeight;
+
+        private void ApplyButlerGrabPose()
+        {
+            if (playerMovement == null || !playerMovement.IsButlerGrabbed ||
+                animator == null || !animator.isActiveAndEnabled || !animator.isHuman)
+            {
+                butlerNeckSnapWeight = 0f;
+                return;
+            }
+
+            float neckTarget = playerMovement.IsButlerNeckSnapped ? 1f : 0f;
+            butlerNeckSnapWeight = Mathf.MoveTowards(butlerNeckSnapWeight, neckTarget, Time.deltaTime * butlerNeckSnapBlendSpeed);
+            if (butlerNeckSnapWeight <= 0f) return;
+            PoseButlerBone(HumanBodyBones.Neck, butlerNeckSnapEuler, butlerNeckSnapWeight);
+            PoseButlerBone(HumanBodyBones.Head, butlerHeadSnapEuler, butlerNeckSnapWeight);
+        }
+
+        private void PoseButlerBone(HumanBodyBones bone, Vector3 eulerOffset, float weight)
+        {
+            if (weight <= 0f) return;
+            Transform target = animator.GetBoneTransform(bone);
+            if (target == null) return;
+            Quaternion offset = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(eulerOffset), weight);
+            target.localRotation = target.localRotation * offset;
+        }
+
         private void LateUpdate()
         {
             ApplyFreeLook();
+            ApplyButlerGrabPose();
             if (!animator || !animator.isActiveAndEnabled || !animator.isHuman ||
                 Mathf.Abs(diagonalYaw) < 0.01f)
                 return;
@@ -471,12 +507,38 @@ namespace KTS
         public override void Render()
         {
             diagonalYaw = 0f;
-            if (animator == null || DeathView.Eliminated(this))
+            if (animator == null)
             {
                 StopHeadHit();
                 StopItemAction();
                 return;
             }
+
+            bool isButlerGrabbed = playerMovement != null && playerMovement.IsButlerGrabbed;
+            bool isEliminated = DeathView.Eliminated(this);
+            animator.SetBool(ButlerGrabbedHash, isButlerGrabbed && !isEliminated);
+            if (isEliminated)
+            {
+                StopHeadHit();
+                StopItemAction();
+                return;
+            }
+            if (isButlerGrabbed)
+            {
+                StopHeadHit();
+                StopItemAction();
+                animator.SetFloat(MoveXHash, 0f);
+                animator.SetFloat(MoveYHash, 0f);
+                animator.SetFloat(MoveSpeedHash, 0f);
+                animator.SetFloat(VerticalSpeedHash, 0f);
+                animator.SetBool(GroundedHash, true);
+                animator.SetBool(CarryingHash, false);
+                animator.SetBool(JumpPreparingHash, false);
+                if (hasLocomotionPlayback)
+                    animator.SetFloat(LocomotionPlaybackHash, 1f);
+                return;
+            }
+
             RenderItemAction();
             RenderHeadHit();
 
