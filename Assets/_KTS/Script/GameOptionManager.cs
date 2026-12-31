@@ -6,16 +6,37 @@ using UnityEngine.EventSystems;
 using UnityEngine.Audio;
 using UnityEngine.InputSystem;
 using TMPro;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Photon.Voice;
 using Photon.Voice.Unity;
 using Photon.Voice.Fusion;
 
 namespace KTS
 {
-    public class GameOptionManager : MonoBehaviour
+    public partial class GameOptionManager : MonoBehaviour
     {
         public static bool IsOpen { get; private set; }
         public static float MouseSensitivity { get; private set; } = 0.15f;
+
+        public static float FieldOfView { get; private set; } = 60f;
+        public static float CameraShake { get; private set; }
+        public static bool ToggleSprint { get; private set; }
+        public static bool HoldCrouch { get; private set; }
+
+        [Header("조작 및 화면")]
+        [SerializeField] private Slider fov, shake, brightness, gamma;
+        [SerializeField] private TMP_Text fovLabel, shakeLabel, brightnessLabel, gammaLabel;
+        [SerializeField] private Button sprintMode, crouchMode, fpsMode, voiceMode, micTest;
+        [SerializeField] private TMP_Text micLevel;
+
+        private static readonly int[] FrameRates = { -1, 30, 60, 120, 144 };
+        private int frameIndex;
+        private bool sprintToggle, holdCtrl, pushToTalk, appliedPTT, micEnabled;
+        private Volume grading;
+        private VolumeProfile profile;
+        private ColorAdjustments exposure;
+        private LiftGammaGain midtones;
 
         private const string Key = "HauntedMovers.";
 
@@ -80,6 +101,8 @@ namespace KTS
             micSensitivitySlider.wholeNumbers = false;
 
             InitializeDropdowns();
+            InitializeExtraControls();
+            BindOptionControls();
             LoadUI();
             ApplyRuntimeSettings();
 
@@ -105,8 +128,11 @@ namespace KTS
             }
 
             BindLocalRecorder();
+            UpdateTransmission();
+            if (testing) ReadTestLevel();
 
             if (Keyboard.current == null || DocumentInventory.IsOpen) return;
+            if (CaptureKey()) return;
             if (!Keyboard.current.escapeKey.wasPressedThisFrame) return;
 
             if (IsOpen)
@@ -203,6 +229,8 @@ namespace KTS
         public void OpenQuitPopup()
         {
             if (!IsOpen || Confirming || NetworkManager.IsQuitting) return;
+            StopTest();
+            CancelBinding();
             optionControls.interactable = false;
             optionControls.blocksRaycasts = false;
             quitPopup.SetActive(true);
@@ -234,6 +262,8 @@ namespace KTS
 
         private void HideOptions()
         {
+            StopTest();
+            CancelBinding();
             HideQuitPopup();
             IsOpen = false;
             optionPanel.SetActive(false);
@@ -248,13 +278,17 @@ namespace KTS
             if (Confirming || NetworkManager.IsQuitting) return;
             if (index < 0 || index >= optionPages.Length) return;
 
+            StopTest();
+            CancelBinding();
             for (int i = 0; i < optionPages.Length; i++)
                 optionPages[i].SetActive(i == index);
+            SelectSection(index);
         }
 
         // 저장된 설정 불러오기
         private void LoadUI()
         {
+            LoadExtras(false);
             sensitivitySlider.value = PlayerPrefs.GetFloat(Key + "Sensitivity", 0.15f);
             masterSlider.value = PlayerPrefs.GetFloat(Key + "Master", 1f);
             bgmSlider.value = PlayerPrefs.GetFloat(Key + "BGM", 0.7f);
@@ -293,13 +327,15 @@ namespace KTS
         private void UpdateSensitivityText(float value)
         {
             if (sensitivityText != null)
-                sensitivityText.text = value.ToString("F2");
+                sensitivityText.text = $"마우스 감도   {value:F2}";
         }
 
         // 기본값 복원
         public void ResetDefaults()
         {
             if (Confirming || NetworkManager.IsQuitting) return;
+            StopTest();
+            LoadExtras(true);
             sensitivitySlider.value = 0.15f;
             masterSlider.value = 1f;
             bgmSlider.value = 0.7f;
@@ -318,6 +354,16 @@ namespace KTS
         public void ApplySettings()
         {
             if (Confirming || NetworkManager.IsQuitting) return;
+            StopTest();
+            SaveMore();
+            PlayerPrefs.SetInt(Key + "SprintToggle", sprintToggle ? 1 : 0);
+            PlayerPrefs.SetInt(Key + "HoldCtrl", holdCtrl ? 1 : 0);
+            PlayerPrefs.SetInt(Key + "PTT", pushToTalk ? 1 : 0);
+            PlayerPrefs.SetInt(Key + "FPS", FrameRates[frameIndex]);
+            PlayerPrefs.SetFloat(Key + "FOV", fov.value);
+            PlayerPrefs.SetFloat(Key + "CameraShake", shake.value);
+            PlayerPrefs.SetFloat(Key + "Brightness", brightness.value);
+            PlayerPrefs.SetFloat(Key + "Gamma", gamma.value);
             PlayerPrefs.SetFloat(Key + "Sensitivity", sensitivitySlider.value);
             PlayerPrefs.SetFloat(Key + "Master", masterSlider.value);
             PlayerPrefs.SetFloat(Key + "BGM", bgmSlider.value);
@@ -352,6 +398,15 @@ namespace KTS
         private void ApplyRuntimeSettings()
         {
             MouseSensitivity = sensitivitySlider.value;
+            FieldOfView = fov.value;
+            CameraShake = shake.value / 100f;
+            ToggleSprint = sprintToggle;
+            HoldCrouch = holdCtrl;
+            appliedPTT = pushToTalk;
+            micEnabled = microphoneToggle.isOn;
+            Application.targetFrameRate = FrameRates[frameIndex];
+            ApplyGrading();
+            ApplyMore();
 
             AudioListener.volume = masterSlider.value;
 
@@ -397,6 +452,7 @@ namespace KTS
             Recorder recorder = voice != null ? voice.RecorderInUse : null;
 
             if (localRecorder == recorder) return;
+            if (testing) StopTest();
 
             localRecorder = recorder;
 
@@ -420,17 +476,195 @@ namespace KTS
             // 저장된 마이크 설정 적용
             float threshold = Mathf.Clamp(PlayerPrefs.GetFloat(Key + "MicThreshold", 0.15f), 0.001f, 1f);
 
-            localRecorder.VoiceDetection = true;
+            localRecorder.VoiceDetection = !appliedPTT;
             localRecorder.VoiceDetectionThreshold = threshold;
-            localRecorder.TransmitEnabled = PlayerPrefs.GetInt(Key + "MicEnabled", 1) == 1;
+            UpdateTransmission();
 
             print($"저장된 Threshold : {threshold:F3}");
             print($"실제 Threshold : {localRecorder.VoiceDetectionThreshold:F3}");
         }
 
+        private void InitializeExtraControls()
+        {
+            sprintMode.onClick.AddListener(() => { sprintToggle = !sprintToggle; RefreshExtras(); });
+            crouchMode.onClick.AddListener(() => { holdCtrl = !holdCtrl; RefreshExtras(); });
+            voiceMode.onClick.AddListener(() => { pushToTalk = !pushToTalk; RefreshExtras(); });
+            fpsMode.onClick.AddListener(() => { frameIndex = (frameIndex + 1) % FrameRates.Length; RefreshExtras(); });
+            foreach (var slider in new[] { fov, shake, brightness, gamma })
+                slider.onValueChanged.AddListener(_ => RefreshExtras());
+            micTest.onClick.AddListener(ToggleTest);
+            microphoneDropdown.onValueChanged.AddListener(_ => StopTest());
+        }
+
+        private void LoadExtras(bool defaults)
+        {
+            sprintToggle = !defaults && PlayerPrefs.GetInt(Key + "SprintToggle", 0) == 1;
+            holdCtrl = !defaults && PlayerPrefs.GetInt(Key + "HoldCtrl", 0) == 1;
+            pushToTalk = !defaults && PlayerPrefs.GetInt(Key + "PTT", 0) == 1;
+            frameIndex = defaults ? 0 : Mathf.Max(0, Array.IndexOf(FrameRates, PlayerPrefs.GetInt(Key + "FPS", -1)));
+            fov.SetValueWithoutNotify(defaults ? 60 : PlayerPrefs.GetFloat(Key + "FOV", 60));
+            shake.SetValueWithoutNotify(defaults ? 0 : PlayerPrefs.GetFloat(Key + "CameraShake", 0));
+            brightness.SetValueWithoutNotify(defaults ? 0 : PlayerPrefs.GetFloat(Key + "Brightness", 0));
+            gamma.SetValueWithoutNotify(defaults ? 100 : PlayerPrefs.GetFloat(Key + "Gamma", 100));
+            LoadMore(defaults);
+        }
+
+        private static void Caption(Button button, string value) =>
+            button.GetComponentInChildren<TMP_Text>(true).text = value;
+
+        private void RefreshExtras()
+        {
+            fovLabel.text = $"시야각   {fov.value:0}°";
+            shakeLabel.text = $"카메라 흔들림   {shake.value:0}%";
+            brightnessLabel.text = $"화면 밝기   {brightness.value:+0;-0;0}";
+            gammaLabel.text = $"감마   {gamma.value / 100f:F2}";
+            Caption(sprintMode, sprintToggle ? "토글" : "누르고 있기");
+            Caption(crouchMode, holdCtrl ? "누르고 있기" : "토글");
+            Caption(voiceMode, pushToTalk ? GameKeys.Label(pending[(int)Binding.Talk]) + " 키로 말하기" : "자동 음성 감지");
+            Caption(fpsMode, frameIndex == 0 ? "무제한" : FrameRates[frameIndex] + " FPS");
+        }
+
+        // 씬의 공유 VolumeProfile을 변경하지 않고 로컬 색 보정만 추가한다.
+        private void ApplyGrading()
+        {
+            if (!grading)
+            {
+                var go = new GameObject("Local Display Options");
+                go.transform.SetParent(transform, false);
+                go.layer = 0;
+                grading = go.AddComponent<Volume>();
+                grading.isGlobal = true;
+                grading.priority = 1000;
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                grading.sharedProfile = profile;
+                exposure = profile.Add<ColorAdjustments>();
+                midtones = profile.Add<LiftGammaGain>();
+            }
+            exposure.postExposure.overrideState = brightness.value != 0;
+            exposure.postExposure.value = brightness.value / 100f;
+            midtones.gamma.overrideState = gamma.value != 100;
+            midtones.gamma.value = new Vector4(1, 1, 1, gamma.value / 100f - 1f);
+            grading.enabled = exposure.postExposure.overrideState || midtones.gamma.overrideState;
+        }
+
+        private void OnDestroy()
+        {
+            ReleaseMore();
+            if (!profile) return;
+            foreach (var component in profile.components) if (component) Destroy(component);
+            Destroy(profile);
+        }
+
+        private void UpdateTransmission()
+        {
+            if (!localRecorder || !localRecorder.isActiveAndEnabled) return;
+            bool transmit = micEnabled && !testing && (!appliedPTT ||
+                (Application.isFocused && !IsOpen && Keyboard.current != null && GameKeys.Held(Binding.Talk)));
+            if (localRecorder.TransmitEnabled != transmit) localRecorder.TransmitEnabled = transmit;
+        }
+
+        private bool testing, resumeRecording;
+        private Recorder testRecorder;
+        private AudioClip testClip;
+        private string testDevice;
+        private float[] samples;
+        private float testStarted, nextMeter;
+        private bool receivedAudio;
+
+        private void ToggleTest()
+        {
+            if (testing) { StopTest(); return; }
+            int index = microphoneDropdown.value - 1;
+            string[] devices = Microphone.devices;
+            testDevice = index < 0 ? null : microphones[index];
+            if (devices.Length == 0 || (testDevice != null && Array.IndexOf(devices, testDevice) < 0))
+            {
+                micLevel.text = "장치 없음";
+                return;
+            }
+
+            // 테스트 중 Photon 송신과 캡처를 멈춰 같은 마이크를 동시에 열지 않는다.
+            testing = true;
+            testRecorder = localRecorder;
+            resumeRecording = testRecorder && testRecorder.isActiveAndEnabled && testRecorder.RecordingEnabled;
+            UpdateTransmission();
+            try
+            {
+                if (resumeRecording) testRecorder.RecordingEnabled = false;
+                Microphone.GetDeviceCaps(testDevice, out int min, out int max);
+                int rate = max > 0 ? Mathf.Clamp(44100, min, max) : 44100;
+                testClip = Microphone.Start(testDevice, true, 1, rate);
+                if (!testClip) { StopTest("입력 확인 필요"); return; }
+                samples = new float[1024 * testClip.channels];
+                receivedAudio = false;
+                nextMeter = testStarted = Time.unscaledTime;
+                Caption(micTest, "테스트 중지");
+                micLevel.text = "입력 대기";
+            }
+            catch (Exception e)
+            {
+                StopTest("입력 확인 필요");
+                Debug.LogWarning(e.Message, this);
+            }
+        }
+
+        private void ReadTestLevel()
+        {
+            if (Time.unscaledTime < nextMeter) return;
+            nextMeter = Time.unscaledTime + .08f;
+            if (!Application.isFocused) { StopTest(); return; }
+            if (Time.unscaledTime - testStarted >= 15f) { StopTest(); return; }
+            try
+            {
+                if (receivedAudio && !Microphone.IsRecording(testDevice)) { StopTest("장치 확인"); return; }
+                SampleTestClip();
+            }
+            catch (Exception e)
+            {
+                StopTest("장치 확인");
+                Debug.LogWarning(e.Message, this);
+            }
+        }
+
+        private void SampleTestClip()
+        {
+            int end = Microphone.GetPosition(testDevice);
+            if (!testClip || end < 0 || (!receivedAudio && end == 0 && Time.unscaledTime - testStarted > 2f))
+            {
+                StopTest("입력 확인 필요");
+                return;
+            }
+            if (end < 1024) return;
+            receivedAudio = true;
+            if (!testClip.GetData(samples, end - 1024)) { StopTest("입력 확인 필요"); return; }
+            float peak = 0;
+            foreach (float sample in samples) peak = Mathf.Max(peak, Mathf.Abs(sample));
+            micLevel.text = $"입력 {Mathf.Clamp01(peak) * 100f:0}%";
+        }
+
+        private void StopTest(string message = "")
+        {
+            if (micLevel) micLevel.text = message;
+            if (!testing) return;
+            testing = false;
+            if (testClip)
+            {
+                try { Microphone.End(testDevice); }
+                catch (Exception e) { Debug.LogWarning(e.Message, this); }
+                Destroy(testClip);
+                testClip = null;
+            }
+            samples = null;
+            if (resumeRecording && testRecorder && !NetworkManager.IsQuitting) testRecorder.RecordingEnabled = true;
+            testRecorder = null;
+            if (micTest) Caption(micTest, "테스트 시작");
+            UpdateTransmission();
+        }
+
         // 비활성화 시 커서 복구
         private void OnDisable()
         {
+            StopTest();
             if (IsOpen && optionPanel != null && optionPanel.activeSelf)
                 HideOptions();
         }

@@ -327,9 +327,9 @@ namespace KTS
                 footer.text = "배송 목록 설정을 확인하세요";
                 return;
             }
-            footer.text = notice ? noticeFooter : quest == null ? "모든 의뢰 완료" :
+            footer.text = GameKeys.Prompt(notice ? noticeFooter : quest == null ? "모든 의뢰 완료" :
                 (quest.Specific ? quest.Checklist(truck, true) : quest.Summary(count)) + (!active ? "     [E] 팀 의뢰 수락" :
-                    count >= quest.Goal ? "     [E] 완료 보고" : "     진행 중");
+                    count >= quest.Goal ? "     [E] 완료 보고" : "     진행 중"));
         }
     }
 }

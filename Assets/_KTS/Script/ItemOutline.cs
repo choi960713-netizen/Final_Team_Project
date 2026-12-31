@@ -55,8 +55,41 @@ namespace KTS
             if (outlineModel != null && outlineObject != null) BindModel();
         }
 
+        private MeshRenderer line;
+        private MaterialPropertyBlock saved, tint;
+        private Color last;
+        private bool tinted;
+
+        // 메시 단위로 숨긴 투명 재질은 유지하고 로컬 렌더러의 외곽선 색만 변경한다.
+        internal void RefreshTint()
+        {
+            if (!outlineObject) return;
+            if (!GameOptionManager.TintLines)
+            {
+                if (tinted && line) line.SetPropertyBlock(saved.isEmpty ? null : saved);
+                tinted=false;
+                return;
+            }
+            Color color=GameOptionManager.LineColor;
+            if (tinted && color==last) return;
+            if (!line && !outlineObject.TryGetComponent(out line)) return;
+            if (!tinted)
+            {
+                saved ??= new MaterialPropertyBlock();
+                tint ??= new MaterialPropertyBlock();
+                line.GetPropertyBlock(saved);
+                line.GetPropertyBlock(tint);
+            }
+            last=color;
+            tinted=true;
+            tint.SetColor("_BaseColor",color);
+            tint.SetColor("_OutlineColor",color);
+            line.SetPropertyBlock(tint);
+        }
+
         public void SetOutline(bool active)
         {
+            if (active) RefreshTint();
             if (outlineObject != null && outlineObject.activeSelf != active)
                 outlineObject.SetActive(active);
         }

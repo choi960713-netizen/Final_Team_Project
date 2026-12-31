@@ -73,6 +73,7 @@ namespace KTS
         private PlayerInputHandler inputHandler;
         private PlayerInteraction interaction;
         private Camera mainCamera;
+        private float stepPhase, stepWeight;
 
         [Header("Third Person Camera (F5)")]
         [SerializeField, Min(0.8f)] private float thirdPersonDistance = 3f;
@@ -126,6 +127,7 @@ namespace KTS
 
         public override void Spawned()
         {
+            GameOptionManager.RegisterSteps(this);
             previousCollisionFilter = kcc.ResolveCollision;
             kcc.ResolveCollision = ResolvePlayerCollision;
             kcc.SetGravity(gravity);
@@ -246,8 +248,10 @@ namespace KTS
                 bool isLargeCarrying = interaction != null && interaction.IsLargeCarryActive;
                 bool isCarryingItem = interaction != null && interaction.IsCarrying;
 
-                // 앉기 토글 입력
-                bool crouchPressed = input.Buttons.WasPressed(PreviousButtons, PlayerButton.Crouch);
+                // Host와 예측 클라이언트 모두 같은 입력으로 판단한다. 낮은 천장에서는 일어서기를 재시도한다.
+                bool crouchPressed = input.Buttons.IsSet(PlayerButton.HoldCrouch)
+                    ? input.Buttons.IsSet(PlayerButton.Crouch) != IsCrouching
+                    : input.Buttons.WasPressed(PreviousButtons, PlayerButton.Crouch);
 
                 if (crouchPressed)
                 {
@@ -418,7 +422,7 @@ namespace KTS
                 offset = default;
                 return false;
             }
-            if (keyboard.f5Key.wasPressedThisFrame)
+            if (GameKeys.Down(Binding.View))
             {
                 thirdPerson = !thirdPerson;
                 boomLength = 0f;
@@ -432,7 +436,7 @@ namespace KTS
                     minimumZoom, Mathf.Max(minimumZoom, maximumZoom));
             }
 
-            if (!keyboard.leftAltKey.isPressed && !keyboard.rightAltKey.isPressed)
+            if (!GameKeys.Held(Binding.Look))
             {
                 offset = Vector2.MoveTowards(offset, Vector2.zero, returnDegreesPerSecond * Time.unscaledDeltaTime);
                 return false;
@@ -449,6 +453,7 @@ namespace KTS
             if (Object == null || !HasInputAuthority) return;
             if (mainCamera == null || cameraRoot == null || inputHandler == null) return;
 
+            mainCamera.fieldOfView = GameOptionManager.FieldOfView;
             // 1인칭 문틈 시점. 문을 열면 가림막이 함께 걷힌다.
             showingBody = false;
             if (interaction && interaction.Shelter && interaction.Shelter.Concealed)
@@ -471,6 +476,20 @@ namespace KTS
                 showingBody = PlaceThirdPersonCamera(rotation);
             if (!showingBody)
                 mainCamera.transform.SetPositionAndRotation(cameraRoot.position, rotation);
+
+            // 이동에 따른 화면 효과만 조절하고 KCC, 조준 및 손전등 기준은 유지한다.
+            if (DeathView.LocalDead || status.IsEliminated || GameOptionManager.CameraShake <= 0f)
+            {
+                stepWeight = 0;
+                return;
+            }
+            float speed = Vector3.ProjectOnPlane(kcc.RealVelocity, Vector3.up).magnitude;
+            float strength = kcc.IsGrounded && !GameOptionManager.IsOpen ? Mathf.Clamp01(speed / 5f) : 0f;
+            stepWeight = Mathf.MoveTowards(stepWeight, strength, Time.deltaTime * 5f);
+            stepPhase = Mathf.Repeat(stepPhase + Mathf.Min(speed, 7f) * Time.deltaTime * 2.6f, 2 * Mathf.PI);
+            float amount = stepWeight * GameOptionManager.CameraShake;
+            mainCamera.transform.localRotation *= Quaternion.Euler(
+                Mathf.Sin(stepPhase * 2f) * .35f * amount, 0, Mathf.Sin(stepPhase) * .65f * amount);
         }
 
         private bool PlaceThirdPersonCamera(Quaternion rotation)

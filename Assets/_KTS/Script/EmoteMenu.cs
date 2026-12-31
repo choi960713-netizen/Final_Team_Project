@@ -29,7 +29,7 @@ namespace KTS
             if (Keyboard.current == null) return;
 
             // T키로 메뉴 열기 및 닫기
-            if (Keyboard.current.tKey.wasPressedThisFrame)
+            if (GameKeys.Down(Binding.Emote))
             {
                 if (DocumentInventory.IsOpen || CharacterCabinet.IsOpen || GameOptionManager.IsOpen || DeliveryScoreboard.IsOpen) return;
 
