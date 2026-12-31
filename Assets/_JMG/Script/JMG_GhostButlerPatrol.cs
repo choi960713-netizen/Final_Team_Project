@@ -683,6 +683,8 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         if (lookTarget.sqrMagnitude > 0.001f)
             transform.rotation = Quaternion.LookRotation(lookTarget.normalized);
 
+        // Attack and recovery are stationary states; keep their animation at normal speed.
+        animator.speed = 1f;
         SetGhostState(ATTACK);
         if (debugGrabAttack) Debug.Log("[Butler] 즉사 공격 애니메이션 시작", this);
     }
@@ -1069,8 +1071,9 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     {
         if (animator == null || !animator.isActiveAndEnabled) return;
 
-        bool movingState = isChasing || (!isWaiting && !isAttacking && !isRecovering &&
-            agent != null && !agent.isStopped && agent.hasPath);
+        bool movingState = !isAttacking && !isRecovering &&
+            (isChasing || (!isWaiting &&
+             agent != null && !agent.isStopped && agent.hasPath));
         if (!movingState)
         {
             animator.speed = 1f;
