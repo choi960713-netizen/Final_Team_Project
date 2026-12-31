@@ -1,4 +1,4 @@
-﻿
+
 using Fusion;
 using Fusion.Addons.SimpleKCC;
 using UnityEngine;
@@ -82,7 +82,12 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     [SerializeField] private float stage4VisionDuration = 5f;
 
     [Header("Player Vision")]
+    [Tooltip("순찰 중 정면 시야 감지 거리")]
     [SerializeField] private float detectionRange = 5f;
+    [Tooltip("순찰 중 플레이어가 아주 가까이 있을 때 방향과 관계없이 감지하는 인기척 거리")]
+    [SerializeField] private float proximity360Range = 2f;
+    [Tooltip("실제 추격 중 방향과 관계없이 플레이어를 감지하는 360도 감지 거리")]
+    [SerializeField] private float chaseVisionRange = 12f;
     [SerializeField, Range(5f, 180f)]
     private float fieldOfViewAngle = 50f;
     [SerializeField] private float eyeHeight = 1.5f;
@@ -100,14 +105,18 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     [Header("Attack")]
     [SerializeField] private float attackRange = 2f;
-    [SerializeField] private float attackAnimationDuration = 1f;
-    [SerializeField] private float attackHitTime = 0.4f;
+    [SerializeField] private float attackAnimationDuration = 5.133f;
+    [SerializeField] private float attackGrabTime = 0.12f;
+    [SerializeField] private float attackHitTime = 4.7f;
     [SerializeField] private float attackRecoveryDuration = 1.2f;
-    [SerializeField] private int attackDamage = 1;
+    [SerializeField] private Vector3 attackGrabPointLocalOffset;
 
     [Header("Animation")]
     [SerializeField] private Animator animator;
     [SerializeField] private string animatorStateParameter = "GhostState";
+    [SerializeField] private string walkingParameter = "IsWalking";
+    [SerializeField] private string chasingParameter = "IsChasing";
+    [SerializeField] private string attackTriggerParameter = "Attack";
     [SerializeField] private int idleState = 0;
     [SerializeField] private int moveState = 1;
     [SerializeField] private int gazeState = 0;
@@ -142,9 +151,16 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     private int lastLoggedGauge = -1;
 
     private Transform targetPlayer;
+    private Transform runtimeGrabPoint;
+    private PlayerMovement grabbedPlayer;
+
+    [Networked] private NetworkBool IsHeadGazing { get; set; }
+    [Networked] private Vector3 NetworkGazeTarget { get; set; }
 
     private Vector3 lastSoundPosition;
     private Vector3 gazeTargetPosition;
+    private Quaternion smoothedHeadRotation;
+    private bool headRotationInitialized;
     private Vector3 lastKnownPlayerPosition;
     private Vector3 originalDestination;
 
@@ -196,12 +212,43 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (animator != null)
             animator.applyRootMotion = false;
 
+        if (headPivot == null && animator != null)
+            headPivot = animator.GetBoneTransform(HumanBodyBones.Head);
+
+        if (animator != null)
+        {
+            Transform rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (rightHand != null)
+            {
+                GameObject grabAnchor = new GameObject("SeniorMaid_GrabAnchor");
+                runtimeGrabPoint = grabAnchor.transform;
+                runtimeGrabPoint.SetParent(rightHand, false);
+                runtimeGrabPoint.localPosition = attackGrabPointLocalOffset;
+                runtimeGrabPoint.localRotation = Quaternion.identity;
+            }
+        }
+
         agent.speed = patrolSpeed;
         agent.acceleration = 8f;
         agent.angularSpeed = 240f;
         agent.stoppingDistance = 0.2f;
 
         SelectRandomWaypoint();
+    }
+
+    private void LateUpdate()
+    {
+        // Fusion Spawned() 전에는 Networked 프로퍼티를 읽을 수 없다.
+        if (Object == null || !Object.IsValid)
+            return;
+
+        if (!IsHeadGazing)
+        {
+            headRotationInitialized = false;
+            return;
+        }
+
+        RotateHeadToward(NetworkGazeTarget);
     }
 
     private void Update()
@@ -231,7 +278,6 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         // 추격, 공격, 회복 상태 전체에서 시야 상실 시간을 계산한다.
         // 공격/회복 애니메이션 중에도 1.5초 타이머가 멈추지 않는다.
         if (state == MaidState.Chase ||
-            state == MaidState.Attack ||
             state == MaidState.Recovery)
         {
             if (!UpdateChaseVisibility())
@@ -688,6 +734,8 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         // 응시 시작 순간의 소음 위치를 고정
         gazeTargetPosition = lastSoundPosition;
+        NetworkGazeTarget = gazeTargetPosition;
+        IsHeadGazing = true;
 
         // 몸과 이동 정지
         agent.isStopped = true;
@@ -703,8 +751,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     private void UpdateGaze()
     {
         // 응시 중 새로운 소음이 발생해도 처음 저장한 위치만 계속 바라본다.
-        RotateHeadToward(gazeTargetPosition);
-
+        // 실제 Head 회전은 Animator 평가 이후 LateUpdate에서 적용한다.
         stateTimer -= Time.deltaTime;
 
         if (stateTimer <= 0f)
@@ -722,6 +769,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void StartInvestigation()
     {
+        IsHeadGazing = false;
         state = MaidState.Investigate;
 
         agent.isStopped = false;
@@ -806,6 +854,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void StartSoundChase()
     {
+        IsHeadGazing = false;
         state = MaidState.SoundChase;
 
         agent.isStopped = false;
@@ -929,6 +978,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (target == null)
             return;
 
+        IsHeadGazing = false;
         targetPlayer = target;
         lastKnownPlayerPosition = target.position;
 
@@ -1016,8 +1066,10 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
                 ? targetPlayer.position
                 : lastKnownPlayerPosition;
 
-            if (!TrySetSafeDestination(chaseDestination) && debugMode)
-                Debug.LogWarning("[Senior Maid] 추격 경로 갱신 실패: 기존 경로 유지", this);
+            if (!TrySetChaseDestination(chaseDestination) && debugMode)
+                Debug.LogWarning(
+                    "[Senior Maid] 추격 경로 갱신 실패: 추격 상태와 시야 판정 유지, 다음 갱신에서 재시도",
+                    this);
 
             destinationTimer = chaseUpdateInterval;
         }
@@ -1142,6 +1194,9 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void ReturnToPatrol()
     {
+        IsHeadGazing = false;
+        ReleaseAttackGrab();
+
         bool wasChasing =
             state == MaidState.Chase ||
             state == MaidState.Attack ||
@@ -1216,6 +1271,57 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         isDetouring = false;
         return agent.SetDestination(destination);
+    }
+
+    private bool TrySetChaseDestination(Vector3 targetPosition)
+    {
+        // 플레이어 Transform 원점이 NavMesh 위에 없을 수 있으므로
+        // 주변 NavMesh 좌표를 여러 반경으로 찾아 추격 목적지를 보정한다.
+        float[] sampleRadii = { sampleRadius, 1.5f, 2.5f, 4f };
+
+        for (int i = 0; i < sampleRadii.Length; i++)
+        {
+            if (!NavMesh.SamplePosition(
+                targetPosition,
+                out NavMeshHit hit,
+                sampleRadii[i],
+                agent.areaMask))
+                continue;
+
+            Vector3 candidate = hit.position;
+
+            // 선임메이드가 이동할 수 없는 금지 구역은 기존 우회 로직으로 처리한다.
+            if (TrySetSafeDestination(candidate))
+                return true;
+        }
+
+        // 플레이어 바로 아래에서 NavMesh를 찾지 못하면 마지막 위치 주변을
+        // 원형으로 탐색해 도달 가능한 가장 가까운 안전 지점을 찾는다.
+        const int sampleCount = 12;
+        const float ringRadius = 1.5f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float angle = i * (360f / sampleCount) * Mathf.Deg2Rad;
+            Vector3 offset = new Vector3(
+                Mathf.Cos(angle) * ringRadius,
+                0f,
+                Mathf.Sin(angle) * ringRadius);
+
+            Vector3 probe = targetPosition + offset;
+
+            if (!NavMesh.SamplePosition(
+                probe,
+                out NavMeshHit hit,
+                1f,
+                agent.areaMask))
+                continue;
+
+            if (TrySetSafeDestination(hit.position))
+                return true;
+        }
+
+        return false;
     }
 
     private bool PathCrossesForbiddenArea(Vector3 destination)
@@ -1428,7 +1534,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         float currentRange = expandedVision
             ? stage4VisionRange
-            : detectionRange;
+            : Mathf.Max(detectionRange, proximity360Range);
 
         float closestDistance = currentRange;
 
@@ -1459,7 +1565,11 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             if (distance > closestDistance)
                 continue;
 
-            if (!CanSeePlayer(player))
+            // 순찰 중에는 정면 시야가 기본이지만, 아주 가까운 거리에서는
+            // 뒤나 옆에 있는 플레이어도 인기척으로 감지한다.
+            bool closePresence = distance <= proximity360Range;
+
+            if (!CanSeePlayer(player, closePresence))
                 continue;
 
             closestDistance = distance;
@@ -1469,12 +1579,19 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         return closest;
     }
 
-    private bool CanSeePlayer(Transform target)
+    private bool CanSeePlayer(Transform target, bool closePresence360 = false)
     {
         if (target == null || !target.gameObject.activeInHierarchy)
             return false;
 
-        if (!IsValidMaidPosition(target.position))
+        bool activeChase =
+            state == MaidState.Chase ||
+            state == MaidState.Attack ||
+            state == MaidState.Recovery;
+
+        // 플레이어가 금지 구역 안으로 들어갔더라도 이미 시작된 추격의
+        // 시야 판정은 유지한다. 금지 구역 제한은 선임메이드의 이동 경로에 적용한다.
+        if (!activeChase && !IsValidMaidPosition(target.position))
             return false;
 
         Vector3 origin = transform.position + Vector3.up * eyeHeight;
@@ -1486,19 +1603,24 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             currentStage >= 4 && stage4VisionTimer > 0f;
 
         // 실제 추격·공격·회복 중에는 정면 시야각을 사용하지 않는다.
-        // 플레이어가 선임메이드 뒤로 돌아가도 감지 범위 안이면 계속 추적한다.
-        bool chase360Vision =
-            state == MaidState.Chase ||
-            state == MaidState.Attack ||
-            state == MaidState.Recovery;
+        // 추격 중에는 별도 360도 감지 거리(chaseVisionRange)를 적용한다.
+        bool chase360Vision = activeChase;
 
-        float currentRange = expanded ? stage4VisionRange : detectionRange;
+        // 순찰 중 closePresence360이 true인 경우에만 근거리 360도 인기척 감지.
+        float currentRange = chase360Vision
+            ? chaseVisionRange
+            : expanded
+                ? stage4VisionRange
+                : closePresence360
+                    ? proximity360Range
+                    : detectionRange;
 
         if (distance <= 0.001f || distance > currentRange)
             return false;
 
-        // 추격 중이 아니고 4단계 확장 시야도 아닐 때만 정면 시야각을 적용한다.
-        if (!expanded && !chase360Vision)
+        // 추격 중, 4단계 확장 시야, 근거리 인기척 감지일 때는
+        // 정면 시야각 제한을 적용하지 않는다.
+        if (!expanded && !chase360Vision && !closePresence360)
         {
             Vector3 horizontalDirection = target.position - transform.position;
             horizontalDirection.y = 0f;
@@ -1547,9 +1669,16 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (targetPlayer == null)
             return;
 
+        IsHeadGazing = false;
         state = MaidState.Attack;
         attackTimer = attackAnimationDuration;
         hasAppliedDamage = false;
+        grabbedPlayer = null;
+
+        Vector3 faceDirection = targetPlayer.position - transform.position;
+        faceDirection.y = 0f;
+        if (faceDirection.sqrMagnitude > 0.001f)
+            transform.rotation = Quaternion.LookRotation(faceDirection.normalized);
 
         agent.isStopped = true;
         agent.ResetPath();
@@ -1564,6 +1693,9 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         float elapsed =
             attackAnimationDuration - attackTimer;
 
+        if (!hasAppliedDamage && elapsed >= attackGrabTime)
+            TryGrabAttackTarget();
+
         if (!hasAppliedDamage && elapsed >= attackHitTime)
             ApplyAttackDamage();
 
@@ -1576,17 +1708,38 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         }
     }
 
+    private void TryGrabAttackTarget()
+    {
+        if (grabbedPlayer != null ||
+            targetPlayer == null ||
+            !targetPlayer.gameObject.activeInHierarchy)
+            return;
+
+        PlayerMovement movement = targetPlayer.GetComponent<PlayerMovement>();
+        if (movement == null)
+            movement = targetPlayer.GetComponentInParent<PlayerMovement>();
+
+        if (movement != null && runtimeGrabPoint != null &&
+            movement.BeginButlerGrab(runtimeGrabPoint))
+            grabbedPlayer = movement;
+    }
+
+    private void ReleaseAttackGrab()
+    {
+        if (grabbedPlayer != null)
+        {
+            grabbedPlayer.EndButlerGrab();
+            grabbedPlayer = null;
+        }
+    }
+
     private void ApplyAttackDamage()
     {
         if (targetPlayer == null ||
             !targetPlayer.gameObject.activeInHierarchy)
-            return;
-
-        if (!IsValidMaidPosition(targetPlayer.position) ||
-            Vector3.Distance(transform.position, targetPlayer.position)
-            > attackRange)
         {
             hasAppliedDamage = true;
+            ReleaseAttackGrab();
             return;
         }
 
@@ -1596,12 +1749,21 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (status == null)
         {
             hasAppliedDamage = true;
+            ReleaseAttackGrab();
             Debug.LogWarning("[Senior Maid] PlayerStatus를 찾지 못했습니다.", this);
             return;
         }
 
         hasAppliedDamage = true;
-        status.RPC_TakeDamage(attackDamage);
+
+        // 이 공격은 한 번 잡히면 체력을 모두 소진시킨다.
+        int lethalDamage = Mathf.Max(1, status.Health);
+        if (status.HasStateAuthority)
+            status.TakeDamage(lethalDamage);
+        else
+            status.RPC_TakeDamage(lethalDamage);
+
+        ReleaseAttackGrab();
     }
 
     private void UpdateRecovery()
@@ -1613,8 +1775,13 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         // 공격 후에도 시야를 새로 요구하지 않는다.
         // 기존 추격 대상이 살아 있고 활성 상태라면 추격을 이어간다.
+        PlayerStatus targetStatus = targetPlayer != null
+            ? targetPlayer.GetComponentInParent<PlayerStatus>()
+            : null;
+
         if (targetPlayer != null &&
-            targetPlayer.gameObject.activeInHierarchy)
+            targetPlayer.gameObject.activeInHierarchy &&
+            (targetStatus == null || !targetStatus.IsDead))
         {
             state = MaidState.Chase;
             agent.isStopped = false;
@@ -1641,13 +1808,23 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (direction.sqrMagnitude < 0.001f)
             return;
 
-        Quaternion rotation =
+        Quaternion targetRotation =
             Quaternion.LookRotation(direction.normalized);
 
-        headPivot.rotation = Quaternion.RotateTowards(
-            headPivot.rotation,
-            rotation,
+        // Animator가 매 프레임 본의 포즈를 다시 쓰므로, 회전 진행값은
+        // 별도로 누적하고 그 결과를 매 프레임 본에 적용한다.
+        if (!headRotationInitialized)
+        {
+            smoothedHeadRotation = headPivot.rotation;
+            headRotationInitialized = true;
+        }
+
+        smoothedHeadRotation = Quaternion.RotateTowards(
+            smoothedHeadRotation,
+            targetRotation,
             gazeTurnSpeed * Time.deltaTime);
+
+        headPivot.rotation = smoothedHeadRotation;
     }
 
     // =====================================================
@@ -1656,14 +1833,62 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private void SetAnimation(int value)
     {
-        if (animator == null ||
-            string.IsNullOrEmpty(animatorStateParameter))
+        if (animator == null)
             return;
 
-        int hash = Animator.StringToHash(animatorStateParameter);
+        if (HasAnimatorParameter(
+            animatorStateParameter,
+            AnimatorControllerParameterType.Int))
+        {
+            int stateHash = Animator.StringToHash(animatorStateParameter);
+            if (animator.GetInteger(stateHash) != value)
+                animator.SetInteger(stateHash, value);
+        }
 
-        if (animator.GetInteger(hash) != value)
-            animator.SetInteger(hash, value);
+        if (HasAnimatorParameter(
+            walkingParameter,
+            AnimatorControllerParameterType.Bool))
+        {
+            animator.SetBool(
+                Animator.StringToHash(walkingParameter),
+                value == moveState);
+        }
+
+        if (HasAnimatorParameter(
+            chasingParameter,
+            AnimatorControllerParameterType.Bool))
+        {
+            animator.SetBool(
+                Animator.StringToHash(chasingParameter),
+                value == chaseState);
+        }
+
+        if (value == attackState &&
+            HasAnimatorParameter(
+                attackTriggerParameter,
+                AnimatorControllerParameterType.Trigger))
+        {
+            int attackHash = Animator.StringToHash(attackTriggerParameter);
+            animator.ResetTrigger(attackHash);
+            animator.SetTrigger(attackHash);
+        }
+    }
+
+    private bool HasAnimatorParameter(
+        string parameterName,
+        AnimatorControllerParameterType parameterType)
+    {
+        if (animator == null || string.IsNullOrEmpty(parameterName))
+            return false;
+
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.name == parameterName &&
+                parameter.type == parameterType)
+                return true;
+        }
+
+        return false;
     }
 
     // =====================================================
@@ -1710,6 +1935,12 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(transform.position, detectionRange);
+
+        Gizmos.color = Color.magenta;
+        Gizmos.DrawWireSphere(transform.position, proximity360Range);
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, chaseVisionRange);
 
         Vector3 left = Quaternion.Euler(
             0f, -fieldOfViewAngle * 0.5f, 0f) * transform.forward;

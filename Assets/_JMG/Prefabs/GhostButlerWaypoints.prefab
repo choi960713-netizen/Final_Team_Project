@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 1124611111118775362}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -67.54, y: 0.1026, z: -55.82}
+  m_LocalPosition: {x: -64.34, y: 0.1026, z: -48.32}
   m_LocalScale: {x: 3.3000023, y: 3.3000002, z: 3.3000023}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -56,7 +56,38 @@ Transform:
   m_GameObject: {fileID: 1956010882679148954}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -31.18, y: 0.1026, z: -45.47}
+  m_LocalPosition: {x: -47.78, y: 0.1026, z: -44.28}
+  m_LocalScale: {x: 3.3000023, y: 3.3000002, z: 3.3000023}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3236290933507232011}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2189467733344645035
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5077212355440103417}
+  m_Layer: 11
+  m_Name: GhostButlerWaypoint_05
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5077212355440103417
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2189467733344645035}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -32.67, y: 0.1026, z: -41.25}
   m_LocalScale: {x: 3.3000023, y: 3.3000002, z: 3.3000023}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -87,7 +118,38 @@ Transform:
   m_GameObject: {fileID: 2500519148925700062}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -67.54, y: 0.1026, z: -65.378}
+  m_LocalPosition: {x: -62, y: 0.1026, z: -41.81}
+  m_LocalScale: {x: 3.3000023, y: 3.3000002, z: 3.3000023}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3236290933507232011}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2753228501341603717
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8675178277124391194}
+  m_Layer: 11
+  m_Name: GhostButlerWaypoint_04
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8675178277124391194
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2753228501341603717}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -39.02, y: 0.1026, z: -45.06}
   m_LocalScale: {x: 3.3000023, y: 3.3000002, z: 3.3000023}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -197,8 +259,39 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 13.158922, y: 6.879037, z: 30.801994}
-  m_Center: {x: -3.382905, y: 2.9395185, z: 2.491867}
+  m_Size: {x: 13.158922, y: 6.879037, z: 18.074223}
+  m_Center: {x: -3.382905, y: 2.9395185, z: -3.8720188}
+--- !u!1 &7028749150461543876
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3551930731957159181}
+  m_Layer: 11
+  m_Name: GhostButlerWaypoint_06
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3551930731957159181
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7028749150461543876}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -54.91, y: 0.1026, z: -47.76}
+  m_LocalScale: {x: 3.3000023, y: 3.3000002, z: 3.3000023}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3236290933507232011}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7042300437300165806
 GameObject:
   m_ObjectHideFlags: 0
@@ -231,6 +324,9 @@ Transform:
   - {fileID: 659053481018010048}
   - {fileID: 9140946251359207965}
   - {fileID: 7588090636575163301}
+  - {fileID: 8675178277124391194}
+  - {fileID: 5077212355440103417}
+  - {fileID: 3551930731957159181}
   - {fileID: 9211511500864598611}
   - {fileID: 8445267196011739683}
   m_Father: {fileID: 0}

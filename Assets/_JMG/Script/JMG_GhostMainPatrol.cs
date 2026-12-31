@@ -2,7 +2,7 @@
 using UnityEngine.AI;
 using System.Collections.Generic;
 
-public class JMG_Ghost02Patrol : MonoBehaviour
+public class JMG_GhostMainPatrol : MonoBehaviour
 {
     [Header("Main Hall")]
     [SerializeField] private BoxCollider mainHallArea;
