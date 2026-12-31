@@ -259,6 +259,9 @@ namespace KTS
         }
 
         private bool calledPlayer;
+        private string lastFloorOffer;
+        private bool floorNotice, clueShown;
+        private FloorStage previousFloor;
 
         internal void Refresh(TruckDelivery truck, TMP_Text sample, bool looking, bool atEntrance)
         {
@@ -285,6 +288,7 @@ namespace KTS
                 var done = index > lastIndex ? truck.QuestAt(index - 1) : null;
                 if (done != null || active && quest != null)
                 {
+                    floorNotice = false;
                     var q = done ?? quest;
                     noticeTitle = q.title;
                     noticeBody = q.Dialogue(done != null ? q.complete : count >= q.Goal ? q.ready : q.progress,
@@ -306,13 +310,44 @@ namespace KTS
                 until = Time.unscaledTime + 5f;
                 changed = true;
             }
+            var floor = StoryQuestManager.For(truck.Runner);
+            string offer = looking && floor ? floor.FloorOffer(truck) : null;
+            bool clue = floor && floor.BasementClue;
+            var stage = floor ? floor.SecondFloorStage : FloorStage.Inactive;
+            changed |= offer != lastFloorOffer;
+            if (looking && floor && ((clue && !clueShown) ||
+                (stage == FloorStage.Entry && previousFloor == FloorStage.Inactive) ||
+                (stage == FloorStage.MasterRoom && previousFloor == FloorStage.FindMasterKey)))
+            {
+                floorNotice = true;
+                noticeTitle = clue ? "저택의 비밀" : "추가 의뢰";
+                noticeBody = clue ? "지하실 문을 열려면 집사의 허리춤에 있는 열쇠 꾸러미를 확인하세요." :
+                    stage == FloorStage.Entry ? "동관 계단의 양문을 열고 2층 하인 숙소 1에서 락픽을 찾으세요." :
+                    "대형 초상화에 붙어 있던 주인의 방 열쇠를 받았습니다.";
+                noticeFooter = clue ? "지하실 단서 획득" : GameKeys.Prompt("[I] 퀘스트 아이템 확인");
+                until = Time.unscaledTime + 4f;
+                changed = true;
+            }
+            clueShown = clue;
+            previousFloor = stage;
+            lastFloorOffer = offer;
             if (looking && !active && index == 0) until = 0f;
-            bool notice = Time.unscaledTime < until && (!looking || !active);
+            bool notice = Time.unscaledTime < until && (!looking || !active || floorNotice);
             if (!looking && !notice) { Hide(); return; }
             if (!panel) Build(sample);
             else if (panel.gameObject.activeSelf && !changed && showingNotice == notice) return;
             showingNotice = notice;
             if (!panel.gameObject.activeSelf) panel.gameObject.SetActive(true);
+            if (offer != null)
+            {
+                panel.sizeDelta = new Vector2(panel.sizeDelta.x, 178f);
+                footer.rectTransform.offsetMin = new Vector2(24, -164);
+                heading.text = "오퍼레이터   |   추가 의뢰";
+                body.text = stage == FloorStage.Inactive ? "2층에 추가 작업이 있어요. 출입 열쇠를 받아 가세요." :
+                    stage == FloorStage.FindMasterKey ? "그림 뒤에서 열쇠가 나왔어요." : "쪽지를 전부 찾으셨군요. 지하실 이야기를 들려드릴게요.";
+                footer.text = GameKeys.Prompt("[E] " + offer);
+                return;
+            }
             heading.text = "오퍼레이터   |   " + (notice ? noticeTitle : quest?.title ?? "업무 종료");
             if (!notice && quest != null && (quest.Money > 0 || quest.XP > 0))
                 heading.text += "     |     " + quest.RewardText();

@@ -1,5 +1,6 @@
 using Fusion;
 using TMPro;
+using UnityEngine.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,6 +33,37 @@ namespace KTS
         private readonly MaidRoomHUD maidHUD = new();
         private readonly StoryQuestHUD storyHUD = new();
         private bool lookingAtOperator;
+        private TMP_Text boyText;
+        private Image boyPanel;
+
+        private void UpdateBoyDialogue(bool available)
+        {
+            string message = null;
+            if (available && !lookingAtOperator && StoryQuestManager.For(runner) is StoryQuestManager story)
+                message = story.BoyMessage(playerInteraction, InteractionRay(), interactionDistance);
+            if (string.IsNullOrEmpty(message))
+            {
+                if (boyPanel) boyPanel.gameObject.SetActive(false);
+                return;
+            }
+            if (!boyPanel)
+            {
+                boyPanel = new GameObject("BoyDialogue", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                boyPanel.raycastTarget = false;
+                boyPanel.color = new Color32(22, 29, 31, 243);
+                var rect = boyPanel.rectTransform;
+                rect.SetParent(interactionText.canvas.transform, false);
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, 1f);
+                rect.anchoredPosition = new Vector2(0, -32);
+                boyText = OperatorDialogue.Label(rect, "Request", interactionText, 10, 132, 25, new Color32(245, 225, 186, 255));
+            }
+            boyPanel.gameObject.SetActive(true);
+            float height = message.Contains("\n") ? 158 : 64;
+            float width = ((RectTransform)boyPanel.rectTransform.parent).rect.width;
+            boyPanel.rectTransform.sizeDelta = new Vector2(Mathf.Min(890, width * .74f), height);
+            boyText.rectTransform.offsetMin = new Vector2(24, 10 - height);
+            boyText.text = GameKeys.Prompt(message);
+        }
 
         private void ShowBoards(EntranceBarricade boards, Collider plank, Vector3 hit)
         {
@@ -210,6 +242,7 @@ namespace KTS
             else diningHUD.Hide();
             UpdateEntranceTip(available && GameOptionManager.ShowTutorial);
             UpdateRescueNotice(available);
+            UpdateBoyDialogue(available);
             if (rescueNotice && rescueNotice.enabled) rescueNotice.text = GameKeys.Prompt(rescueNotice.text);
             if (boardRing && boardRing.enabled != showBoardProgress)
                 boardRing.enabled = showBoardProgress;
@@ -363,6 +396,15 @@ namespace KTS
             }
 
             bool hitSomething = Physics.Raycast(ray, out RaycastHit hit, interactionDistance, interactionMask, QueryTriggerInteraction.Ignore);
+            var floor = StoryQuestManager.For(runner);
+            int pickup = floor ? floor.AimFloorItem(ray, hitSomething ? Mathf.Min(hit.distance, interactionDistance) : interactionDistance) : -1;
+            if (pickup >= 0)
+            {
+                SetOutline(null);
+                itemInfoText.text = "";
+                interactionText.text = "[E] " + floor.ItemName(pickup) + " 줍기";
+                return;
+            }
             if (playerInteraction.QuestTruck is TruckDelivery truck && truck.LookingAtOperator(ray, interactionDistance, hit))
             {
                 lookingAtOperator = true;
@@ -373,6 +415,13 @@ namespace KTS
             }
             if (hitSomething)
             {
+                if (floor && floor.GateHint(hit.collider, playerInteraction.Object) is string gate)
+                {
+                    SetOutline(null);
+                    itemInfoText.text = "";
+                    interactionText.text = gate;
+                    return;
+                }
                 var butler = ButlerRoomStory.For(runner);
                 if (!playerInteraction.HeldItem && (MJS.Candle.PromptFor(hit.collider) ??
                     butler?.StorageHint(hit.collider, playerInteraction) ??
@@ -589,6 +638,7 @@ namespace KTS
 
         private void OnDisable()
         {
+            if (boyPanel) boyPanel.gameObject.SetActive(false);
             documents.Dispose();
             if (rescueNotice) rescueNotice.enabled = false;
             if (questItemLabel) questItemLabel.enabled = false;
