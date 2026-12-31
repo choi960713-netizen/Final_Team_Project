@@ -157,6 +157,7 @@ namespace KTS
             }
 
             gameplayInput.Buttons.Set(PlayerButton.PushHeld, mouse.leftButton.isPressed);
+            gameplayInput.Buttons.Set(PlayerButton.CutPortrait, keyboard.xKey.isPressed);
             if (mouse.leftButton.wasPressedThisFrame)
             {
                 var local = PlayerStatus.Local;

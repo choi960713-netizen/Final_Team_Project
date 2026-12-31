@@ -146,6 +146,16 @@ namespace KTS
         [Networked] public NetworkObject Carrier { get; private set; }
         [Networked] public NetworkBool IsCarried { get; private set; }
         [Networked] public NetworkBool IsFalling { get; private set; }
+        [Networked] public int PortraitRoom { get; internal set; }
+        internal NetworkObject LastPortraitCarrier { get; private set; }
+        internal void RuinPortrait()
+        {
+            if (HasStateAuthority && (PortraitRoom > 0 || IsBedroomPortrait)) Durability = 0;
+        }
+        internal bool CanCutPortrait => (PortraitRoom > 0 || IsBedroomPortrait) && !ReservedForStory &&
+            !IsCarried && !IsFalling && !IsPickingUp && !IsRhythmActive && !Carrier && !SecondCarrier &&
+            pushLock.ExpiredOrNotRunning(Runner);
+
         [Networked] public int Durability { get; private set; }
         [Networked] private float FallSpeed { get; set; }
         [Networked] private float SoloDragWearRemainder { get; set; }
@@ -320,6 +330,7 @@ namespace KTS
             pusher = null;
             pendingCurse = false;
             noiseCarrier = null;
+            LastPortraitCarrier = null;
             originalPosition = transform.position;
             originalRotation = transform.rotation;
 
@@ -345,7 +356,7 @@ namespace KTS
                                   roll < 90 ? rng.Next(50, 76) : rng.Next(76, 101);
                     condition = Mathf.Clamp(sampled, low, high);
                 }
-                Durability = startsBroken ? 0 : Mathf.Max(1, Mathf.RoundToInt(MaxDurability * condition / 100f));
+                Durability = PortraitRoom > 0 ? MaxDurability : startsBroken ? 0 : Mathf.Max(1, Mathf.RoundToInt(MaxDurability * condition / 100f));
                 PickupStartTick = 0;
                 pickupGrace = TickTimer.None;
                 SoloDragWearRemainder = 0f;
@@ -358,6 +369,7 @@ namespace KTS
 
         // 물건 들기
         internal bool ReservedForStory { get; set; }
+        internal bool IsBedroomPortrait { get; set; }
 
         public bool TryPickup(NetworkObject player)
         {
@@ -373,6 +385,7 @@ namespace KTS
             if (IsCarried || !player.TryGetComponent(out PlayerInteraction interaction)) return false;
             Transform point = interaction.HoldPoint;
             if (point == null) return false;
+            if (PortraitRoom > 0) LastPortraitCarrier = player;
             BeginPickup(point.position, point.rotation, point);
             Carrier = player;
             IsCarried = true;
@@ -411,6 +424,7 @@ namespace KTS
 
             if (Carrier == null)
             {
+                if (IsBedroomPortrait) LastPortraitCarrier = player;
                 FirstGripEnd = (int)gripEnd;
                 FirstGripAlong = along;
                 SoloBaseRotation = LevelRotation();
@@ -1568,6 +1582,11 @@ namespace KTS
             if (!HasStateAuthority || EntranceStatue || damage <= 0 || IsBroken) return;
 
             Durability = Mathf.Max(0, Durability - damage);
+            if (IsBedroomPortrait && LastPortraitCarrier && LastPortraitCarrier.IsValid)
+                StoryQuestManager.For(Runner)?.BedroomImpact(this, LastPortraitCarrier);
+            if (PortraitRoom > 0 && LastPortraitCarrier && LastPortraitCarrier.IsValid &&
+                StoryQuestManager.For(Runner) is StoryQuestManager story)
+                story.PortraitImpact(this, LastPortraitCarrier);
 
             print($"{itemName} 손상 : -{damage} / 남은 내구도 : {Durability}");
 

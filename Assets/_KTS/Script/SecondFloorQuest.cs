@@ -62,12 +62,17 @@ namespace KTS
         internal string FloorProgress => SecondFloorStage switch
         {
             FloorStage.Entry => "2층 출입문 열기",
+            FloorStage.West when !DoorOpened(FloorDoor.West) => "강화 락픽으로 2층 서관 문 열기",
+            FloorStage.West when FloorItems[(int)FloorItem.UpperHallKey].State == 2 => "서재 열쇠로 2층 중앙홀 문 열기",
+            FloorStage.West when FloorItems[(int)FloorItem.UpperHallKey].Revision > 1 => "떨어진 2층 중앙홀 열쇠 회수",
             FloorStage.West => "서재에서 2층 중앙홀 열쇠 찾기",
             FloorStage.SearchQuarters => "하인 숙소 락픽 찾기",
             FloorStage.MeetBoy => BoyStep == 0 ? "동관 화장실 열기" : "도련님에게 다가가기",
             FloorStage.FollowBoy => BoyInLounge ? "도련님 의뢰 수락" : BoyAtDoor ? "여가실 문 열기" : "도련님 따라가기",
             FloorStage.Portraits => $"초상화   {PortraitCount} / {requiredPortraits}",
-            FloorStage.LastPortrait => "마지막 초상화",
+            FloorStage.LastPortrait when !DoorOpened(FloorDoor.Bedroom) => "부인의 침실 열쇠로 문 열기",
+            FloorStage.LastPortrait when PortraitGhostCount == 0 => "침실의 대형 초상화 조사",
+            FloorStage.LastPortrait => "대형 초상화 훼손 또는 원본 배송",
             FloorStage.FindMasterKey => FinalLoaded ? "오퍼레이터에게 열쇠 받기" : "훼손된 그림 조사",
             FloorStage.MasterRoom => "저택 주인의 방 수색",
             FloorStage.HallReady => "1층 중앙홀 진입 가능",
@@ -187,6 +192,7 @@ namespace KTS
 
         internal string GateHint(Collider hit, NetworkObject actor)
         {
+            if (HallHint(hit, actor) is string hint) return hint;
             int i = GateIndex(hit);
             if (i < 0) return null;
             var door = floorGates[i].kind;
@@ -203,6 +209,7 @@ namespace KTS
         // 등록된 잠금 문에만 적용한다. 잠금 해제와 문 열기를 같은 E 입력으로 처리한다.
         internal bool UseFloorGate(RaycastHit hit, PlayerInteraction player, float range)
         {
+            if (UseHallGate(hit, player, range)) return true;
             int i = GateIndex(hit.collider);
             NetworkObject actor = player.Object;
             if (i < 0) return false;
@@ -214,6 +221,9 @@ namespace KTS
             var mansion = hit.collider.GetComponentInParent<MansionDoorInteract>();
             if (!mansion || !mansion.TryToggle(player, hit)) return true;
             OpenFloorDoors |= 1UL << i;
+            if (door == FloorDoor.Bedroom)
+                for (int j = 0; j < floorGates.Length && j < 64; j++)
+                    if (floorGates[j]?.kind == FloorDoor.Bedroom) OpenFloorDoors |= 1UL << j;
             if (door == FloorDoor.Entry && SecondFloorStage == FloorStage.Entry) SecondFloorStage = FloorStage.SearchQuarters;
             if (door == FloorDoor.UpperHall && SecondFloorStage == FloorStage.West) SecondFloorStage = FloorStage.Portraits;
             if (door == FloorDoor.Bathroom && !waitForBoyEncounter) BoyEncountered();
@@ -262,17 +272,18 @@ namespace KTS
             return true;
         }
 
-        public bool FinishLargePortrait(NetworkObject actor, bool defaced)
+        internal bool DefaceBedroomPortrait(NetworkObject actor, CarryableItem item)
         {
-            if (!FloorHost || !Living(actor) || SecondFloorStage != FloorStage.LastPortrait ||
-                !DoorOpened(FloorDoor.Bedroom) || (defaced && !OwnsFloorItem(actor, FloorItem.CarvingTool))) return false;
-            FinalDefaced = defaced;
-            FinalLoaded = !defaced;
+            if (!FloorHost || !Living(actor) || !CanCutBedroom(item) ||
+                !OwnsFloorItem(actor, FloorItem.CarvingTool)) return false;
+            item.RuinPortrait();
+            item.ReservedForStory = true;
+            FinalDefaced = true;
             SecondFloorStage = FloorStage.FindMasterKey;
             return true;
         }
 
-        public void InspectRuinedPortrait(GameObject actor)
+        private void InspectRuinedPortrait(GameObject actor)
         {
             if (FloorHost && SecondFloorStage == FloorStage.FindMasterKey && FinalDefaced &&
                 actor && actor.TryGetComponent(out NetworkObject player) && Living(player)) AwardMasterKey(player);
@@ -382,9 +393,12 @@ namespace KTS
 
         private void TickFloor()
         {
+            TickBedroom();
             if (SecondFloorStage == FloorStage.Inactive) return;
             TickBoy();
+            SpawnHallPortraits();
             TickPatrol();
+            ApplyHallGates();
             foreach (var src in floorSources)
                 if (src != null && src.point && SourceReady(src.item) && SecondFloorStage >= src.from &&
                     FloorItems[(int)src.item].State == 0)
@@ -461,6 +475,8 @@ namespace KTS
 
         private void RenderFloor()
         {
+            RenderBedroom();
+            RenderHallGates();
             RenderBoy();
             if (presentedPatrol != (bool)PatrolActive)
             {
@@ -491,7 +507,8 @@ namespace KTS
                     marker.transform.localScale = new Vector3(.17f, .12f, .17f);
                     var material = marker.GetComponent<Renderer>().material;
                     material.color = new Color32(229, 179, 91, 255);
-                    if (i == (int)FloorItem.Lockpick && material.HasProperty("_EmissionColor"))
+                    if ((i == (int)FloorItem.Lockpick || i == (int)FloorItem.CarvingTool ||
+                         i == (int)FloorItem.UpperHallKey) && material.HasProperty("_EmissionColor"))
                     {
                         material.EnableKeyword("_EMISSION");
                         material.SetColor("_EmissionColor", new Color(.72f, .38f, .07f));
@@ -505,6 +522,11 @@ namespace KTS
         private void ClearFloor()
         {
             presentedPatrol = null;
+            spawnedPortraits = 0;
+            portraitRetry = default;
+            portraitWarning = false;
+            ClearBedroom();
+            ClearHallGates();
             ClearBoy();
             shownStage = -1;
             foreach (var marker in floorMarkers)

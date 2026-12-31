@@ -63,6 +63,42 @@ public class CSW_GridMapGenerator : MonoBehaviour
     [SerializeField] private int generatedPillarCount;
 
     private Transform generatedRoot;
+    // Generated_GridWalls 로컬 좌표. 방은 1부터, 복도는 0, 내부 문은 side가 null.
+    public Transform GeneratedWalls => generatedRoot;
+
+    // ReadGeneratedDoors와 같은 방 번호(1부터), GeneratedWalls 로컬 X/Z 경계.
+    public bool TryGetRoomRect(int room, out Rect bounds)
+    {
+        bounds = default;
+        if (!generatedRoot || room < 1 || room > rooms.Count) return false;
+        var r = rooms[room - 1];
+        float half = gridSize * cellSize * .5f;
+        bounds = new Rect(r.xMin * cellSize - half, r.yMin * cellSize - half,
+            r.width * cellSize, r.height * cellSize);
+        return true;
+    }
+
+    public IEnumerable<(Vector3 point, bool normalX, Side? side, int room)> ReadGeneratedDoors()
+    {
+        if (!generatedRoot) yield break;
+        float half = gridSize * cellSize * .5f;
+        for (int edge = 0; edge <= gridSize; edge++)
+        for (int cell = 0; cell < gridSize; cell++)
+        {
+            float boundary = edge * cellSize - half;
+            float center = (cell + .5f) * cellSize - half;
+            int lo = Mathf.Max(edge - 1, 0), hi = Mathf.Min(edge, gridSize - 1);
+            if (doorsX[edge, cell] && HasWallX(edge, cell))
+                yield return (new Vector3(boundary, 0, center), true,
+                    edge == 0 ? Side.West : edge == gridSize ? Side.East : (Side?)null,
+                    Mathf.Max(cells[lo, cell], cells[hi, cell]));
+            if (doorsZ[cell, edge] && HasWallZ(cell, edge))
+                yield return (new Vector3(center, 0, boundary), false,
+                    edge == 0 ? Side.South : edge == gridSize ? Side.North : (Side?)null,
+                    Mathf.Max(cells[cell, lo], cells[cell, hi]));
+        }
+    }
+
     private bool networkControlled;
 
     // 외부 동기화 컴포넌트가 연결되면 로컬 랜덤 생성은 금지한다.
