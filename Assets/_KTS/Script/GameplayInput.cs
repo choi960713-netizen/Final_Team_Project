@@ -14,7 +14,8 @@ namespace KTS
         ItemAction,
         PushHeld,
         VoiceNoise,
-        HoldCrouch
+        HoldCrouch,
+        CutPortrait
     }
 
     public struct GameplayInput : INetworkInput

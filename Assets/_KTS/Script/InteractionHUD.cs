@@ -471,6 +471,35 @@ namespace KTS
                     inspectedItem = item;
                     ShowItemInfo(item);
 
+                    if (floor && floor.BedroomHint(item) is string bedroomHint)
+                    {
+                        itemInfoText.text = floor.FinalDefaced ? "훼손된 대형 초상화 · 0 G" : "부인의 대형 초상화";
+                        interactionText.text = bedroomHint;
+                        return;
+                    }
+                    if (floor && floor.CanCutBedroom(item))
+                    {
+                        itemInfoText.text = "부인의 대형 초상화\n" + itemInfoText.text;
+                        float duration = floor.BedroomCutDuration;
+                        interactionText.text = playerInteraction.CuttingRoom == -1
+                            ? $"[X] 훼손 중  {playerInteraction.CuttingSeconds:0.0} / {duration:0.#}초"
+                            : floor.OwnsFloorItem(playerInteraction.Object, FloorItem.CarvingTool)
+                                ? $"[E] 원본 운반  [X 유지] 훼손 ({duration:0.#}초)"
+                                : "[E] 원본 운반  ·  훼손하려면 조각용 나이프 필요";
+                        return;
+                    }
+                    if (floor && floor.PendingPortrait(item))
+                    {
+                        itemInfoText.text = $"<color=#FFD379>목표 초상화 · {item.PortraitRoom}번 방</color>\n" + itemInfoText.text;
+                        if (playerInteraction.CuttingRoom == item.PortraitRoom)
+                            interactionText.text = $"[X] 훼손 중  {playerInteraction.CuttingSeconds / floor.CutDuration:P0}";
+                        else
+                            interactionText.text = floor.OwnsFloorItem(playerInteraction.Object, FloorItem.CarvingTool)
+                                ? $"[E] 원본 운반  [X 유지] 훼손 ({floor.CutDuration:0.#}초)"
+                                : "[E] 원본 운반  ·  훼손하려면 조각용 나이프 필요";
+                        return;
+                    }
+
                     if (item.Size == ItemSize.Large)
                     {
                         if (!item.CanGrip(playerInteraction.Object, out var face, out _))

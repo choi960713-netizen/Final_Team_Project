@@ -482,10 +482,51 @@ namespace KTS
             }
         }
 
+        [Networked] internal int CuttingRoom { get; private set; }
+        [Networked] internal float CuttingSeconds { get; private set; }
+        private int lastCutTick;
+
+        private bool CutPortrait(GameplayInput input)
+        {
+            if (input.Buttons.IsSet(PlayerButton.CutPortrait) && !HeldItem && !Shelter &&
+                !ActionActive && !DeathView.Eliminated(this) && BoardHoldTime <= 0f &&
+                TryRaycastInteraction(input.LookRotation, out var hit) && hit.distance <= interactionDistance &&
+                hit.collider.GetComponentInParent<CarryableItem>() is CarryableItem item &&
+                item.Object && item.Object.IsValid && item.CanCutPortrait &&
+                StoryQuestManager.For(Runner) is StoryQuestManager story && (story.PendingPortrait(item) || story.CanCutBedroom(item)) &&
+                story.OwnsFloorItem(Object, FloorItem.CarvingTool))
+            {
+                int tick = (int)Runner.Tick;
+                // 일반 그림은 방 번호 1~8, 침실 그림은 -1, 대기 중은 0.
+                bool bedroom = item.IsBedroomPortrait;
+                int target = bedroom ? -1 : item.PortraitRoom;
+                if (CuttingRoom != target || tick - lastCutTick != 1) CuttingSeconds = 0;
+                lastCutTick = tick;
+                CuttingRoom = target;
+                CuttingSeconds += Runner.DeltaTime;
+                if (CuttingSeconds >= (bedroom ? story.BedroomCutDuration : story.CutDuration))
+                {
+                    if (bedroom) story.DefaceBedroomPortrait(Object, item);
+                    else if (story.RecordFloorPortrait(target - 1, Object, true))
+                    {
+                        item.RuinPortrait();
+                        Runner.Despawn(item.Object);
+                    }
+                    CuttingRoom = 0;
+                    CuttingSeconds = 0;
+                }
+                return true;
+            }
+            CuttingRoom = 0;
+            CuttingSeconds = 0;
+            return false;
+        }
+
         public void ProcessInput(GameplayInput input, NetworkButtons previousButtons)
         {
             if (!HasStateAuthority) return;
             if (cameraRoot == null || holdPoint == null) return;
+            if (CutPortrait(input)) return;
 
             // 구조 입력만 소비한다. 들고 있는 물건의 위치 갱신은 계속한다.
             if (input.Buttons.IsSet(PlayerButton.Interact) && StoryQuestManager.For(Runner) is StoryQuestManager rescue &&
@@ -565,6 +606,7 @@ namespace KTS
             {
                 var aim = new Ray(cameraRoot.position, Quaternion.Euler(input.LookRotation.x, input.LookRotation.y, 0f) * Vector3.forward);
                 float range = hitSomething ? Mathf.Min(hit.distance, interactionDistance) : interactionDistance;
+                if (hitSomething && floor.InspectBedroom(this, hit, interactionDistance)) return;
                 if (floor.TalkToBoy(this, aim, range) || floor.PickupFloorItem(Object, aim, range)) return;
             }
             if (!HeldItem && !Shelter && QuestTruck is TruckDelivery truck &&

@@ -311,6 +311,9 @@ namespace KTS
 
                 // 운반 중이거나 협동 운반 대기 중인 물건 제외
                 if (item.IsCarried || heldItems.Contains(item)) continue;
+                if (item.PortraitRoom > 0 && item.IsFalling) continue;
+                if (item.IsBedroomPortrait && (item.ReservedForStory || item.IsFalling || item.Carrier ||
+                    item.SecondCarrier || item.IsRhythmActive || !item.CanReceiveCargo)) continue;
 
                 // 콜라이더 중심이 실제 적재 구역 내부인지 확인
                 Vector3 localCenter = cargoZone.transform.InverseTransformPoint(hit.bounds.center);
@@ -335,6 +338,7 @@ namespace KTS
                 // 동일한 이삿짐 중복 계산 방지
                 if (!loadedItems.Add(item)) continue;
                 // 첫 실제 적재 이후 꺼내서 다시 운반해도 기여도를 추가하지 않는다.
+                if (item.PortraitRoom > 0) StoryQuestManager.For(Runner)?.LoadHallPortrait(item);
                 item.Progress.loaded = true;
 
                 CargoCount++;
@@ -428,6 +432,10 @@ namespace KTS
                 else QuestCount = quest.Advance(QuestCount, deliveredCount, small, medium, large, earnedMoney);
             }
             experience.Commit(Runner, shipment);
+            // 적재함 조회가 아닌 실제 정산 성공 후, Despawn 전에만 열쇠 수령을 허용한다.
+            foreach (var cargo in loadedItems)
+                if (cargo && cargo.IsBedroomPortrait)
+                    StoryQuestManager.For(Runner)?.CommitBedroomDelivery(cargo);
 
             print($"기존 수익 : {previousMoney:N0}원");
             print($"배송 수익 : {earnedMoney:N0}원");

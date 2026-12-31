@@ -93,7 +93,7 @@ OperatorQuest의 팀 배송 의뢰와 StoryQuestManager의 저택 스토리는 �
 
 MainScene → West Wing Story → StoryQuestManager에서 설정한다. SecondFloorQuest.cs와 FloorPatrol.cs는 같은 컴포넌트의 부분 클래스다. 2단계 동관 입구·화장실·여가실과 숙소 락픽은 아래와 같이 배치했다. 이후 구역과 팀원 연출은 미연결이다. v0.1에서 개인 아이템과 단계 enum이 바뀌었으므로 이전 테스트용 Inspector 선택값은 다시 확인한다.
 
-- 기존 첫 배송 의뢰 수락 뒤 오퍼레이터에게 다시 E를 눌러 출입 열쇠를 받는다. 선행 이벤트 ID를 지정하면 해당 1층 이벤트 완료가 추가로 필요하다. 2층 잠금 문에는 실제 MansionDoorInteract 문짝 본을 지정한다. 양문은 한 쪽만 넣고, 중앙홀의 서로 다른 세 입구는 각각 UpperHall로 지정한다.
+- 기존 첫 배송 의뢰 수락 뒤 오퍼레이터에게 다시 E를 눌러 출입 열쇠를 받는다. 선행 이벤트 ID를 지정하면 해당 1층 이벤트 완료가 추가로 필요하다. 2층 잠금 문에는 실제 MansionDoorInteract 문짝 본을 지정한다. 양문은 한 쪽만 넣고, MainScene 중앙홀은 랜덤 생성기에서 문을 읽으므로 floorGates에 중복 등록하지 않는다.
 - 단계 순서는 Inactive → Entry → SearchQuarters → MeetBoy → FollowBoy → West → Portraits → LastPortrait → FindMasterKey → MasterRoom → HallReady다. Entry 문을 연 후 하인 숙소에서 Lockpick을 줍고 Bathroom 개방 후 BoyEncountered()를 거쳐 Lounge를 열 수 있다. 여가실 안에서 락픽 소지자가 도련님을 바라보고 E로 수락하면 Host에서 AcceptBoyRequest()를 호출한다. 강화는 전달·사망 후에도 같은 락픽에 유지된다.
 - 개인 아이템 배치는 Lockpick, Toy(기존 선택 의뢰), CarvingTool(선택 나이프), UpperHallKey(서재), HallKey(주인 방)만 지정한다. 다른 열쇠는 진행 보상이다. I → 퀘스트 아이템에서 전달·드롭하며 E로 회수한다. 출입구 종류는 Entry, Bathroom, Lounge, West, UpperHall, InnerRoom, Bedroom, Master, LowerHall이다.
 - Required Portraits는 대형을 제외한 목표 수다. Required Notes에는 마지막 쪽지도 포함한다. 둘 다 임시 1이며 0부터 연속 인덱스를 사용한다. Host에서 일반 처리 확정 시 RecordFloorPortrait(index, actor, defaced), 대형은 FinishLargePortrait(actor, defaced)를 호출한다. 적재는 false, 나이프 훼손은 true다. 훼손 대형은 InspectRuinedPortrait(actor), 적재 대형은 오퍼레이터에게 E로 주인의 방 열쇠를 받는다. ReadFloorNote로 전부 기록한 뒤 오퍼레이터에게 말을 걸어 BasementClue를 얻는다. 4쪽 표와 9·12쪽 설명이 달라 후자를 적용했다.
@@ -103,8 +103,28 @@ MainScene → West Wing Story → StoryQuestManager에서 설정한다. SecondFl
 ## 2층 2단계 — MainScene 동관 경로
 
 - 첫 배송 의뢰를 받고 다시 E를 누르면 오퍼레이터가 개인 출입 열쇠를 지급한다. 완료 보고가 있으면 먼저 처리한다. 1층 집사 스토리의 UpstairsKeyHolder와 별개다.
-- West Wing Story → StoryQuestManager의 floorGates는 기존 MansionDoorInteract.doorRigRoot와 그룹 이름을 사용한다. Door_1F_14는 동관 계단 입구 양문, Door_2F_08은 2F_SouthRestroom, Door_2F_01은 2F_RecreationRoom 양문이다. 최초 개방은 빈손으로 해당 소지자가 E를 누른다. 잠금 해제는 팀 공유다. 다른 계단과 서관의 출입 제한은 이번 배치에 포함하지 않았다.
+- West Wing Story → StoryQuestManager의 floorGates는 기존 MansionDoorInteract.doorRigRoot와 그룹 이름을 사용한다. Door_1F_14는 동관 계단 입구 양문, Door_2F_08은 2F_SouthRestroom, Door_2F_01은 2F_RecreationRoom 양문이다. 최초 개방은 빈손으로 해당 소지자가 E를 누른다. 잠금 해제는 팀 공유다. 다른 계단은 기존 설정을 유지한다.
+- 2층 4단계 MainScene 서관은 복도가 개방형이다. Door_2F_13~18 및 Door_2F_06, 07을 West로 등록했다. 강화 락픽 소지자가 문마다 최초 해제하면 팀에 공유된다. 첫 서관 문 개방 후 서재 탐색을 안내한다.
 - Mansion_Interior_Props_Root → 2F_ServantQuarters1 → Quest - Basic Lockpick은 카펫 중앙의 고정 위치다. 계단 문 해제 후 임시 금색 큐브가 표시된다. 락픽 하나로 두 문을 연다.
 - MainScene에서 waitForBoyEncounter 활성화. West Wing Story > 2F - Boy Encounter 아래 9개 지점을 사용한다. 화장실 첫 조우와 경유지 접근은 Host가 거리와 시야로 확인한다. 8번 도착 후 여가실 문을 열고 9번에서 의뢰를 수락하면 강화 락픽으로 변경되고 West 단계가 시작된다.
 - BoyEncounter.cs 기본 연출은 소년 모델과 GhostBoy 컨트롤러를 사용한다. 전투 AI는 비활성 상태로 유지한다. 안내 AI 연결 시 externalBoyMovement를 켜고 onBoyPointHost로 목적지를 받아 Host에서 접근한 플레이어로 TryAdvanceBoy(actor)를 호출한다. AI가 모델도 표시한다면 externalBoyVisual 설정과 onBoyPointView, onBoyHiddenView를 확인한다. 수락 시 onBoyAcceptedHost가 발생한다.
 - C# 컴파일, 씬 YAML 파싱, 문짝 5개 FBX 이름 대조, 주변 가구·스폰 지점 거리를 정적으로 검사했다. Unity 플레이 및 멀티플레이는 미확인이다.
+- 2층 5단계 MainScene에서 West 단계에 작업실 Quest - Carving Knife(선택)와 서재 Quest - Upper Hall Key를 생성한다. 기존 E 획득 및 I 전달·드롭을 사용하며 중앙홀 문 연결은 6단계를 참조한다.
+
+## 2층 6단계 — 랜덤 중앙홀
+- MainScene InteriorMap의 maxExteriorDoors만 1로 재정의한다. CSW_GridMapGenerator.GeneratedWalls와 ReadGeneratedDoors()로 생성 완료 후 문 위치와 연결된 방 번호를 읽는다. DoorWall 치수는 5 × 10 × 1, 개구부는 3.75 × 3.54m 기준이다.
+- StoryQuestManager의 Upper Hall Map과 Hall Door Wood를 사용한다. Room Needs Pick 배열은 생성 번호 1~8 순서다. 기본 2·4·6·8번은 강화 락픽이 필요하며 입구 직결 방은 예외다. 같은 방의 여러 문은 동시에 열린다. 세 방향은 각각 서재 열쇠로 해제하고 최초 개방 시 Portraits로 진행한다. 순찰 동안 외부만 차단하고 끝나면 종전 개방 상태로 복원한다. 모든 피어는 같은 버전을 사용한다.
+
+## 2층 7단계 — 중앙홀 일반 초상화
+- MainScene에서 Portraits 진입 시 Host가 InteriorMap의 방 1~8에 중형 FramedPortrait를 하나씩 생성한다. CSW_GridMapGenerator.TryGetRoomRect는 GeneratedWalls 로컬 X/Z 경계를 읽는다. 해당 인스턴스만 PortraitRoom 번호와 최대 내구도를 받는다. Hall Portrait Prefab은 중형, Required Portraits는 8로 유지한다.
+- E로 운반해 트럭에 내려놓고 적재 검사에 통과하거나, 나이프 소지자가 빈손으로 X를 5초 유지하면 처리된다. X는 고정 키다. 시선 이탈·거리 초과·입력 해제 시 취소한다. 훼손 완료 시 가치와 내구도를 0으로 만들고 Despawn한다. 원본 적재 시 퀘스트만 확정하며 배송 정산은 기존 출발 절차를 따른다. 방별 중복 집계는 FloorPortraits로 차단한다.
+- 2층 손상은 onPortraitCollision에 운반자를 전달한다. 실제 귀신 AI 연결은 별도다. 8개 처리 시 LastPortrait 및 부인의 침실 열쇠 지급. 소형과 마지막 대형은 후속 단계다.
+
+## 2층 8단계 — 부인의 침실
+- MainScene에서 Door_2F_02와 연결문 Door_2F_11은 Bedroom으로 묶여 있다. 일반 초상화 8점 처리 후 부인의 침실 열쇠 소지자가 한쪽을 열면 팀 잠금이 해제된다. 침실의 Cargo_RE_Portrait_MourningLady만 대형으로 전환하고 양손 그립을 추가했다.
+- 빈손 E 조사 시 Host가 1~2명 생존 시 1마리, 3~4명 시 2마리로 확정한다. 2명 이하로 줄면 두 번째 귀신이 사라진다. 1.3초 연출 뒤 다시 E로 운반하고 9단계에서 실제 배송 성공 시점에 원본 처리를 확정한다.
+- LadyBedroomEncounter.cs에서 Portrait Ghost AI가 비어 있으면 Ghost01 모델 연출만 유지한다. Fusion 등록 프리팹은 NetworkTransform과 Host AI 제어가 필요하다. IPortraitGhost.BeginPortraitHunt(target,index) 또는 On Portrait AI Host(생성 인스턴스, 대상)를 사용한다. JMG_Ghost01Patrol 사용 시 어댑터가 없으면 등장 지점을 순찰점으로 제공한다. On Portrait Encounter Host(조사자, 수량)는 최초 조사 1회 알림이다.
+
+## 2층 9단계 — 저택 주인의 방 열쇠
+- MainScene의 StoryQuestManager에서 Bedroom Cut Seconds는 20초다. 등장 연출 종료 후 나이프 소지자가 빈손으로 X를 연속 유지하면 대형 그림을 훼손한다. 내구도와 가치가 0이 되고 베인 자국을 표시한다. 그림은 조사용으로 남으며 밀기·운반·배송 대상에서 제외된다. E로 조사한 플레이어에게 열쇠를 지급한다.
+- 원본은 TruckDelivery.TryDispatch에서 수익과 경험치 확정 뒤 Despawn 전에 CommitBedroomDelivery로 처리한다. FinalLoaded는 배송 성공을 뜻한다. 충돌 손상은 무손상 보상 판정에만 영향을 주며 의도적인 훼손과 구분한다. 오퍼레이터에게 E로 요청한 플레이어가 열쇠를 받는다. 두 경로 모두 MasterRoom으로 전환하며 주인 방 문 배치는 후속 작업이다.

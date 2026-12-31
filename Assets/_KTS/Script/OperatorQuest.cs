@@ -317,7 +317,7 @@ namespace KTS
             changed |= offer != lastFloorOffer;
             if (looking && floor && ((clue && !clueShown) ||
                 (stage == FloorStage.Entry && previousFloor == FloorStage.Inactive) ||
-                (stage == FloorStage.MasterRoom && previousFloor == FloorStage.FindMasterKey)))
+                (stage == FloorStage.MasterRoom && previousFloor == FloorStage.FindMasterKey && floor.FinalLoaded)))
             {
                 floorNotice = true;
                 noticeTitle = clue ? "저택의 비밀" : "추가 의뢰";
@@ -344,7 +344,7 @@ namespace KTS
                 footer.rectTransform.offsetMin = new Vector2(24, -164);
                 heading.text = "오퍼레이터   |   추가 의뢰";
                 body.text = stage == FloorStage.Inactive ? "2층에 추가 작업이 있어요. 출입 열쇠를 받아 가세요." :
-                    stage == FloorStage.FindMasterKey ? "그림 뒤에서 열쇠가 나왔어요." : "쪽지를 전부 찾으셨군요. 지하실 이야기를 들려드릴게요.";
+                    stage == FloorStage.FindMasterKey ? "배송된 초상화 뒤에서 저택 주인의 방 열쇠를 찾았어요." : "쪽지를 전부 찾으셨군요. 지하실 이야기를 들려드릴게요.";
                 footer.text = GameKeys.Prompt("[E] " + offer);
                 return;
             }

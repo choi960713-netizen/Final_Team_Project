@@ -74806,6 +74806,7 @@ GameObject:
   - component: {fileID: 296071986}
   - component: {fileID: 296071985}
   - component: {fileID: 296071984}
+  - component: {fileID: 1856670630}
   m_Layer: 0
   m_Name: Cargo_RE_Portrait_MourningLady
   m_TagString: Untagged
@@ -74822,12 +74823,14 @@ Transform:
   m_GameObject: {fileID: 296071981}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
-  m_LocalPosition: {x: 2.45, y: 12.34025, z: 43.5623}
+  m_LocalPosition: {x: 1.15, y: 9.86, z: 43.46}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1015953104}
   - {fileID: 1711081198}
+  - {fileID: 1856670611}
+  - {fileID: 1856670621}
   m_Father: {fileID: 301519814}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &296071984
@@ -74857,7 +74860,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.CarryableItem
   itemName: Portrait MourningLady
-  itemSize: 1
+  itemSize: 2
   weight: 20
   value: 350
   smallSpeed: 1
@@ -74867,8 +74870,8 @@ MonoBehaviour:
   pantryKind: 0
   maxDurability: 100
   startsBroken: 0
-  minimumCondition: 42
-  maximumCondition: 42
+  minimumCondition: 100
+  maximumCondition: 100
   wallDamage: 5
   safeImpactSpeed: 7.5
   impactDamageMultiplier: 9
@@ -74893,7 +74896,7 @@ MonoBehaviour:
   enableRepeatRhythm: 1
   repeatRhythmMinSeconds: 10
   repeatRhythmMaxSeconds: 20
-  largeCarryGrip: {fileID: 0}
+  largeCarryGrip: {fileID: 1856670630}
   soloMaxTilt: 35
   soloGroundStep: 0.25
   soloGroundDrop: 0.6
@@ -199636,6 +199639,8 @@ Transform:
   - {fileID: 1512974740}
   - {fileID: 1581983034}
   - {fileID: 857554906}
+  - {fileID: 1856670601}
+  - {fileID: 1856670603}
   m_Father: {fileID: 364537071}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &873204288
@@ -202255,6 +202260,7 @@ Transform:
   - {fileID: 48143594}
   - {fileID: 1781870146}
   - {fileID: 743820489}
+  - {fileID: 1856670401}
   m_Father: {fileID: 364537071}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &888048638 stripped
@@ -332598,6 +332604,17 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1479191026}
   m_Mesh: {fileID: 0}
+--- !u!114 &1856670501 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5763248123809534037, guid: 5d1ae080f9fe36f419b7ceed678ee015, type: 3}
+  m_PrefabInstance: {fileID: 1774304756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9842464f67eb3084c84f28d0283daaa9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CSW_GridMapGenerator
 --- !u!114 &1479245548 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1385161105537091413, guid: 5d1ae080f9fe36f419b7ceed678ee015, type: 3}
@@ -401806,6 +401823,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1899959970}
     m_Modifications:
+    - target: {fileID: 5763248123809534037, guid: 5d1ae080f9fe36f419b7ceed678ee015, type: 3}
+      propertyPath: maxExteriorDoors
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 854569077028268765, guid: 5d1ae080f9fe36f419b7ceed678ee015, type: 3}
       propertyPath: m_Mesh
       value: 
@@ -405117,6 +405138,336 @@ Transform:
   - {fileID: 1856670181}
   m_Father: {fileID: 364537071}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670400
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670401}
+  m_Layer: 0
+  m_Name: Quest - Carving Knife
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670401
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670400}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -65.85, y: 8.16, z: -58.05}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 887814509}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670402
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670403}
+  m_Layer: 0
+  m_Name: Quest - Upper Hall Key
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670403
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670402}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -53.5, y: 8.16, z: -57.8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1977569612}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670600
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670601}
+  m_Layer: 0
+  m_Name: Portrait Ghost A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670601
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670600}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.22, y: 8.08, z: 39.95}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 873142959}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670602
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670603}
+  m_Layer: 0
+  m_Name: Portrait Ghost B
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670603
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670602}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.86, y: 8.08, z: 39.55}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 873142959}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670610
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670611}
+  m_Layer: 0
+  m_Name: GrabA
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670611
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670610}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.16, z: 0.06675}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1856670613}
+  - {fileID: 1856670615}
+  m_Father: {fileID: 296071982}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670612
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670613}
+  m_Layer: 0
+  m_Name: LeftHandTarget
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670613
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670612}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: -0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: 0.22, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1856670611}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670614
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670615}
+  m_Layer: 0
+  m_Name: RightHandTarget
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670615
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670614}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: -0.22, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1856670611}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670620
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670621}
+  m_Layer: 0
+  m_Name: GrabB
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670621
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670620}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 0, y: -0.16, z: -0.06675}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1856670623}
+  - {fileID: 1856670625}
+  m_Father: {fileID: 296071982}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670622
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670623}
+  m_Layer: 0
+  m_Name: LeftHandTarget
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670623
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670622}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: -0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: 0.22, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1856670621}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1856670624
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1856670625}
+  m_Layer: 0
+  m_Name: RightHandTarget
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1856670625
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856670624}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: -0.22, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1856670621}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1856670630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 296071981}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d30741bb2b9885489623707aee79720, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::KTS.LargeCarryGrip
+  grabA: {fileID: 1856670611}
+  grabB: {fileID: 1856670621}
+  grabDistance: 1.5
+  grabAngle: 45
 --- !u!1 &1856670180
 GameObject:
   m_ObjectHideFlags: 0
@@ -419967,6 +420318,12 @@ MonoBehaviour:
   - item: 0
     point: {fileID: 1856670181}
     from: 2
+  - item: 2
+    point: {fileID: 1856670401}
+    from: 5
+  - item: 5
+    point: {fileID: 1856670403}
+    from: 5
   floorGates:
   - root: {fileID: 1347847204}
     boneGroup: Door_1F_14
@@ -419977,6 +420334,65 @@ MonoBehaviour:
   - root: {fileID: 1347847204}
     boneGroup: Door_2F_01
     kind: 2
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_13
+    kind: 3
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_14
+    kind: 3
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_15
+    kind: 3
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_16
+    kind: 3
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_17
+    kind: 3
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_18
+    kind: 3
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_06
+    kind: 3
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_07
+    kind: 3
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_02
+    kind: 6
+  - root: {fileID: 1347847204}
+    boneGroup: Door_2F_11
+    kind: 6
+  bedroomPortrait: {fileID: 296071985}
+  portraitGhostPoints:
+  - {fileID: 1856670601}
+  - {fileID: 1856670603}
+  portraitGhostModel: {fileID: 9221289532431273158, guid: 12aa35c1ee03f5b4e9d699371342589c, type: 3}
+  portraitGhostScale: 3.1
+  portraitRevealSeconds: 1.3
+  bedroomCutSeconds: 20
+  portraitGhostAI: {fileID: 0}
+  onPortraitEncounterHost:
+    m_PersistentCalls:
+      m_Calls: []
+  onPortraitAIHost:
+    m_PersistentCalls:
+      m_Calls: []
+  requiredPortraits: 8
+  hallPortraitPrefab: {fileID: 9140014927257649552, guid: 20a2d53e118940e79186a2994e2460af, type: 3}
+  portraitCutSeconds: 5
+  upperHallMap: {fileID: 1856670501}
+  hallDoorWood: {fileID: 2100000, guid: c45cd59fae5d46e49d5a8997c7e5f3fd, type: 2}
+  roomNeedsPick:
+  - 0
+  - 1
+  - 0
+  - 1
+  - 0
+  - 1
+  - 0
+  - 1
   waitForBoyEncounter: 1
   boyRoute:
   - {fileID: 1856670303}
@@ -452990,6 +453406,7 @@ Transform:
   - {fileID: 97258332}
   - {fileID: 201331345}
   - {fileID: 582767886}
+  - {fileID: 1856670403}
   m_Father: {fileID: 364537071}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1977744636
