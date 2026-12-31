@@ -35,6 +35,8 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     [Header("Butler Grab / Neck Snap / Throw")]
     [SerializeField] private Transform grabPoint;
+    [Tooltip("오른손 그랩 위치의 오른손 본 기준 로컬 오프셋")]
+    [SerializeField] private Vector3 grabPointLocalOffset;
     [SerializeField, Min(0f)] private float grabStartTime = 0.25f;
     [Tooltip("잡은 뒤 던지기까지의 시간. 목 꺾기는 이 시점 직전에 재생됩니다.")]
     [SerializeField, Min(0f)] private float killDelayAfterGrab = 4.6f;
@@ -85,6 +87,8 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     private bool hasGrabbedPlayer;
     private bool hasNeckSnapped;
     private PlayerMovement grabbedMovement;
+    private Transform grabbedPlayerNeck;
+    private Transform runtimeGrabAnchor;
     private Vector3 originalDestination;
 
     // Vase investigation state. All callbacks and movement decisions run on State Authority.
@@ -152,10 +156,27 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         if (animator == null)
             animator = GetComponentInChildren<Animator>(true);
 
-        if (grabPoint == null && debugGrabAttack)
-            Debug.LogWarning("[Butler] GrabPoint가 연결되지 않았습니다. 공격 시 플레이어를 들어 올릴 수 없습니다.", this);
         if (animator != null)
+        {
             animator.applyRootMotion = false;
+
+            Transform leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            if (leftHand != null &&
+                (grabPoint == null ||
+                 (grabPoint != leftHand && !grabPoint.IsChildOf(leftHand))))
+            {
+                grabPoint = leftHand;
+            }
+        }
+
+        if (grabPoint == null && debugGrabAttack)
+            Debug.LogWarning("[Butler] Left Hand Grab Point를 찾지 못했습니다.", this);
+        else if (grabPoint != null)
+        {
+            GameObject anchorObject = new GameObject("Butler_PlayerNeckGrabAnchor");
+            runtimeGrabAnchor = anchorObject.transform;
+            runtimeGrabAnchor.SetParent(transform, false);
+        }
 
         agent.speed = patrolSpeed;
         agent.acceleration = 8f;
@@ -164,6 +185,12 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         agent.isStopped = false;
         lastWaypointIndex = -1;
         MoveToNextWaypoint();
+    }
+
+    private void LateUpdate()
+    {
+        if (grabbedMovement != null)
+            UpdatePlayerNeckGrabAnchor();
     }
 
     private void Update()
@@ -693,7 +720,8 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     private void GrabPlayer()
     {
-        if (player == null || !player.gameObject.activeInHierarchy || grabPoint == null)
+        if (player == null || !player.gameObject.activeInHierarchy ||
+            grabPoint == null || runtimeGrabAnchor == null)
             return;
 
         grabbedMovement = player.GetComponentInParent<PlayerMovement>();
@@ -703,9 +731,23 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
             return;
         }
 
-        if (!grabbedMovement.BeginButlerGrab(grabPoint))
+        Animator playerAnimator = grabbedMovement.GetComponentInChildren<Animator>();
+        if (playerAnimator != null && playerAnimator.avatar != null &&
+            playerAnimator.avatar.isHuman)
+        {
+            grabbedPlayerNeck =
+                playerAnimator.GetBoneTransform(HumanBodyBones.Neck);
+
+            if (grabbedPlayerNeck == null)
+                grabbedPlayerNeck =
+                    playerAnimator.GetBoneTransform(HumanBodyBones.Head);
+        }
+
+        UpdatePlayerNeckGrabAnchor();
+        if (!grabbedMovement.BeginButlerGrab(runtimeGrabAnchor))
         {
             grabbedMovement = null;
+            grabbedPlayerNeck = null;
             return;
         }
 
@@ -713,6 +755,24 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         hasNeckSnapped = false;
         killDelayTimer = 0f;
         if (debugGrabAttack) Debug.Log("[Butler] 플레이어 붙잡기 성공", this);
+    }
+
+    private void UpdatePlayerNeckGrabAnchor()
+    {
+        if (grabPoint == null || runtimeGrabAnchor == null ||
+            grabbedMovement == null)
+            return;
+
+        Vector3 handPosition =
+            grabPoint.TransformPoint(grabPointLocalOffset);
+
+        Vector3 playerNeckOffset = grabbedPlayerNeck != null
+            ? grabbedPlayerNeck.position - grabbedMovement.transform.position
+            : Vector3.zero;
+
+        // PlayerMovement follows the root anchor. Subtracting the root-to-neck
+        // offset keeps the player's neck at the butler's animated left hand.
+        runtimeGrabAnchor.position = handPosition - playerNeckOffset;
     }
 
     private void ThrowGrabbedPlayer()
@@ -758,6 +818,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
             grabbedMovement.EndButlerGrab();
 
         grabbedMovement = null;
+        grabbedPlayerNeck = null;
         hasGrabbedPlayer = false;
     }
 
@@ -1147,5 +1208,34 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
         if (debugGrabAttack)
             Debug.Log($"[Butler][Animation] GhostState 변경: {state}", this);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Transform point = grabPoint;
+        if (point == null)
+        {
+            Animator previewAnimator = animator != null
+                ? animator
+                : GetComponentInChildren<Animator>(true);
+
+            if (previewAnimator != null && previewAnimator.avatar != null &&
+                previewAnimator.avatar.isHuman)
+                point = previewAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
+        }
+
+        if (point == null)
+            return;
+
+        Vector3 neckTarget = point.TransformPoint(grabPointLocalOffset);
+        Gizmos.color = Color.magenta;
+        Gizmos.DrawWireSphere(neckTarget, 0.10f);
+        Gizmos.DrawSphere(neckTarget, 0.035f);
+
+#if UNITY_EDITOR
+        UnityEditor.Handles.Label(
+            neckTarget + Vector3.up * 0.12f,
+            "Player Neck Grab Point");
+#endif
     }
 }

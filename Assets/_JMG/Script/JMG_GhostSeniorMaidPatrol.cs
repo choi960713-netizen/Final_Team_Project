@@ -55,8 +55,12 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     [Header("Stage 2 - Gaze")]
     [SerializeField] private Transform headPivot;
-    [SerializeField] private float gazeDuration = 4f;
-    [SerializeField] private float gazeTurnSpeed = 180f;
+    [SerializeField] private float gazeDuration = 8f;
+    [SerializeField] private float gazeTurnSpeed = 40f;
+    [SerializeField, Min(0f)] private float gazeTargetHoldDuration = 0.25f;
+    [SerializeField] private string gazeHoldAnimatorState = "Base Layer.Holding Walk";
+    [Tooltip("모델에서 얼굴 정면을 향하는 Head 본의 로컬 축")]
+    [SerializeField] private Vector3 headFaceAxis = Vector3.left;
 
     [Header("Stage Retrigger Protection")]
     [SerializeField] private float stage1ResetThreshold = 20f;
@@ -109,6 +113,7 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     [SerializeField] private float attackGrabTime = 0.12f;
     [SerializeField] private float attackHitTime = 4.7f;
     [SerializeField] private float attackRecoveryDuration = 1.2f;
+    [Tooltip("양손 중앙에 맞출 플레이어 허리 위치의 추가 오프셋 (선임메이드 Animator 기준)")]
     [SerializeField] private Vector3 attackGrabPointLocalOffset;
 
     [Header("Animation")]
@@ -152,15 +157,28 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
     private Transform targetPlayer;
     private Transform runtimeGrabPoint;
+    private Transform leftHand;
+    private Transform rightHand;
+    private Transform grabbedPlayerHips;
     private PlayerMovement grabbedPlayer;
+
+    private Transform headLookTarget;
+    private Quaternion headRestLocalRotation;
+    private Quaternion headGazeBaseWorldRotation;
+    private float headGazeYaw;
+    private float gazeTargetYaw;
+    private float gazeReturnStartTime;
+    private float gazeElapsed;
+    private bool restoreHeadPose;
+    private bool headGazeDebugLogged;
+    private bool gazePoseFrozen;
+    private float animatorSpeedBeforeGazeHold = 1f;
 
     [Networked] private NetworkBool IsHeadGazing { get; set; }
     [Networked] private Vector3 NetworkGazeTarget { get; set; }
 
     private Vector3 lastSoundPosition;
     private Vector3 gazeTargetPosition;
-    private Quaternion smoothedHeadRotation;
-    private bool headRotationInitialized;
     private Vector3 lastKnownPlayerPosition;
     private Vector3 originalDestination;
 
@@ -170,6 +188,22 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     public override void Spawned()
     {
         agent = GetComponent<NavMeshAgent>();
+
+        if (animator == null)
+            animator = GetComponentInChildren<Animator>(true);
+
+        if (animator != null)
+        {
+            animator.applyRootMotion = false;
+
+            if (headPivot == null && animator.avatar != null && animator.avatar.isHuman)
+                headPivot = animator.GetBoneTransform(HumanBodyBones.Head);
+
+            if (headPivot == null)
+                headPivot = FindHeadPivotByName(animator.transform);
+
+            SetupHeadLookTarget();
+        }
 
         if (!HasStateAuthority)
         {
@@ -206,25 +240,21 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             return;
         }
 
-        if (animator == null)
-            animator = GetComponentInChildren<Animator>(true);
-
-        if (animator != null)
-            animator.applyRootMotion = false;
-
-        if (headPivot == null && animator != null)
-            headPivot = animator.GetBoneTransform(HumanBodyBones.Head);
-
-        if (animator != null)
+        if (animator != null && animator.avatar != null && animator.avatar.isHuman)
         {
-            Transform rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
-            if (rightHand != null)
+            leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+
+            if (leftHand != null && rightHand != null)
             {
                 GameObject grabAnchor = new GameObject("SeniorMaid_GrabAnchor");
                 runtimeGrabPoint = grabAnchor.transform;
-                runtimeGrabPoint.SetParent(rightHand, false);
-                runtimeGrabPoint.localPosition = attackGrabPointLocalOffset;
-                runtimeGrabPoint.localRotation = Quaternion.identity;
+                runtimeGrabPoint.SetParent(transform, false);
+                UpdateAttackGrabAnchor();
+            }
+            else
+            {
+                Debug.LogWarning("[Senior Maid] 양손 본을 찾지 못해 플레이어 그랩 포인트를 만들 수 없습니다.", this);
             }
         }
 
@@ -242,13 +272,114 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (Object == null || !Object.IsValid)
             return;
 
-        if (!IsHeadGazing)
+        if (grabbedPlayer != null)
+            UpdateAttackGrabAnchor();
+
+        if (animator != null && IsHeadGazing && !gazePoseFrozen)
         {
-            headRotationInitialized = false;
-            return;
+            int holdStateHash = Animator.StringToHash(gazeHoldAnimatorState);
+            if (animator.HasState(0, holdStateHash))
+            {
+                animatorSpeedBeforeGazeHold = animator.speed;
+                animator.Play(holdStateHash, 0, 0f);
+                animator.Update(0f);
+
+                if (headLookTarget != null)
+                    headLookTarget.position = NetworkGazeTarget;
+
+                if (headPivot != null)
+                {
+                    headRestLocalRotation = headPivot.localRotation;
+                    headGazeBaseWorldRotation = headPivot.rotation;
+                    headGazeYaw = 0f;
+                    restoreHeadPose = true;
+
+                    Vector3 initialLookDirection =
+                        headLookTarget.position - headPivot.position;
+                    initialLookDirection.y = 0f;
+                    Vector3 initialFaceDirection =
+                        headGazeBaseWorldRotation * headFaceAxis.normalized;
+                    initialFaceDirection.y = 0f;
+
+                    gazeTargetYaw = initialLookDirection.sqrMagnitude > 0.0001f &&
+                                    initialFaceDirection.sqrMagnitude > 0.0001f
+                        ? Vector3.SignedAngle(
+                            initialFaceDirection.normalized,
+                            initialLookDirection.normalized,
+                            Vector3.up)
+                        : 0f;
+
+                    float oneWayTurnDuration =
+                        Mathf.Abs(gazeTargetYaw) / Mathf.Max(1f, gazeTurnSpeed);
+                    stateTimer = Mathf.Max(
+                        gazeDuration,
+                        oneWayTurnDuration * 2f + gazeTargetHoldDuration);
+                    gazeReturnStartTime =
+                        stateTimer - oneWayTurnDuration;
+                    gazeElapsed = 0f;
+                }
+
+                animator.speed = 0f;
+                gazePoseFrozen = true;
+            }
+            else
+            {
+                Debug.LogWarning(
+                    $"[Senior Maid] 2단계 홀드 Animator 상태를 찾지 못했습니다: {gazeHoldAnimatorState}",
+                    this);
+            }
+        }
+        else if (animator != null && !IsHeadGazing && gazePoseFrozen)
+        {
+            animator.speed = animatorSpeedBeforeGazeHold;
+            gazePoseFrozen = false;
         }
 
-        RotateHeadToward(NetworkGazeTarget);
+        if (headPivot == null)
+            return;
+
+        if (IsHeadGazing && headLookTarget != null)
+        {
+            headLookTarget.position = NetworkGazeTarget;
+            Vector3 toTarget = headLookTarget.position - headPivot.position;
+            toTarget.y = 0f;
+
+            Vector3 baseFaceDirection =
+                headGazeBaseWorldRotation * headFaceAxis.normalized;
+            baseFaceDirection.y = 0f;
+
+            if (toTarget.sqrMagnitude > 0.0001f &&
+                baseFaceDirection.sqrMagnitude > 0.0001f)
+            {
+                if (debugMode && !headGazeDebugLogged)
+                {
+                    Debug.Log(
+                        $"[Senior Maid] Head yaw 확인: 본={headPivot.name}, 타겟={headLookTarget.position}, 기본 얼굴방향={baseFaceDirection.normalized}, 요청각={gazeTargetYaw:F1}도",
+                        this);
+                    headGazeDebugLogged = true;
+                }
+
+                gazeElapsed += Time.deltaTime;
+                float rotationTargetYaw =
+                    gazeElapsed >= gazeReturnStartTime ? 0f : gazeTargetYaw;
+
+                // Animator가 매 프레임 홀드 포즈를 다시 써도 기본 포즈 기준 누적 회전을 재적용한다.
+                headGazeYaw = Mathf.MoveTowardsAngle(
+                    headGazeYaw,
+                    rotationTargetYaw,
+                    gazeTurnSpeed * Time.deltaTime);
+                headPivot.rotation =
+                    Quaternion.AngleAxis(headGazeYaw, Vector3.up) *
+                    headGazeBaseWorldRotation;
+            }
+
+            restoreHeadPose = true;
+        }
+        else if (restoreHeadPose)
+        {
+            headPivot.localRotation = headRestLocalRotation;
+            restoreHeadPose = false;
+        }
     }
 
     private void Update()
@@ -731,18 +862,22 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     {
         state = MaidState.Gaze;
         stateTimer = gazeDuration;
+        gazeElapsed = 0f;
+        gazeTargetYaw = 0f;
+        gazeReturnStartTime = 0f;
 
         // 응시 시작 순간의 소음 위치를 고정
         gazeTargetPosition = lastSoundPosition;
         NetworkGazeTarget = gazeTargetPosition;
+        headGazeDebugLogged = false;
         IsHeadGazing = true;
 
         // 몸과 이동 정지
         agent.isStopped = true;
         agent.ResetPath();
 
-        // 기존 Head Pivot 회전 방식은 유지한다.
-        SetAnimation(gazeState);
+        // 2단계에서만 Walk 상태의 0초 포즈를 홀드해 정지 자세를 만든다.
+        SetAnimation(moveState);
 
         if (debugMode)
             Debug.Log("[Senior Maid] 2단계: 소음 위치 응시 시작", this);
@@ -1003,6 +1138,19 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (targetPlayer == null ||
             !targetPlayer.gameObject.activeInHierarchy)
         {
+            ReturnToPatrol();
+            return false;
+        }
+
+        if (!IsValidMaidPosition(targetPlayer.position))
+        {
+            targetCurrentlyVisible = false;
+
+            if (debugMode)
+                Debug.Log(
+                    "[Senior Maid] 플레이어가 지정된 활동/금지 구역 경계를 벗어남: 즉시 추격 종료 후 순찰 재개",
+                    this);
+
             ReturnToPatrol();
             return false;
         }
@@ -1589,9 +1737,9 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             state == MaidState.Attack ||
             state == MaidState.Recovery;
 
-        // 플레이어가 금지 구역 안으로 들어갔더라도 이미 시작된 추격의
-        // 시야 판정은 유지한다. 금지 구역 제한은 선임메이드의 이동 경로에 적용한다.
-        if (!activeChase && !IsValidMaidPosition(target.position))
+        // 순찰/추격 모두 플레이어가 지정된 활동 구역 안에 있어야 한다.
+        // 추격 중에도 구역 밖으로 나간 플레이어는 즉시 추격 종료 대상으로 처리한다.
+        if (!IsValidMaidPosition(target.position))
             return false;
 
         Vector3 origin = transform.position + Vector3.up * eyeHeight;
@@ -1719,9 +1867,43 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
         if (movement == null)
             movement = targetPlayer.GetComponentInParent<PlayerMovement>();
 
-        if (movement != null && runtimeGrabPoint != null &&
-            movement.BeginButlerGrab(runtimeGrabPoint))
-            grabbedPlayer = movement;
+        if (movement == null || runtimeGrabPoint == null)
+            return;
+
+        Animator playerAnimator = movement.GetComponentInChildren<Animator>();
+        grabbedPlayerHips = playerAnimator != null &&
+                            playerAnimator.avatar != null &&
+                            playerAnimator.avatar.isHuman
+            ? playerAnimator.GetBoneTransform(HumanBodyBones.Hips)
+            : null;
+
+        grabbedPlayer = movement;
+        UpdateAttackGrabAnchor();
+
+        if (!movement.BeginButlerGrab(runtimeGrabPoint))
+        {
+            grabbedPlayer = null;
+            grabbedPlayerHips = null;
+        }
+    }
+
+    private void UpdateAttackGrabAnchor()
+    {
+        if (runtimeGrabPoint == null ||
+            leftHand == null ||
+            rightHand == null)
+            return;
+
+        Vector3 waistTarget = (leftHand.position + rightHand.position) * 0.5f;
+        if (animator != null)
+            waistTarget += animator.transform.TransformVector(attackGrabPointLocalOffset);
+
+        Vector3 playerWaistOffset = grabbedPlayer != null &&
+                                    grabbedPlayerHips != null
+            ? grabbedPlayerHips.position - grabbedPlayer.transform.position
+            : Vector3.zero;
+
+        runtimeGrabPoint.position = waistTarget - playerWaistOffset;
     }
 
     private void ReleaseAttackGrab()
@@ -1731,6 +1913,8 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
             grabbedPlayer.EndButlerGrab();
             grabbedPlayer = null;
         }
+
+        grabbedPlayerHips = null;
     }
 
     private void ApplyAttackDamage()
@@ -1798,33 +1982,39 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
     // HEAD ROTATION
     // =====================================================
 
-    private void RotateHeadToward(Vector3 position)
+    private void SetupHeadLookTarget()
     {
-        if (headPivot == null)
-            return;
-
-        Vector3 direction = position - headPivot.position;
-
-        if (direction.sqrMagnitude < 0.001f)
-            return;
-
-        Quaternion targetRotation =
-            Quaternion.LookRotation(direction.normalized);
-
-        // Animator가 매 프레임 본의 포즈를 다시 쓰므로, 회전 진행값은
-        // 별도로 누적하고 그 결과를 매 프레임 본에 적용한다.
-        if (!headRotationInitialized)
+        if (animator == null || headPivot == null)
         {
-            smoothedHeadRotation = headPivot.rotation;
-            headRotationInitialized = true;
+            Debug.LogWarning("[Senior Maid] Animator 또는 Head 본을 찾지 못해 소음 응시를 설정할 수 없습니다.", this);
+            return;
         }
 
-        smoothedHeadRotation = Quaternion.RotateTowards(
-            smoothedHeadRotation,
-            targetRotation,
-            gazeTurnSpeed * Time.deltaTime);
+        Transform rigRoot = animator.transform;
+        headLookTarget = rigRoot.Find("SeniorMaid_HeadLookTarget");
+        if (headLookTarget == null)
+        {
+            GameObject targetObject = new GameObject("SeniorMaid_HeadLookTarget");
+            headLookTarget = targetObject.transform;
+            headLookTarget.SetParent(rigRoot, false);
+        }
 
-        headPivot.rotation = smoothedHeadRotation;
+        headLookTarget.position = headPivot.position + headPivot.TransformDirection(headFaceAxis);
+    }
+
+    private static Transform FindHeadPivotByName(Transform root)
+    {
+        if (root == null)
+            return null;
+
+        foreach (Transform candidate in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (candidate.name.Equals("Head", System.StringComparison.OrdinalIgnoreCase) ||
+                candidate.name.EndsWith(":Head", System.StringComparison.OrdinalIgnoreCase))
+                return candidate;
+        }
+
+        return null;
     }
 
     // =====================================================
@@ -1950,5 +2140,77 @@ public class JMG_GhostSeniorMaidPatrol : NetworkBehaviour
 
         Gizmos.DrawRay(transform.position, left * detectionRange);
         Gizmos.DrawRay(transform.position, right * detectionRange);
+
+        if (headPivot != null && headLookTarget != null)
+        {
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawLine(headPivot.position, headLookTarget.position);
+            Gizmos.DrawWireSphere(headLookTarget.position, 0.15f);
+        }
+
+        Animator previewAnimator = animator;
+        if (previewAnimator == null)
+            previewAnimator = GetComponentInChildren<Animator>(true);
+
+        Transform previewHead = headPivot;
+        if (previewHead == null && previewAnimator != null &&
+            previewAnimator.avatar != null && previewAnimator.avatar.isHuman)
+            previewHead = previewAnimator.GetBoneTransform(HumanBodyBones.Head);
+
+        if (previewHead != null && headFaceAxis.sqrMagnitude > 0.0001f)
+        {
+            Vector3 faceDirection =
+                previewHead.TransformDirection(headFaceAxis.normalized);
+            const float faceAxisGizmoLength = 0.65f;
+
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawRay(
+                previewHead.position,
+                faceDirection * faceAxisGizmoLength);
+            Gizmos.DrawSphere(
+                previewHead.position + faceDirection * faceAxisGizmoLength,
+                0.035f);
+
+#if UNITY_EDITOR
+            UnityEditor.Handles.color = Color.yellow;
+            UnityEditor.Handles.ArrowHandleCap(
+                0,
+                previewHead.position,
+                Quaternion.LookRotation(faceDirection, Vector3.up),
+                faceAxisGizmoLength,
+                UnityEngine.EventType.Repaint);
+            UnityEditor.Handles.Label(
+                previewHead.position + faceDirection * (faceAxisGizmoLength + 0.08f),
+                "Head Face Axis (-X)");
+#endif
+        }
+
+        if (previewAnimator != null &&
+            previewAnimator.avatar != null &&
+            previewAnimator.avatar.isHuman)
+        {
+            Transform leftHandBone =
+                previewAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
+            Transform rightHandBone =
+                previewAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+
+            if (leftHandBone != null && rightHandBone != null)
+            {
+                Vector3 waistTarget =
+                    (leftHandBone.position + rightHandBone.position) * 0.5f +
+                    previewAnimator.transform.TransformVector(attackGrabPointLocalOffset);
+
+                Gizmos.color = Color.magenta;
+                Gizmos.DrawLine(leftHandBone.position, rightHandBone.position);
+                Gizmos.DrawWireSphere(waistTarget, 0.10f);
+                Gizmos.DrawSphere(waistTarget, 0.035f);
+
+#if UNITY_EDITOR
+                UnityEditor.Handles.Label(
+                    waistTarget + Vector3.up * 0.12f,
+                    "Player Waist Target");
+#endif
+            }
+        }
     }
 }

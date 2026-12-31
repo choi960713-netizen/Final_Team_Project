@@ -249,8 +249,11 @@ MonoBehaviour:
   stage4Threshold: 100
   noisePauseDuration: 2
   headPivot: {fileID: 6158539241611229844}
-  gazeDuration: 3
-  gazeTurnSpeed: 180
+  gazeDuration: 8
+  gazeTurnSpeed: 40
+  gazeTargetHoldDuration: 0.25
+  gazeHoldAnimatorState: Base Layer.Holding Walk
+  headFaceAxis: {x: -1, y: 0.24, z: -0.2}
   stage1ResetThreshold: 20
   stage2ResetThreshold: 40
   stage3ResetThreshold: 65
@@ -277,9 +280,12 @@ MonoBehaviour:
   attackGrabTime: 0.12
   attackHitTime: 4.7
   attackRecoveryDuration: 1.5
-  attackGrabPointLocalOffset: {x: 0, y: 0, z: 0}
+  attackGrabPointLocalOffset: {x: 0, y: -0.06, z: 0}
   animator: {fileID: 6923704688560161486}
   animatorStateParameter: GhostState
+  walkingParameter: IsWalking
+  chasingParameter: IsChasing
+  attackTriggerParameter: Attack
   idleState: 0
   moveState: 1
   gazeState: 0

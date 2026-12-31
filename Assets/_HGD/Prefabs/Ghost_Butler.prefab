@@ -251,6 +251,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 11
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 8a9e15dae9e442a4880c1a9da5be739f, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1082271958561512970, guid: 8a9e15dae9e442a4880c1a9da5be739f, type: 3}
       propertyPath: m_Layer
       value: 11
@@ -496,7 +500,8 @@ MonoBehaviour:
   attackRecoveryDuration: 1.5
   attackHitTime: 0.45
   attackDamage: 1
-  grabPoint: {fileID: 8846579217786874232}
+  grabPoint: {fileID: 130955199750963327}
+  grabPointLocalOffset: {x: 0.11, y: 0.04, z: 0}
   grabStartTime: 0.15
   killDelayAfterGrab: 4.6
   neckSnapLeadTime: 1.65

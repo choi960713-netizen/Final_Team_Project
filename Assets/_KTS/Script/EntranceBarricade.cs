@@ -1,4 +1,4 @@
-using Fusion;
+﻿using Fusion;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -117,14 +117,14 @@ namespace KTS
             // AI와 NetworkObject가 있는 루트는 복제하지 않고 자식 모델만 재생한다.
             foreach (var root in gameObject.scene.GetRootGameObjects())
             {
-                if (root.name != "Ghost01") continue;
-                var model = root.transform.Find("Ghost01_T_Pose");
+                if (root.name != "Ghost_SeniorMaid") continue;
+                var model = root.transform.Find("Ghost_SeniorMaid");
                 if (!model || !model.TryGetComponent(out Animator animator) ||
                     model.GetComponentInChildren<MonoBehaviour>(true)) continue;
                 StartCoroutine(CrossHall(animator));
                 return;
             }
-            Debug.LogWarning("입구 연출용 Ghost01/Ghost01_T_Pose 모델을 찾지 못했습니다.", this);
+            Debug.LogWarning("입구 연출용 Ghost_SeniorMaid 모델을 찾지 못했습니다.", this);
         }
 
         private System.Collections.IEnumerator CrossHall(Animator model)
@@ -138,7 +138,7 @@ namespace KTS
             ghost.applyRootMotion = false;
             ghost.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             ghost.SetInteger("GhostState", 1);
-            ghost.Play("Base Layer.Ghost01_Hover_Move", 0, 0f);
+            ghost.Play("Base Layer.Holding walk", 0, 0f);
             float duration = Mathf.Max(0.2f, crossingSeconds);
             for (float t = 0; ghost && t < duration; t += Time.deltaTime)
             {
