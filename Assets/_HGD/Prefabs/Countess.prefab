@@ -9,6 +9,18 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: dedacc4c7382f744ea7a5d6ad128637e, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: dedacc4c7382f744ea7a5d6ad128637e, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: dedacc4c7382f744ea7a5d6ad128637e, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: dedacc4c7382f744ea7a5d6ad128637e, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
@@ -97,10 +109,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTS.CountessNeckTracker
   testMode: 0
+  testPosture: 0
   testOrbitTarget: 0
   testOrbitRadius: 3.5
   testOrbitSpeed: 40
   testOrbitHeight: 1.55
+  freezeOnlyWhenDining: 1
+  dineStateName: Countess_Dine
+  hideChairWhenMovingOrProne: 1
   target: {fileID: 0}
   targetHeightOffset: 1.55
   lookRange: 10

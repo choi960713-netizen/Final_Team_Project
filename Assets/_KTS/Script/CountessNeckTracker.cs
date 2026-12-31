@@ -8,14 +8,24 @@ namespace KTS
     public class CountessNeckTracker : MonoBehaviour
     {
         public enum TestMode { Auto, ForceEat, ForceLook, ForceStretch }
+        public enum TestPosture { Current, Dine, Prone, Walk, Run }
 
         [Header("간편 테스트 (Inspector에서 바로 확인)")]
         [SerializeField] private TestMode testMode = TestMode.Auto;
+        [Tooltip("Play 모드에서 자세를 1클릭으로 전환 (Current면 Animator 파라미터 그대로 유지)")]
+        [SerializeField] private TestPosture testPosture = TestPosture.Current;
         [Tooltip("켜면 플레이어 없이도 가상 타깃이 백작부인 주변 360도를 돌며 고개/목 추적을 자동 테스트")]
         [SerializeField] private bool testOrbitTarget = false;
         [SerializeField] private float testOrbitRadius = 3.5f;
         [SerializeField] private float testOrbitSpeed = 40.0f;
         [SerializeField] private float testOrbitHeight = 1.55f;
+
+        [Header("자세별 동작 옵션")]
+        [Tooltip("켜면 식사(Countess_Dine) 중일 때만 먹기를 딱 멈춤. 엎드림/걷기/뛰기는 멈추지 않고 목만 늘어남")]
+        [SerializeField] private bool freezeOnlyWhenDining = true;
+        [SerializeField] private string dineStateName = "Countess_Dine";
+        [Tooltip("걷기/뛰기/엎드리기 자세일 때 의자(BigChair)를 자동으로 숨김")]
+        [SerializeField] private bool hideChairWhenMovingOrProne = true;
 
         [Header("추적 대상")]
         [SerializeField] private Transform target;
@@ -53,6 +63,9 @@ namespace KTS
         [SerializeField] private Transform headBone;
 
         private Vector3[] neckAxisLocal;
+        private Transform neckSocket;
+        private Vector3[] curvePoints;
+        private Quaternion[] curveRotations;
         private Vector3 headForwardLocal = Vector3.forward;
         private Vector3 headUpLocal = Vector3.up;
         private float currentLookWeight;
@@ -63,10 +76,13 @@ namespace KTS
         private float searchTimer;
         private float testOrbitAngle;
         private Vector3 lastTestTargetPos;
+        private Transform chairTransform;
+        private TestPosture lastAppliedPosture = TestPosture.Current;
 
         private void Awake()
         {
             if (animator == null) animator = GetComponent<Animator>();
+            chairTransform = transform.Find("BigChair");
             AutoBindBones();
             CacheBoneAxes();
         }
@@ -88,6 +104,7 @@ namespace KTS
 
             if (headBone == null)
                 headBone = FindChildByName(transform, "Head");
+            neckSocket = headBone != null ? headBone.Find("NeckSocket") : null;
         }
 
         private void CacheBoneAxes()
@@ -95,6 +112,8 @@ namespace KTS
             if (neckBones == null || neckBones.Length == 0) return;
 
             neckAxisLocal = new Vector3[neckBones.Length];
+            curvePoints = new Vector3[neckBones.Length + 1];
+            curveRotations = new Quaternion[neckBones.Length + 1];
             for (int i = 0; i < neckBones.Length; i++)
             {
                 if (neckBones[i] == null) continue;
@@ -118,7 +137,18 @@ namespace KTS
         {
             if (neckBones == null || neckBones.Length == 0 || headBone == null) return;
 
+            ApplyTestPostureIfNeeded();
             UpdateTarget();
+
+            bool isDiningState = animator != null && animator.GetCurrentAnimatorStateInfo(0).IsName(dineStateName);
+            bool isStretchState = animator != null && animator.GetCurrentAnimatorStateInfo(0).IsName("Countess_Stretch");
+
+            if (hideChairWhenMovingOrProne && chairTransform != null && animator != null)
+            {
+                bool showChair = isDiningState || isStretchState;
+                if (chairTransform.gameObject.activeSelf != showChair)
+                    chairTransform.gameObject.SetActive(showChair);
+            }
 
             bool inLookRange = false;
             bool inStretchRange = false;
@@ -165,14 +195,16 @@ namespace KTS
                     targetWorldPos = transform.TransformPoint(new Vector3(0f, testOrbitHeight, 3.0f));
             }
 
-            if (inStretchRange && !wasInStretchRange && autoTriggerStretch && animator != null && !string.IsNullOrEmpty(stretchTriggerName))
+            // 앉아서 식사 중일 때만 Stretch 트리거 발동 (엎드림/걷기/뛰기 중에는 자세를 유지한 채 절차적으로 목만 늘림!)
+            if (inStretchRange && !wasInStretchRange && isDiningState && autoTriggerStretch && animator != null && !string.IsNullOrEmpty(stretchTriggerName))
                 animator.SetTrigger(stretchTriggerName);
             wasInStretchRange = inStretchRange;
 
-            // 1단계: 응시 범위 안에 있으면 식사 애니메이션을 딱 멈춤 (목 늘림 중에도 정지 유지하거나 원하면 재생)
+            // 1단계: 식사 중일 때만 애니메이션 정지 (엎드림/걷기/뛰기는 멈추지 않고 목만 늘어남)
             if (animator != null)
             {
-                float wantAnimSpeed = inLookRange ? 0f : 1f;
+                bool shouldFreeze = inLookRange && (!freezeOnlyWhenDining || isDiningState);
+                float wantAnimSpeed = shouldFreeze ? 0f : 1f;
                 currentAnimSpeed = Mathf.MoveTowards(currentAnimSpeed, wantAnimSpeed, Time.deltaTime * freezeBlendSpeed);
                 animator.speed = currentAnimSpeed;
             }
@@ -186,10 +218,25 @@ namespace KTS
             if (currentLookWeight <= 0.001f && currentStretchWeight <= 0.001f)
             {
                 currentExtraStretch = 0f;
+                AlignNeckSocket();
                 return;
             }
 
             ApplyHeadLookAndNeckStretch(targetWorldPos, inStretchRange);
+            AlignNeckSocket();
+        }
+
+        // 머리 회전과 목 끝 단면을 분리해 고개를 젖혀도 목 두께를 유지한다.
+        private void AlignNeckSocket()
+        {
+            if (neckSocket == null) return;
+            int last = neckBones.Length - 1;
+            Transform tip = neckBones[last];
+            if (tip == null) return;
+            Vector3 tangent = headBone.position - tip.position;
+            if (tangent.sqrMagnitude < 1e-8f) return;
+            Vector3 axis = tip.TransformDirection(neckAxisLocal[last]);
+            neckSocket.rotation = Quaternion.FromToRotation(axis, tangent) * tip.rotation;
         }
 
         // 고개 들기 + 최대 180도 플레이어 응시 + 근접 시 목 신장
@@ -201,6 +248,9 @@ namespace KTS
             if (dist < 0.05f) return;
 
             int count = neckBones.Length;
+            if (curvePoints == null || curvePoints.Length != count + 1) CacheBoneAxes();
+            for (int i = 0; i < count; i++)
+                if (neckBones[i] == null) return;
 
             // 1. 숙이고 먹던 목을 들어올림 (headLiftDegrees를 5마디에 분산)
             if (currentLookWeight > 0.001f && headLiftDegrees > 0.01f)
@@ -222,34 +272,56 @@ namespace KTS
 
             if (currentStretchWeight > 0.001f)
             {
-                float perSegmentStretch = (currentExtraStretch * currentStretchWeight) / count;
+                // 애니메이션의 월드 포즈를 먼저 읽어 부모 회전이 다음 마디에 중복 적용되지 않게 한다.
+                float length = baseNeckLen + currentExtraStretch;
+                Vector3 axis = toTarget / dist;
+                Vector3 rise = Vector3.ProjectOnPlane(transform.up, axis);
+                Vector3 side = Vector3.Cross(transform.up, axis);
+                float arch = Mathf.Min(length * 0.24f, 0.85f);
+                float sway = Mathf.Min(length * 0.09f, snakeSwayAmplitude);
                 float time = Time.time * snakeSwaySpeed;
+                float blend = Mathf.SmoothStep(0f, 1f, currentStretchWeight);
+                for (int i = 0; i <= count; i++)
+                {
+                    Transform joint = i == count ? headBone : neckBones[i];
+                    float t = (float)i / count;
+                    float envelope = 4f * t * (1f - t);
+                    // 목 아래는 솟고 턱 쪽은 살짝 내려갔다가 머리 밑으로 이어진다.
+                    float profile = 1f - 1.7f * Mathf.SmoothStep(0f, 1f, t);
+                    Vector3 bend = rise * (arch * profile) + side * (sway * Mathf.Sin(time - t * Mathf.PI * 2f));
+                    Vector3 point = basePos + axis * (length * t) + bend * envelope;
+                    // 턱 밑은 거의 수직으로 내려오고 그 다음 마디에서 몸 쪽으로 돌아간다.
+                    if (count >= 4 && (i == count - 1 || i == count - 2))
+                    {
+                        Vector3 end = basePos + axis * length;
+                        Vector3 forward = Vector3.ProjectOnPlane(axis, transform.up).normalized;
+                        float depth = Mathf.Min(length * 0.16f, 0.48f);
+                        float clearance = Mathf.Max(0f, Vector3.Dot(end - transform.position, transform.up));
+                        depth = Mathf.Min(depth, clearance * 0.50f);
+                        Vector3 underJaw = end - transform.up * depth - forward * (0.14f * depth);
+                        Vector3 turn = end - transform.up * (1.38f * depth)
+                            - forward * Mathf.Min(length * 0.235f, depth * 1.8f);
+                        float hook = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.04f, 0.24f, depth))
+                            * Mathf.SmoothStep(0f, 1f, rise.magnitude * 2f);
+                        point = Vector3.Lerp(point, i == count - 1 ? underJaw : turn, hook);
+                    }
+                    curvePoints[i] = Vector3.Lerp(joint.position, point, blend);
+                    curveRotations[i] = joint.rotation;
+                }
 
+                // 단면의 중심은 곡선에 고정하고 회전은 인접한 두 마디의 평균 방향을 따른다.
                 for (int i = 0; i < count; i++)
                 {
-                    Transform bone = neckBones[i];
-                    Transform next = (i + 1 < count) ? neckBones[i + 1] : headBone;
-                    if (bone == null || next == null) continue;
-
-                    float t = (float)(i + 1) / count;
-                    Vector3 swayOffset = transform.right * (Mathf.Sin(time - i * 0.9f) * snakeSwayAmplitude * t * currentStretchWeight);
-                    Vector3 aimPoint = targetPos + swayOffset;
-
-                    Vector3 curDir = (next.position - bone.position).normalized;
-                    Vector3 wantDir = (aimPoint - bone.position).normalized;
-                    if (curDir.sqrMagnitude > 1e-6f && wantDir.sqrMagnitude > 1e-6f)
+                    Vector3 tangent = curvePoints[i + 1] - curvePoints[Mathf.Max(0, i - 1)];
+                    Quaternion rotation = curveRotations[i];
+                    if (tangent.sqrMagnitude > 1e-8f)
                     {
-                        Quaternion delta = Quaternion.FromToRotation(curDir, wantDir);
-                        float segWeight = Mathf.Lerp(0.30f, 0.80f, t) * currentStretchWeight;
-                        bone.rotation = Quaternion.Slerp(Quaternion.identity, delta, segWeight) * bone.rotation;
+                        Quaternion align = Quaternion.FromToRotation(rotation * neckAxisLocal[i], tangent);
+                        rotation = Quaternion.Slerp(Quaternion.identity, align, blend) * rotation;
                     }
-
-                    if (perSegmentStretch > 0.0001f)
-                    {
-                        Vector3 worldStretchDir = bone.TransformDirection(neckAxisLocal[i]).normalized;
-                        next.position += worldStretchDir * perSegmentStretch;
-                    }
+                    neckBones[i].SetPositionAndRotation(curvePoints[i], rotation);
                 }
+                headBone.SetPositionAndRotation(curvePoints[count], curveRotations[count]);
             }
 
             // 3. 1단계+2단계 공통: 고개(Head)가 최대 180도까지 돌아가며 플레이어 얼굴을 정확히 응시!
@@ -263,6 +335,9 @@ namespace KTS
                 float horizLen = Mathf.Sqrt(localDir.x * localDir.x + localDir.z * localDir.z);
                 float pitch = Mathf.Atan2(localDir.y, Mathf.Max(0.001f, horizLen)) * Mathf.Rad2Deg;
                 pitch = Mathf.Clamp(pitch, -65f, 65f);
+                // 길게 뻗었을 때는 좌우 추적을 유지하면서 아래를 내려다본다.
+                float nod = Mathf.SmoothStep(0f, 1f, currentStretchWeight);
+                pitch = Mathf.Lerp(pitch, Mathf.Min(pitch, -26f), nod);
 
                 Vector3 clampedLocalDir = Quaternion.Euler(-pitch, clampedYaw, 0f) * Vector3.forward;
                 Vector3 clampedWorldDir = transform.TransformDirection(clampedLocalDir).normalized;
@@ -277,7 +352,8 @@ namespace KTS
                 // 목 윗마디(Neck3, Neck4)도 일부 함께 돌아가게 해서 180도 회전이 더 자연스럽고 기괴하게 연결
                 if (count >= 2)
                 {
-                    Quaternion neckShare = Quaternion.Slerp(Quaternion.identity, headDelta, 0.25f * currentLookWeight);
+                    Quaternion neckShare = Quaternion.Slerp(Quaternion.identity, headDelta,
+                        0.25f * currentLookWeight * (1f - currentStretchWeight));
                     neckBones[count - 2].rotation = neckShare * neckBones[count - 2].rotation;
                     neckBones[count - 1].rotation = neckShare * neckBones[count - 1].rotation;
 
@@ -290,6 +366,15 @@ namespace KTS
 
                 headBone.rotation = Quaternion.Slerp(Quaternion.identity, headDelta, currentLookWeight) * headBone.rotation;
             }
+        }
+
+        private void ApplyTestPostureIfNeeded()
+        {
+            if (animator == null || testPosture == TestPosture.Current || testPosture == lastAppliedPosture) return;
+            lastAppliedPosture = testPosture;
+            animator.SetBool("IsProne", testPosture == TestPosture.Prone);
+            animator.SetBool("IsWalking", testPosture == TestPosture.Walk);
+            animator.SetBool("IsRunning", testPosture == TestPosture.Run);
         }
 
         private void UpdateTarget()
