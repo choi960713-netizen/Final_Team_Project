@@ -160,13 +160,10 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         {
             animator.applyRootMotion = false;
 
-            Transform leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
-            if (leftHand != null &&
-                (grabPoint == null ||
-                 (grabPoint != leftHand && !grabPoint.IsChildOf(leftHand))))
-            {
-                grabPoint = leftHand;
-            }
+            // The Generic butler prefab already references mixamorig:LeftHand.
+            if (grabPoint == null && animator.avatar != null &&
+                animator.avatar.isValid && animator.avatar.isHuman)
+                grabPoint = animator.GetBoneTransform(HumanBodyBones.LeftHand);
         }
 
         if (grabPoint == null && debugGrabAttack)
@@ -264,6 +261,15 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     }
 
     // PLAYER DETECTION
+    private static bool CanTarget(Transform target)
+    {
+        if (!target || !target.gameObject.activeInHierarchy) return false;
+        var status = target.GetComponentInParent<PlayerStatus>();
+        return status && status.Object != null && status.Object.IsValid &&
+               status.HasStateAuthority && !status.IsDead &&
+               status.TryGetComponent(out PlayerMovement movement) && !movement.IsButlerGrabbed;
+    }
+
     private Transform FindVisiblePlayer()
     {
         taggedPlayers.Clear();
@@ -281,6 +287,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
                 continue;
 
             Transform candidate = obj.transform;
+            if (!CanTarget(candidate)) continue;
             if (isCleaningVase && vaseQuest && vaseQuest.IsCleaning)
             {
                 // A tagged character model and its player root must use the same approach angle.
@@ -624,7 +631,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     private void UpdateChase()
     {
-        if (player == null || !player.gameObject.activeInHierarchy || !IsInsideChaseArea(player.position))
+        if (!CanTarget(player) || !IsInsideChaseArea(player.position))
         {
             ReturnToPatrol();
             return;
@@ -695,8 +702,23 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         attackElapsedTimer += Time.deltaTime;
         float elapsed = attackElapsedTimer;
 
-        if (!hasGrabbedPlayer && elapsed >= grabStartTime)
-            GrabPlayer();
+        // A throw clears hasGrabbedPlayer. Never grab again during the follow-through.
+        if (!hasAppliedAttackDamage && !hasGrabbedPlayer && elapsed >= grabStartTime)
+        {
+            if (CanTarget(player)) GrabPlayer();
+            if (!hasGrabbedPlayer)
+            {
+                ReturnToPatrol();
+                return;
+            }
+        }
+        if (hasGrabbedPlayer && (!grabbedMovement || grabbedMovement.Object == null ||
+            !grabbedMovement.Object.IsValid || !grabbedMovement.IsButlerGrabbed ||
+            !grabbedMovement.TryGetComponent(out PlayerStatus heldStatus) || heldStatus.IsDead))
+        {
+            ReturnToPatrol();
+            return;
+        }
 
         // 붙잡은 포즈를 유지하다가 목을 꺾고, 잠시 뒤 던지면서 기존 사망 처리를 시작한다.
         if (hasGrabbedPlayer && !hasAppliedAttackDamage)
@@ -735,7 +757,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
         Animator playerAnimator = grabbedMovement.GetComponentInChildren<Animator>();
         if (playerAnimator != null && playerAnimator.avatar != null &&
-            playerAnimator.avatar.isHuman)
+            playerAnimator.avatar.isValid && playerAnimator.avatar.isHuman)
         {
             grabbedPlayerNeck =
                 playerAnimator.GetBoneTransform(HumanBodyBones.Neck);
@@ -816,7 +838,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     private void ReleaseGrabbedPlayer()
     {
-        if (grabbedMovement != null)
+        if (grabbedMovement != null && grabbedMovement.Object != null && grabbedMovement.Object.IsValid)
             grabbedMovement.EndButlerGrab();
 
         grabbedMovement = null;
@@ -829,8 +851,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         recoveryTimer -= Time.deltaTime;
         if (recoveryTimer > 0f) return;
         isRecovering = false;
-        PlayerStatus targetStatus = player != null ? player.GetComponentInParent<PlayerStatus>() : null;
-        if (player != null && player.gameObject.activeInHierarchy && targetStatus != null && !targetStatus.IsDead &&
+        if (CanTarget(player) &&
             IsInsideChaseArea(player.position) && Mathf.Abs(transform.position.y - player.position.y) <= maxVerticalDifference)
         {
             destinationTimer = 0f;
@@ -864,7 +885,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     private void Patrol()
     {
         if (agent.pathPending) return;
-        if (agent.remainingDistance > agent.stoppingDistance + 0.2f) return;
+        if (!isWaiting && agent.hasPath && agent.remainingDistance > agent.stoppingDistance + 0.2f) return;
 
         if (isDetouring)
         {
@@ -1223,7 +1244,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
                 : GetComponentInChildren<Animator>(true);
 
             if (previewAnimator != null && previewAnimator.avatar != null &&
-                previewAnimator.avatar.isHuman)
+                previewAnimator.avatar.isValid && previewAnimator.avatar.isHuman)
                 point = previewAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
         }
 

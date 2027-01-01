@@ -3,9 +3,24 @@ guid: c1879abef1f2b4c4b85231e06f902142
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Burlap_Dirty
+    second: {fileID: 2100000, guid: dff7dd36fc004094abcec29cd9facc77, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Cloth_Shroud
+    second: {fileID: 2100000, guid: bcaeb446b65ee4f46aeac4f4e8afab4b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Iron_Wrought
+    second: {fileID: 2100000, guid: bb0f5eb5e4d62ce408e0535c63e6548a, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +95,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

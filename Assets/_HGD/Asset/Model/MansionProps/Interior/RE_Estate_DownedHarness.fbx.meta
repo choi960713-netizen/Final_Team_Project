@@ -3,9 +3,29 @@ guid: b3ad2c7176d026648a1a19df66cc0e51
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Black
+    second: {fileID: 2100000, guid: 78e16b86aa9057e4b903017883389cc6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Shade
+    second: {fileID: 2100000, guid: 8df6362314fbf7f449f1e29378ed4154, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Silver
+    second: {fileID: 2100000, guid: 8ef11cc1cc441df4f817d59900a559ea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Steel
+    second: {fileID: 2100000, guid: 1d83568731a757943b4dbb81d789e244, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +100,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

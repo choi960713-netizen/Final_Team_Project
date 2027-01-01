@@ -3,9 +3,29 @@ guid: 517c5cdfb6f90c841981d92b66a79841
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Bone
+    second: {fileID: 2100000, guid: 5d0cfa5739a8ee249bfad469e0f96c71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Burgundy
+    second: {fileID: 2100000, guid: ad9cf7a8dc2f2bc4e8f3c9f69a49f412, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_OldGold
+    second: {fileID: 2100000, guid: 89f062a7c4873cf4db337c93c24d8537, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Stone
+    second: {fileID: 2100000, guid: 6b33c2c46d2e5514a970a7f906e1d480, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +100,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

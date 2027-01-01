@@ -3,9 +3,59 @@ guid: 69de469d9d567614a8644be7b61a705c
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Brass_Antique
+    second: {fileID: 2100000, guid: c230c8fb2217a234a8c5f76be4da132d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Glass_Dusty
+    second: {fileID: 2100000, guid: 250511195d9466948a9702bc306ba313, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Leather_Book
+    second: {fileID: 2100000, guid: d1ddbb1ae87f4a24e940aa5e60e0e894, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Mahogany_Stylized
+    second: {fileID: 2100000, guid: ebe7ff29b74fc9c4683e9a2d39d1d4e1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Marble_Aged
+    second: {fileID: 2100000, guid: db57015f5d12696428fabec7db3abf28, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Painted_Teal
+    second: {fileID: 2100000, guid: 94a0b2ac14e92a049b0b489fcf460aba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Parchment_Aged
+    second: {fileID: 2100000, guid: 8d2435f2629681440b20586e3bc625c7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Velvet_Burgundy
+    second: {fileID: 2100000, guid: 3eda98e03fd24b846b691236a4748472, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Velvet_Emerald
+    second: {fileID: 2100000, guid: 765bba78bd48637428d26f82f9c6ac60, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Walnut_Carved
+    second: {fileID: 2100000, guid: 7b699ff8cc0b8a64f9628d1e1baee3a7, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +130,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

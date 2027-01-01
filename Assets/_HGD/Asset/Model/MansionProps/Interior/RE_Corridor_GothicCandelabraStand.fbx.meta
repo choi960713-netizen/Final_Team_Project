@@ -3,9 +3,24 @@ guid: 1592edfb5d6a5d24a918e192468d3be6
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Candle_Flame
+    second: {fileID: 2100000, guid: 1bcb2343d95d7e14bbffa30fa7b4231b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Candle_Wax
+    second: {fileID: 2100000, guid: de8723dffa1072a4a999c9bb98e5e7fd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Iron_Wrought
+    second: {fileID: 2100000, guid: bb0f5eb5e4d62ce408e0535c63e6548a, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +95,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

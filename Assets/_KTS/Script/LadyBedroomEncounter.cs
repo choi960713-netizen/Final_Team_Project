@@ -173,7 +173,7 @@ namespace KTS
                 GhostAIFlags |= 1 << i;
                 var adapter = ghost.GetComponentInChildren<IPortraitGhost>(true);
                 if (adapter != null) adapter.BeginPortraitHunt(PortraitTarget, i);
-                else if (ghost.GetComponentInChildren<JMG_Ghost01Patrol>(true) is JMG_Ghost01Patrol patrol)
+                else if (ghost.GetComponentInChildren<JMG_GhostGirlPatrol>(true) is JMG_GhostGirlPatrol patrol)
                 {
                     if (portraitGhostPoints != null && portraitGhostPoints.Length > 0)
                         patrol.SetWaypoints(portraitGhostPoints);

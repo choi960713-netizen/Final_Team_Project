@@ -3,9 +3,59 @@ guid: 12b5adca88e3ca6479e2ac1143e427f1
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Blue
+    second: {fileID: 2100000, guid: 4baadf4a1ca6e02438db1854e2c29f54, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Bone
+    second: {fileID: 2100000, guid: 5d0cfa5739a8ee249bfad469e0f96c71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Burgundy
+    second: {fileID: 2100000, guid: ad9cf7a8dc2f2bc4e8f3c9f69a49f412, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Cut
+    second: {fileID: 2100000, guid: 3292854ec7947b742800aca04bc05762, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Green
+    second: {fileID: 2100000, guid: 088cd1df3f4834f459d9cfd58feaa64e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Jade
+    second: {fileID: 2100000, guid: 443f8b0c928cd0a478083265ae147b12, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Oak
+    second: {fileID: 2100000, guid: 7f7c20a2a6a2a304e93a672edc5125ed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_OldGold
+    second: {fileID: 2100000, guid: 89f062a7c4873cf4db337c93c24d8537, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Stone
+    second: {fileID: 2100000, guid: 6b33c2c46d2e5514a970a7f906e1d480, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Wood
+    second: {fileID: 2100000, guid: 71cb3faba1e714a44bbc3aca3f95682b, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +130,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

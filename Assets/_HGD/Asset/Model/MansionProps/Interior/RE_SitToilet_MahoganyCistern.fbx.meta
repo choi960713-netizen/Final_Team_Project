@@ -3,9 +3,24 @@ guid: 5b95f41c809dbcc43868502872846cdc
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Brass_Antique
+    second: {fileID: 2100000, guid: c230c8fb2217a234a8c5f76be4da132d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Mahogany_Stylized
+    second: {fileID: 2100000, guid: ebe7ff29b74fc9c4683e9a2d39d1d4e1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Porcelain_Cracked
+    second: {fileID: 2100000, guid: 42ed0d640bd61174888009a6bf35940d, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +95,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

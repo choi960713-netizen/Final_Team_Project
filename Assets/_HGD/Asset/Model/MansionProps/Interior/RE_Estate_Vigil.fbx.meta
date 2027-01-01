@@ -3,9 +3,39 @@ guid: 9ba3d9b59efb5cd4883a24140332719f
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Ash
+    second: {fileID: 2100000, guid: 77bacb5bddda57140b939e743bef50bb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Bone
+    second: {fileID: 2100000, guid: 5d0cfa5739a8ee249bfad469e0f96c71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Ember
+    second: {fileID: 2100000, guid: d0fd0704f4ea9f54da1291a75aa0eee9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Limestone
+    second: {fileID: 2100000, guid: 46912f6c6d8d3c94b93bfa4d4fa515ee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_OldGold
+    second: {fileID: 2100000, guid: 89f062a7c4873cf4db337c93c24d8537, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estate_Wood
+    second: {fileID: 2100000, guid: 71cb3faba1e714a44bbc3aca3f95682b, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +110,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

@@ -3,9 +3,44 @@ guid: 6bc97588e29f9b247b37203eef27f324
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Brass_Antique
+    second: {fileID: 2100000, guid: c230c8fb2217a234a8c5f76be4da132d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Brick_Sooty
+    second: {fileID: 2100000, guid: ed9bf0bf8fa6c124f9850e808e646734, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Candle_Flame
+    second: {fileID: 2100000, guid: 1bcb2343d95d7e14bbffa30fa7b4231b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Candle_Wax
+    second: {fileID: 2100000, guid: de8723dffa1072a4a999c9bb98e5e7fd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Glass_Dusty
+    second: {fileID: 2100000, guid: 250511195d9466948a9702bc306ba313, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Marble_Aged
+    second: {fileID: 2100000, guid: db57015f5d12696428fabec7db3abf28, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Walnut_Carved
+    second: {fileID: 2100000, guid: 7b699ff8cc0b8a64f9628d1e1baee3a7, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +115,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

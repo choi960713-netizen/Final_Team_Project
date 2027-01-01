@@ -3,9 +3,24 @@ guid: 4ce74c690645e274697370fc36efa289
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Brass_Antique
+    second: {fileID: 2100000, guid: c230c8fb2217a234a8c5f76be4da132d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Cloth_Shroud
+    second: {fileID: 2100000, guid: bcaeb446b65ee4f46aeac4f4e8afab4b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MP_Velvet_Emerald
+    second: {fileID: 2100000, guid: 765bba78bd48637428d26f82f9c6ac60, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -80,7 +95,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []
