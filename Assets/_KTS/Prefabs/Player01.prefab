@@ -1472,6 +1472,10 @@ MonoBehaviour:
   carryRig: {fileID: 8250134552300000202}
   leftIKTarget: {fileID: 8250134552300000207}
   rightIKTarget: {fileID: 8250134552300000214}
+  dragBend: 32
+  mediumBend: 43
+  mediumWristLift: 21
+  minimumCarryBend: 28
   torsoLean: 0
   maxSpineCorrection: 35
   gripDistance: 0.28
@@ -2316,6 +2320,10 @@ MonoBehaviour:
   carryRig: {fileID: 8250134552300000402}
   leftIKTarget: {fileID: 8250134552300000407}
   rightIKTarget: {fileID: 8250134552300000414}
+  dragBend: 32
+  mediumBend: 43
+  mediumWristLift: 21
+  minimumCarryBend: 28
   torsoLean: 0
   maxSpineCorrection: 35
   gripDistance: 0.24
@@ -8004,6 +8012,10 @@ MonoBehaviour:
   carryRig: {fileID: 8250134552300000302}
   leftIKTarget: {fileID: 8250134552300000307}
   rightIKTarget: {fileID: 8250134552300000314}
+  dragBend: 32
+  mediumBend: 43
+  mediumWristLift: 21
+  minimumCarryBend: 28
   torsoLean: 0
   maxSpineCorrection: 35
   gripDistance: 0.26
@@ -9172,6 +9184,10 @@ MonoBehaviour:
   knockbackDamping: 18
   _IsCrouching:
     RawValue: 0
+  _IsButlerGrabbed:
+    RawValue: 0
+  _IsButlerNeckSnapped:
+    RawValue: 0
   _NetworkLookRotation: {x: 0, y: 0}
   _IsJumpPreparing:
     RawValue: 0
@@ -9232,10 +9248,15 @@ MonoBehaviour:
   walkAnimationMultiplier: 0.55
   runAnimationMultiplier: 1
   carryLowerBodyBlendSpeed: 12
+  dragStride: 0.64
+  carryBackStride: 0.87
   throwClip: {fileID: -203655887218126122, guid: 2839f59a8bbc59e48b64125d0dfa1e96, type: 3}
   pushClip: {fileID: -203655887218126122, guid: 12f88595950d1d942a5d342e40c2fbed, type: 3}
   slapClip: {fileID: -203655887218126122, guid: 86b8f27b704a47eb9487397de20aa439, type: 3}
   headHitClip: {fileID: -203655887218126122, guid: 7a86cf429f4748ad9bf4c12ec4cbfa80, type: 3}
+  butlerNeckSnapEuler: {x: 8, y: 0, z: 28}
+  butlerHeadSnapEuler: {x: 18, y: 0, z: 58}
+  butlerNeckSnapBlendSpeed: 36
 --- !u!114 &3618727505954196050
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11470,6 +11491,10 @@ MonoBehaviour:
   carryRig: {fileID: 1187655813500131662}
   leftIKTarget: {fileID: 6428478076562476801}
   rightIKTarget: {fileID: 4989446463166362985}
+  dragBend: 32
+  mediumBend: 43
+  mediumWristLift: 21
+  minimumCarryBend: 28
   torsoLean: 0
   maxSpineCorrection: 35
   gripDistance: 0.305

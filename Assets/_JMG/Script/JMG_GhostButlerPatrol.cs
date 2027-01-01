@@ -1,4 +1,4 @@
-﻿using Fusion;
+using Fusion;
 using UnityEngine;
 using UnityEngine.AI;
 using System.Collections.Generic;
@@ -13,7 +13,9 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     [Header("Player Detection Area")]
     [SerializeField] private BoxCollider chaseArea1;
-    [SerializeField] private BoxCollider chaseArea2;
+    [Header("Ghost Movement Boundary")]
+    [SerializeField] private BoxCollider allowedArea;
+    [SerializeField, Min(0f)] private float allowedAreaInset = 0.45f;
     [SerializeField] private float detectionRange = 12f;
     [SerializeField] private float eyeHeight = 1.5f;
     [SerializeField] private float playerHeight = 1f;
@@ -26,13 +28,28 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     [Header("Attack Settings")]
     [SerializeField] private float attackRange = 2.5f;
-    [SerializeField] private float attackAnimationDuration = 1f;
+    [SerializeField] private float attackAnimationDuration = 5.42f;
     [SerializeField] private float attackRecoveryDuration = 1.5f;
     [SerializeField] private float attackHitTime = 0.45f;
     [SerializeField] private int attackDamage = 1;
 
+    [Header("Butler Grab / Neck Snap / Throw")]
+    [SerializeField] private Transform grabPoint;
+    [Tooltip("오른손 그랩 위치의 오른손 본 기준 로컬 오프셋")]
+    [SerializeField] private Vector3 grabPointLocalOffset;
+    [SerializeField, Min(0f)] private float grabStartTime = 0.25f;
+    [Tooltip("잡은 뒤 던지기까지의 시간. 목 꺾기는 이 시점 직전에 재생됩니다.")]
+    [SerializeField, Min(0f)] private float killDelayAfterGrab = 4.6f;
+    [SerializeField, Min(0f)] private float neckSnapLeadTime = 0.45f;
+    [SerializeField, Min(0.1f)] private float throwDuration = 0.65f;
+    [SerializeField, Min(0f)] private float throwHorizontalSpeed = 5f;
+    [SerializeField, Min(0f)] private float throwUpwardSpeed = 5.5f;
+    private float killDelayTimer;
+    [SerializeField] private bool debugGrabAttack = true;
+
     [Header("Maid Area Avoidance")]
     [SerializeField] private BoxCollider maidArea;
+    [SerializeField] private BoxCollider maidArea2;
     [SerializeField] private float maidAreaDetourPadding = 1.5f;
     [SerializeField] private float detourSampleRadius = 2.5f;
     [SerializeField] private bool debugMaidArea = true;
@@ -50,14 +67,16 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     private const int MOVE = 1;
     private const int CHASE = 2;
     private const int ATTACK = 3;
-    private const int COMBAT_IDLE = 6;
+    private const int COMBAT_IDLE = 4;
+    private const int CANDLE = 5;
 
     private NavMeshAgent agent;
     private Transform player;
-    private int currentWaypointIndex;
+    private int lastWaypointIndex = -1;
     private float waitTimer;
     private float destinationTimer;
     private float attackTimer;
+    private float attackElapsedTimer;
     private float recoveryTimer;
     private bool isWaiting;
     private bool isChasing;
@@ -65,6 +84,11 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     private bool isAttacking;
     private bool isRecovering;
     private bool hasAppliedAttackDamage;
+    private bool hasGrabbedPlayer;
+    private bool hasNeckSnapped;
+    private PlayerMovement grabbedMovement;
+    private Transform grabbedPlayerNeck;
+    private Transform runtimeGrabAnchor;
     private Vector3 originalDestination;
 
     // Vase investigation state. All callbacks and movement decisions run on State Authority.
@@ -81,12 +105,14 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     private readonly List<GameObject> taggedPlayers = new List<GameObject>();
 
     // Called by the host before Fusion invokes Spawned on the runtime prefab.
-    public void BindWestRoute(Transform[] points, BoxCollider first, BoxCollider second, BoxCollider exclusion)
+    public void BindWestRoute(Transform[] points, BoxCollider first,
+        BoxCollider exclusion, BoxCollider exclusion2, BoxCollider patrolBounds)
     {
         waypoints = points;
         chaseArea1 = first;
-        chaseArea2 = second;
         maidArea = exclusion;
+        maidArea2 = exclusion2;
+        allowedArea = patrolBounds;
     }
 
     public override void Spawned()
@@ -120,7 +146,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
             return;
         }
 
-        if (chaseArea1 == null || chaseArea2 == null)
+        if (chaseArea1 == null)
         {
             Debug.LogError("[Butler] Chase Area 2개를 연결해주세요.");
             enabled = false;
@@ -129,22 +155,62 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>(true);
+
         if (animator != null)
+        {
             animator.applyRootMotion = false;
+
+            Transform leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            if (leftHand != null &&
+                (grabPoint == null ||
+                 (grabPoint != leftHand && !grabPoint.IsChildOf(leftHand))))
+            {
+                grabPoint = leftHand;
+            }
+        }
+
+        if (grabPoint == null && debugGrabAttack)
+            Debug.LogWarning("[Butler] Left Hand Grab Point를 찾지 못했습니다.", this);
+        else if (grabPoint != null)
+        {
+            GameObject anchorObject = new GameObject("Butler_PlayerNeckGrabAnchor");
+            runtimeGrabAnchor = anchorObject.transform;
+            runtimeGrabAnchor.SetParent(transform, false);
+        }
 
         agent.speed = patrolSpeed;
         agent.acceleration = 8f;
         agent.angularSpeed = 180f;
         agent.stoppingDistance = 0.2f;
         agent.isStopped = false;
-        currentWaypointIndex = 0;
+        lastWaypointIndex = -1;
         MoveToNextWaypoint();
+    }
+
+    private void LateUpdate()
+    {
+        if (grabbedMovement != null)
+            UpdatePlayerNeckGrabAnchor();
     }
 
     private void Update()
     {
         if (!HasStateAuthority || agent == null || !agent.enabled || !agent.isOnNavMesh)
             return;
+
+        if (allowedArea != null && allowedArea.enabled && !IsInsideAllowedArea(transform.position))
+        {
+            agent.isStopped = true;
+            agent.ResetPath();
+            Vector3 corrected = ClampInsideAllowedArea(transform.position);
+            if (NavMesh.SamplePosition(corrected, out NavMeshHit safeHit, detourSampleRadius, agent.areaMask))
+                agent.Warp(safeHit.position);
+            if (debugMaidArea)
+                Debug.LogWarning("[Butler][이동 제한] GhostButlerChase_02 밖으로 벗어난 집사를 경계 안으로 되돌렸습니다.", this);
+            return;
+        }
+
+        UpdateMovementAnimationSpeed();
 
         // 파손 지점에 도착할 때까지 유인 우선. 청소 중에는 기존 감지 규칙을 적용한다.
         if (hasPendingVase)
@@ -258,7 +324,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     private bool IsInsideChaseArea(Vector3 position)
     {
-        return IsInsideBoxXZ(chaseArea1, position) || IsInsideBoxXZ(chaseArea2, position);
+        return IsInsideBoxXZ(chaseArea1, position);
     }
 
     // 추격 구역은 XZ 평면 기준으로 판정한다. 플레이어 루트 피벗 높이 때문에 놓치는 문제 방지.
@@ -332,7 +398,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
         isChasing = isAttacking = isRecovering = false;
         hasAppliedAttackDamage = false;
-        attackTimer = recoveryTimer = destinationTimer = 0f;
+        attackTimer = attackElapsedTimer = recoveryTimer = destinationTimer = 0f;
         player = null;
         hasPendingVase = false;
         isInvestigatingVase = true;
@@ -362,19 +428,21 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
             return false;
 
         vaseFinalDestination = hit.position;
+        if (!IsDestinationPathInsideAllowedArea(vaseFinalDestination))
+            return false;
 
-        // The vase route also respects the maid-only area restriction.
-        if (maidArea != null && maidArea.enabled && PathCrossesMaidArea(vaseFinalDestination))
+        if (HasMaidArea && PathCrossesMaidArea(vaseFinalDestination))
         {
-            if (!TryFindMaidAreaDetour(vaseFinalDestination, out Vector3 detour))
+            if (!TryFindMaidAreaDetour(vaseFinalDestination, out Vector3 detour) ||
+                !SetDestinationWithinAllowedArea(detour))
                 return false;
 
             isVaseDetouring = true;
-            return agent.SetDestination(detour);
+            return true;
         }
 
         isVaseDetouring = false;
-        return agent.SetDestination(vaseFinalDestination);
+        return SetDestinationWithinAllowedArea(vaseFinalDestination);
     }
 
     private void UpdateVaseInvestigation()
@@ -405,10 +473,18 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
             isVaseDetouring = false;
 
             // Re-check the final leg after reaching the detour point.
-            if (maidArea != null && maidArea.enabled && PathCrossesMaidArea(vaseFinalDestination))
+            if (!IsDestinationPathInsideAllowedArea(vaseFinalDestination))
+            {
+                if (debugVaseCleaning)
+                    Debug.LogWarning("[Butler][항아리] 최종 경로가 집사 허용 구역을 벗어나 조사를 종료합니다.");
+                FinishVaseInvestigation(false);
+                return;
+            }
+
+            if (HasMaidArea && PathCrossesMaidArea(vaseFinalDestination))
             {
                 if (!TryFindMaidAreaDetour(vaseFinalDestination, out Vector3 secondDetour) ||
-                    !agent.SetDestination(secondDetour))
+                    !SetDestinationWithinAllowedArea(secondDetour))
                 {
                     if (debugVaseCleaning)
                         Debug.LogWarning("[Butler][항아리] 메이드 구역 우회 후에도 최종 경로를 확보하지 못했습니다.");
@@ -420,7 +496,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
                 return;
             }
 
-            if (!agent.SetDestination(vaseFinalDestination))
+            if (!SetDestinationWithinAllowedArea(vaseFinalDestination))
             {
                 FinishVaseInvestigation(false);
                 return;
@@ -569,33 +645,74 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         destinationTimer -= Time.deltaTime;
         if (destinationTimer <= 0f)
         {
-            bool accepted = agent.SetDestination(player.position);
-            if (!accepted) Debug.LogWarning("[Butler] 플레이어 추격 목적지를 설정하지 못했습니다. 플레이어가 NavMesh에서 벗어났는지 확인하세요.");
+            bool accepted = SetDestinationWithinAllowedArea(player.position);
+            if (!accepted)
+            {
+                if (debugDetection) Debug.Log("[Butler][추격 제한] 플레이어까지의 경로가 GhostButlerChase_02 밖이거나 금지 구역을 지납니다.", this);
+                ReturnToPatrol();
+                return;
+            }
             destinationTimer = destinationUpdateInterval;
         }
         SetGhostState(CHASE);
     }
 
-    // ATTACK - Ghost01 방식
+    // ATTACK - 플레이어를 손에 붙잡아 들어 올린 뒤 즉사시킨다.
     private void StartAttack()
     {
         if (isAttacking || isRecovering || player == null) return;
+        if (grabPoint == null)
+        {
+            Debug.LogError("[Butler] GrabPoint가 설정되지 않아 공격을 시작할 수 없습니다.", this);
+            return;
+        }
+
         isAttacking = true;
         hasAppliedAttackDamage = false;
-        attackTimer = attackAnimationDuration;
+        hasGrabbedPlayer = false;
+        grabbedMovement = null;
+        killDelayTimer = 0f;
+        attackElapsedTimer = 0f;
+        hasNeckSnapped = false;
+        attackTimer = Mathf.Max(attackAnimationDuration, grabStartTime + killDelayAfterGrab + throwDuration);
         agent.isStopped = true;
         agent.ResetPath();
+
+        Vector3 lookTarget = player.position - transform.position;
+        lookTarget.y = 0f;
+        if (lookTarget.sqrMagnitude > 0.001f)
+            transform.rotation = Quaternion.LookRotation(lookTarget.normalized);
+
+        // Attack and recovery are stationary states; keep their animation at normal speed.
+        animator.speed = 1f;
         SetGhostState(ATTACK);
-        Debug.Log("[Butler] 공격 시작!");
+        if (debugGrabAttack) Debug.Log("[Butler] 즉사 공격 애니메이션 시작", this);
     }
 
     private void UpdateAttack()
     {
         attackTimer -= Time.deltaTime;
-        float elapsed = attackAnimationDuration - attackTimer;
-        if (!hasAppliedAttackDamage && elapsed >= attackHitTime) ApplyAttackDamage();
+        attackElapsedTimer += Time.deltaTime;
+        float elapsed = attackElapsedTimer;
+
+        if (!hasGrabbedPlayer && elapsed >= grabStartTime)
+            GrabPlayer();
+
+        // 붙잡은 포즈를 유지하다가 목을 꺾고, 잠시 뒤 던지면서 기존 사망 처리를 시작한다.
+        if (hasGrabbedPlayer && !hasAppliedAttackDamage)
+        {
+            killDelayTimer += Time.deltaTime;
+            float neckSnapTime = Mathf.Max(0f, killDelayAfterGrab - neckSnapLeadTime);
+            if (!hasNeckSnapped && killDelayTimer >= neckSnapTime && grabbedMovement != null)
+                hasNeckSnapped = grabbedMovement.SnapButlerNeck();
+
+            if (hasNeckSnapped && killDelayTimer >= killDelayAfterGrab)
+                ThrowGrabbedPlayer();
+        }
+
         if (attackTimer <= 0f)
         {
+            ReleaseGrabbedPlayer();
             isAttacking = false;
             isRecovering = true;
             recoveryTimer = attackRecoveryDuration;
@@ -603,24 +720,108 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         }
     }
 
-    private void ApplyAttackDamage()
+    private void GrabPlayer()
     {
-        if (player == null || !player.gameObject.activeInHierarchy) return;
-        if (!IsInsideChaseArea(player.position) ||
-            Vector3.Distance(transform.position, player.position) > attackRange ||
-            Mathf.Abs(transform.position.y - player.position.y) > maxVerticalDifference)
+        if (player == null || !player.gameObject.activeInHierarchy ||
+            grabPoint == null || runtimeGrabAnchor == null)
             return;
 
-        KTS.PlayerStatus status = player.GetComponentInParent<KTS.PlayerStatus>();
-        if (status == null)
+        grabbedMovement = player.GetComponentInParent<PlayerMovement>();
+        if (grabbedMovement == null)
         {
-            Debug.LogWarning("[Butler] 플레이어의 KTS.PlayerStatus를 찾지 못했습니다.");
-            hasAppliedAttackDamage = true;
+            Debug.LogWarning("[Butler] 플레이어의 PlayerMovement를 찾지 못해 잡기 동작을 취소합니다.", this);
             return;
         }
+
+        Animator playerAnimator = grabbedMovement.GetComponentInChildren<Animator>();
+        if (playerAnimator != null && playerAnimator.avatar != null &&
+            playerAnimator.avatar.isHuman)
+        {
+            grabbedPlayerNeck =
+                playerAnimator.GetBoneTransform(HumanBodyBones.Neck);
+
+            if (grabbedPlayerNeck == null)
+                grabbedPlayerNeck =
+                    playerAnimator.GetBoneTransform(HumanBodyBones.Head);
+        }
+
+        UpdatePlayerNeckGrabAnchor();
+        if (!grabbedMovement.BeginButlerGrab(runtimeGrabAnchor))
+        {
+            grabbedMovement = null;
+            grabbedPlayerNeck = null;
+            return;
+        }
+
+        hasGrabbedPlayer = true;
+        hasNeckSnapped = false;
+        killDelayTimer = 0f;
+        if (debugGrabAttack) Debug.Log("[Butler] 플레이어 붙잡기 성공", this);
+    }
+
+    private void UpdatePlayerNeckGrabAnchor()
+    {
+        if (grabPoint == null || runtimeGrabAnchor == null ||
+            grabbedMovement == null)
+            return;
+
+        Vector3 handPosition =
+            grabPoint.TransformPoint(grabPointLocalOffset);
+
+        Vector3 playerNeckOffset = grabbedPlayerNeck != null
+            ? grabbedPlayerNeck.position - grabbedMovement.transform.position
+            : Vector3.zero;
+
+        // PlayerMovement follows the root anchor. Subtracting the root-to-neck
+        // offset keeps the player's neck at the butler's animated left hand.
+        runtimeGrabAnchor.position = handPosition - playerNeckOffset;
+    }
+
+    private void ThrowGrabbedPlayer()
+    {
+        if (hasAppliedAttackDamage || grabbedMovement == null)
+            return;
+
+        PlayerStatus status = grabbedMovement.GetComponent<PlayerStatus>();
+        if (status == null)
+            status = grabbedMovement.GetComponentInParent<PlayerStatus>();
+
+        if (status == null)
+        {
+            Debug.LogWarning("[Butler] 붙잡은 플레이어의 PlayerStatus를 찾지 못했습니다.", this);
+            return;
+        }
+
+        Vector3 away = grabbedMovement.transform.position - transform.position;
+        away.y = 0f;
+        if (away.sqrMagnitude < 0.001f)
+            away = transform.forward;
+        away.Normalize();
+
+        Vector3 throwVelocity = away * throwHorizontalSpeed + Vector3.up * throwUpwardSpeed;
+        if (!grabbedMovement.BeginButlerThrow(throwVelocity, throwDuration))
+            return;
+
         hasAppliedAttackDamage = true;
-        status.RPC_TakeDamage(attackDamage);
-        Debug.Log("[Butler] 공격 적중! 데미지=" + attackDamage);
+        if (status.HasStateAuthority && !status.IsDead)
+        {
+            // 기존 PlayerStatus 사망 처리와 DeathView의 사망 클립을 그대로 사용한다.
+            status.TakeDamage(status.Health);
+            if (debugGrabAttack) Debug.Log("[Butler] 목 꺾기 후 플레이어를 던지고 사망 처리", this);
+        }
+
+        grabbedMovement = null;
+        hasGrabbedPlayer = false;
+    }
+
+    private void ReleaseGrabbedPlayer()
+    {
+        if (grabbedMovement != null)
+            grabbedMovement.EndButlerGrab();
+
+        grabbedMovement = null;
+        grabbedPlayerNeck = null;
+        hasGrabbedPlayer = false;
     }
 
     private void UpdateAttackRecovery()
@@ -628,8 +829,9 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         recoveryTimer -= Time.deltaTime;
         if (recoveryTimer > 0f) return;
         isRecovering = false;
-        if (player != null && player.gameObject.activeInHierarchy && IsInsideChaseArea(player.position) &&
-            Mathf.Abs(transform.position.y - player.position.y) <= maxVerticalDifference)
+        PlayerStatus targetStatus = player != null ? player.GetComponentInParent<PlayerStatus>() : null;
+        if (player != null && player.gameObject.activeInHierarchy && targetStatus != null && !targetStatus.IsDead &&
+            IsInsideChaseArea(player.position) && Mathf.Abs(transform.position.y - player.position.y) <= maxVerticalDifference)
         {
             destinationTimer = 0f;
             agent.isStopped = false;
@@ -641,6 +843,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     private void ReturnToPatrol()
     {
+        ReleaseGrabbedPlayer();
         isChasing = false;
         isAttacking = false;
         isRecovering = false;
@@ -679,6 +882,9 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         {
             isWaiting = true;
             waitTimer = waitTime;
+            agent.isStopped = true;
+            agent.ResetPath();
+            agent.velocity = Vector3.zero;
             SetGhostState(IDLE);
             return;
         }
@@ -693,49 +899,66 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
     private void MoveToNextWaypoint()
     {
         if (waypoints == null || waypoints.Length == 0) return;
-        int checkedCount = 0;
-        while (checkedCount < waypoints.Length)
+
+        var candidates = new List<int>(waypoints.Length);
+        for (int i = 0; i < waypoints.Length; i++)
         {
-            Transform target = waypoints[currentWaypointIndex];
-            currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.Length;
-            checkedCount++;
+            if (waypoints.Length > 1 && i == lastWaypointIndex) continue;
+            candidates.Add(i);
+        }
+
+        // Shuffle the full candidate list so each eligible waypoint has an equal
+        // chance to be tried first, while avoiding an immediate repeat.
+        for (int i = candidates.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            (candidates[i], candidates[j]) = (candidates[j], candidates[i]);
+        }
+
+        // If every other waypoint is invalid or unreachable, allow the previous
+        // waypoint as a fallback rather than leaving the butler idle.
+        if (lastWaypointIndex >= 0 && lastWaypointIndex < waypoints.Length)
+            candidates.Add(lastWaypointIndex);
+
+        foreach (int index in candidates)
+        {
+            Transform target = waypoints[index];
             if (target == null) continue;
             if (!NavMesh.SamplePosition(target.position, out NavMeshHit hit, 2f, agent.areaMask)) continue;
-            originalDestination = hit.position;
 
-            if (maidArea != null && maidArea.enabled && PathCrossesMaidArea(hit.position))
+            // Keep every configured waypoint eligible. If one lies on/outside the
+            // patrol boundary, project its destination back inside the allowed box.
+            Vector3 waypointDestination = ClampInsideAllowedArea(hit.position);
+            if (!IsInsideAllowedArea(waypointDestination) ||
+                !NavMesh.SamplePosition(waypointDestination, out NavMeshHit safeHit, 0.75f, agent.areaMask) ||
+                !IsInsideAllowedArea(safeHit.position))
             {
-                if (TryFindMaidAreaDetour(hit.position, out Vector3 detour))
-                {
-                    isDetouring = true;
-                    if (agent.SetDestination(detour))
-                    {
-                        SetGhostState(MOVE);
-                        if (debugMaidArea) Debug.Log("[Butler][메이드 우회] 우회 지점 설정: " + detour);
-                        return;
-                    }
-                }
-                isDetouring = false;
-                if (debugMaidArea) Debug.LogWarning("[Butler][메이드 우회 실패] 목적지=" + target.name + ". 현재 위치/메이드 BoxCollider/주변 NavMesh를 확인하세요.");
+                if (debugMaidArea) Debug.LogWarning("[Butler][이동 제한] Waypoint를 GhostButlerChase_02 안쪽 NavMesh로 보정하지 못했습니다: " + target.name, this);
                 continue;
             }
 
-            if (agent.SetDestination(hit.position))
+            originalDestination = safeHit.position;
+            agent.isStopped = false;
+            if (TrySetSafePatrolDestination(safeHit.position))
             {
-                isDetouring = false;
+                lastWaypointIndex = index;
                 SetGhostState(MOVE);
                 return;
             }
+            agent.isStopped = true;
         }
-        Debug.LogWarning("[Butler] 이동 가능한 Waypoint가 없습니다. 모든 Waypoint가 메이드 구역 우회 실패 또는 NavMesh 밖일 수 있습니다.");
+        Debug.LogWarning("[Butler] 허용 구역 안에서 갈 수 있는 Waypoint를 찾지 못했습니다.", this);
     }
 
-    // MAID AREA AVOIDANCE: rotated BoxCollider local XZ footprint, Y ignored.
-    private void GetMaidRect(out float minX, out float maxX, out float minZ, out float maxZ)
+    // MAID AREA AVOIDANCE: rotated BoxCollider local XZ footprints, Y ignored.
+    private bool HasMaidArea =>
+        (maidArea != null && maidArea.enabled) || (maidArea2 != null && maidArea2.enabled);
+
+    private void GetMaidRect(BoxCollider area, out float minX, out float maxX, out float minZ, out float maxZ)
     {
-        Vector3 c = maidArea.center;
-        Vector3 half = maidArea.size * 0.5f;
-        Vector3 scale = maidArea.transform.lossyScale;
+        Vector3 c = area.center;
+        Vector3 half = area.size * 0.5f;
+        Vector3 scale = area.transform.lossyScale;
         float padX = maidAreaDetourPadding / Mathf.Max(0.001f, Mathf.Abs(scale.x));
         float padZ = maidAreaDetourPadding / Mathf.Max(0.001f, Mathf.Abs(scale.z));
         minX = c.x - half.x - padX;
@@ -746,7 +969,7 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     private bool PathCrossesMaidArea(Vector3 destination)
     {
-        if (maidArea == null || !maidArea.enabled) return false;
+        if (!HasMaidArea) return false;
         NavMeshPath path = new NavMeshPath();
         if (!agent.CalculatePath(destination, path) || path.status != NavMeshPathStatus.PathComplete) return true;
         return PathCrossesArea(path);
@@ -754,16 +977,21 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
 
     private bool PathCrossesArea(NavMeshPath path)
     {
-        if (maidArea == null || !maidArea.enabled) return false;
-        GetMaidRect(out float minX, out float maxX, out float minZ, out float maxZ);
+        return PathCrossesArea(path, maidArea) || PathCrossesArea(path, maidArea2);
+    }
+
+    private bool PathCrossesArea(NavMeshPath path, BoxCollider area)
+    {
+        if (area == null || !area.enabled) return false;
+        GetMaidRect(area, out float minX, out float maxX, out float minZ, out float maxZ);
         Vector3[] corners = path.corners;
         if (corners == null || corners.Length == 0) return true;
-        if (corners.Length == 1) return IsPointInsideMaidRect(corners[0], minX, maxX, minZ, maxZ);
+        if (corners.Length == 1) return IsPointInsideMaidRect(corners[0], area, minX, maxX, minZ, maxZ);
 
         for (int i = 0; i < corners.Length - 1; i++)
         {
-            Vector3 a = maidArea.transform.InverseTransformPoint(corners[i]);
-            Vector3 b = maidArea.transform.InverseTransformPoint(corners[i + 1]);
+            Vector3 a = area.transform.InverseTransformPoint(corners[i]);
+            Vector3 b = area.transform.InverseTransformPoint(corners[i + 1]);
             float length = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
             int steps = Mathf.Max(1, Mathf.CeilToInt(length / 0.15f));
             for (int j = 0; j <= steps; j++)
@@ -777,21 +1005,31 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         return false;
     }
 
-    private bool IsPointInsideMaidRect(Vector3 worldPoint, float minX, float maxX, float minZ, float maxZ)
+    private bool IsPointInsideMaidRect(Vector3 worldPoint, BoxCollider area,
+        float minX, float maxX, float minZ, float maxZ)
     {
-        Vector3 p = maidArea.transform.InverseTransformPoint(worldPoint);
+        Vector3 p = area.transform.InverseTransformPoint(worldPoint);
         return p.x >= minX && p.x <= maxX && p.z >= minZ && p.z <= maxZ;
     }
 
     private bool TryFindMaidAreaDetour(Vector3 finalDestination, out Vector3 bestPoint)
     {
         bestPoint = Vector3.zero;
-        if (maidArea == null || !maidArea.enabled) return false;
-        GetMaidRect(out float minX, out float maxX, out float minZ, out float maxZ);
+        float shortest = float.PositiveInfinity;
+        TryFindMaidAreaDetour(maidArea, finalDestination, ref bestPoint, ref shortest);
+        TryFindMaidAreaDetour(maidArea2, finalDestination, ref bestPoint, ref shortest);
+        return !float.IsPositiveInfinity(shortest);
+    }
+
+    private void TryFindMaidAreaDetour(BoxCollider area, Vector3 finalDestination,
+        ref Vector3 bestPoint, ref float shortest)
+    {
+        if (area == null || !area.enabled) return;
+        GetMaidRect(area, out float minX, out float maxX, out float minZ, out float maxZ);
 
         float extra = (agent != null ? agent.radius : 0.5f) + 0.35f;
-        float sx = extra / Mathf.Max(0.001f, Mathf.Abs(maidArea.transform.lossyScale.x));
-        float sz = extra / Mathf.Max(0.001f, Mathf.Abs(maidArea.transform.lossyScale.z));
+        float sx = extra / Mathf.Max(0.001f, Mathf.Abs(area.transform.lossyScale.x));
+        float sz = extra / Mathf.Max(0.001f, Mathf.Abs(area.transform.lossyScale.z));
         minX -= sx; maxX += sx; minZ -= sz; maxZ += sz;
         float midX = (minX + maxX) * 0.5f;
         float midZ = (minZ + maxZ) * 0.5f;
@@ -804,46 +1042,142 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
             new Vector3(midX, 0f, minZ), new Vector3(midX, 0f, maxZ)
         };
 
-        float shortest = float.PositiveInfinity;
-        bool found = false;
         NavMeshPath first = new NavMeshPath();
         NavMeshPath second = new NavMeshPath();
 
         foreach (Vector3 local in localCandidates)
         {
-            Vector3 world = maidArea.transform.TransformPoint(local);
+            Vector3 world = area.transform.TransformPoint(local);
             world.y = transform.position.y;
             if (!NavMesh.SamplePosition(world, out NavMeshHit hit, detourSampleRadius, agent.areaMask)) continue;
             Vector3 point = hit.position;
-            if (IsPointInsideMaidRect(point, minX, maxX, minZ, maxZ)) continue;
+            if (IsPointInsideMaidRect(point, area, minX, maxX, minZ, maxZ)) continue;
 
             if (!NavMesh.CalculatePath(transform.position, point, agent.areaMask, first) || first.status != NavMeshPathStatus.PathComplete) continue;
-            if (PathCrossesArea(first)) continue;
+            if (!PathStaysInsideAllowedArea(first) || PathCrossesArea(first)) continue;
             if (!NavMesh.CalculatePath(point, finalDestination, agent.areaMask, second) || second.status != NavMeshPathStatus.PathComplete) continue;
-            if (PathCrossesArea(second)) continue;
+            if (!PathStaysInsideAllowedArea(second) || PathCrossesArea(second)) continue;
 
             float total = GetPathLength(first) + GetPathLength(second);
             if (total < shortest)
             {
                 shortest = total;
                 bestPoint = point;
-                found = true;
             }
         }
-        return found;
+    }
+
+    private void UpdateMovementAnimationSpeed()
+    {
+        if (animator == null || !animator.isActiveAndEnabled) return;
+
+        bool movingState = !isAttacking && !isRecovering &&
+            (isChasing || (!isWaiting &&
+             agent != null && !agent.isStopped && agent.hasPath));
+        if (!movingState)
+        {
+            animator.speed = 1f;
+            return;
+        }
+
+        float referenceSpeed = isChasing ? chaseSpeed : patrolSpeed;
+        float actualSpeed = agent.velocity.magnitude;
+        float targetSpeed = referenceSpeed > 0.01f
+            ? Mathf.Clamp01(actualSpeed / referenceSpeed)
+            : 1f;
+        if (actualSpeed < 0.04f) targetSpeed = 0f;
+        animator.speed = Mathf.MoveTowards(animator.speed, targetSpeed, Time.deltaTime * 8f);
     }
 
     private bool TrySetSafePatrolDestination(Vector3 destination)
     {
-        if (maidArea == null || !maidArea.enabled || !PathCrossesMaidArea(destination))
-            return agent.SetDestination(destination);
-        if (TryFindMaidAreaDetour(destination, out Vector3 detour))
+        if (!IsDestinationPathInsideAllowedArea(destination))
+            return false;
+
+        if (!HasMaidArea || !PathCrossesMaidArea(destination))
+        {
+            isDetouring = false;
+            return SetDestinationWithinAllowedArea(destination);
+        }
+
+        if (TryFindMaidAreaDetour(destination, out Vector3 detour) &&
+            SetDestinationWithinAllowedArea(detour))
         {
             isDetouring = true;
             originalDestination = destination;
-            return agent.SetDestination(detour);
+            return true;
         }
         return false;
+    }
+
+    private bool IsInsideAllowedArea(Vector3 worldPosition)
+    {
+        if (allowedArea == null || !allowedArea.enabled) return true;
+        Vector3 local = allowedArea.transform.InverseTransformPoint(worldPosition);
+        Vector3 half = allowedArea.size * 0.5f;
+        Vector3 scale = allowedArea.transform.lossyScale;
+        float insetX = allowedAreaInset / Mathf.Max(0.001f, Mathf.Abs(scale.x));
+        float insetZ = allowedAreaInset / Mathf.Max(0.001f, Mathf.Abs(scale.z));
+        return local.x >= allowedArea.center.x - half.x + insetX &&
+               local.x <= allowedArea.center.x + half.x - insetX &&
+               local.z >= allowedArea.center.z - half.z + insetZ &&
+               local.z <= allowedArea.center.z + half.z - insetZ;
+    }
+
+    private Vector3 ClampInsideAllowedArea(Vector3 worldPosition)
+    {
+        if (allowedArea == null || !allowedArea.enabled) return worldPosition;
+        Vector3 local = allowedArea.transform.InverseTransformPoint(worldPosition);
+        Vector3 half = allowedArea.size * 0.5f;
+        Vector3 scale = allowedArea.transform.lossyScale;
+        float insetX = allowedAreaInset / Mathf.Max(0.001f, Mathf.Abs(scale.x));
+        float insetZ = allowedAreaInset / Mathf.Max(0.001f, Mathf.Abs(scale.z));
+        local.x = Mathf.Clamp(local.x, allowedArea.center.x - half.x + insetX,
+            allowedArea.center.x + half.x - insetX);
+        local.z = Mathf.Clamp(local.z, allowedArea.center.z - half.z + insetZ,
+            allowedArea.center.z + half.z - insetZ);
+        return allowedArea.transform.TransformPoint(local);
+    }
+
+    private bool PathStaysInsideAllowedArea(NavMeshPath path)
+    {
+        if (allowedArea == null || !allowedArea.enabled) return true;
+        Vector3[] corners = path.corners;
+        if (corners == null || corners.Length == 0) return false;
+        if (corners.Length == 1) return IsInsideAllowedArea(corners[0]);
+
+        for (int i = 0; i < corners.Length - 1; i++)
+        {
+            Vector3 a = allowedArea.transform.InverseTransformPoint(corners[i]);
+            Vector3 b = allowedArea.transform.InverseTransformPoint(corners[i + 1]);
+            float length = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+            int steps = Mathf.Max(1, Mathf.CeilToInt(length / 0.15f));
+            for (int j = 0; j <= steps; j++)
+            {
+                Vector3 sample = allowedArea.transform.TransformPoint(Vector3.Lerp(a, b, j / (float)steps));
+                if (!IsInsideAllowedArea(sample)) return false;
+            }
+        }
+        return true;
+    }
+
+    private bool IsDestinationPathInsideAllowedArea(Vector3 destination)
+    {
+        if (allowedArea == null || !allowedArea.enabled) return true;
+        if (!IsInsideAllowedArea(destination)) return false;
+        NavMeshPath path = new NavMeshPath();
+        return agent.CalculatePath(destination, path) &&
+            path.status == NavMeshPathStatus.PathComplete && PathStaysInsideAllowedArea(path);
+    }
+
+    private bool SetDestinationWithinAllowedArea(Vector3 destination)
+    {
+        if (!IsDestinationPathInsideAllowedArea(destination)) return false;
+        NavMeshPath path = new NavMeshPath();
+        if (!agent.CalculatePath(destination, path) || path.status != NavMeshPathStatus.PathComplete ||
+            PathCrossesArea(path))
+            return false;
+        return agent.SetDestination(destination);
     }
 
     private float GetPathLength(NavMeshPath path)
@@ -854,9 +1188,57 @@ public class JMG_GhostButlerPatrol : NetworkBehaviour, IButlerVaseListener
         return length;
     }
 
+    // Animator 파라미터는 실제 상태가 바뀌는 순간에만 갱신한다.
+    // UpdateChase/Patrol 등에서 같은 상태가 반복 요청되어도 클립을 재시작하지 않는다.
+    private int lastAppliedGhostState = int.MinValue;
+
     private void SetGhostState(int state)
     {
-        if (animator != null && animator.GetInteger(GhostStateHash) != state)
+        if (animator == null)
+            return;
+
+        int currentAnimatorState = animator.GetInteger(GhostStateHash);
+
+        // 캐시와 Animator 값이 모두 같으면 아무 작업도 하지 않는다.
+        if (lastAppliedGhostState == state && currentAnimatorState == state)
+            return;
+
+        // Animator 값이 이미 목표 상태라면 캐시만 동기화한다.
+        if (currentAnimatorState != state)
             animator.SetInteger(GhostStateHash, state);
+
+        lastAppliedGhostState = state;
+
+        if (debugGrabAttack)
+            Debug.Log($"[Butler][Animation] GhostState 변경: {state}", this);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Transform point = grabPoint;
+        if (point == null)
+        {
+            Animator previewAnimator = animator != null
+                ? animator
+                : GetComponentInChildren<Animator>(true);
+
+            if (previewAnimator != null && previewAnimator.avatar != null &&
+                previewAnimator.avatar.isHuman)
+                point = previewAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
+        }
+
+        if (point == null)
+            return;
+
+        Vector3 neckTarget = point.TransformPoint(grabPointLocalOffset);
+        Gizmos.color = Color.magenta;
+        Gizmos.DrawWireSphere(neckTarget, 0.10f);
+        Gizmos.DrawSphere(neckTarget, 0.035f);
+
+#if UNITY_EDITOR
+        UnityEditor.Handles.Label(
+            neckTarget + Vector3.up * 0.12f,
+            "Player Neck Grab Point");
+#endif
     }
 }

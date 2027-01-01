@@ -63,7 +63,7 @@ namespace KTS
         [SerializeField, Min(0.2f)] private float crossingSeconds = 1.6f;
         [SerializeField] private float crossingDepth = 5f;
         [SerializeField] private float crossingHalfWidth = 3.5f;
-        private bool approached, crossed;
+        private bool approached, crossed, warnedMissingGhostModel;
         private Transform innerLeft, innerRight;
         private float innerDoorRange;
 
@@ -112,40 +112,103 @@ namespace KTS
             Vector3 offset = feet - statueLine;
             if (offset.x < -2f || Mathf.Abs(offset.z) > 2.3f || Mathf.Abs(offset.y) > 2f ||
                 StatuesBlockPath() || !InnerDoorsOpen(feet)) return;
-            crossed = true;
-
-            // AI와 NetworkObject가 있는 루트는 복제하지 않고 자식 모델만 재생한다.
+            Animator sourceAnimator = null;
             foreach (var root in gameObject.scene.GetRootGameObjects())
             {
-                if (root.name != "Ghost01") continue;
-                var model = root.transform.Find("Ghost01_T_Pose");
-                if (!model || !model.TryGetComponent(out Animator animator) ||
-                    model.GetComponentInChildren<MonoBehaviour>(true)) continue;
-                StartCoroutine(CrossHall(animator));
+                if (root.name != "Ghost_SeniorMaid") continue;
+
+                // 현재 프리팹은 Animator가 루트에 있으므로 먼저 루트에서 찾고,
+                // 다른 계층 구조라면 자식에서도 찾는다.
+                sourceAnimator = root.GetComponent<Animator>();
+                if (sourceAnimator == null)
+                    sourceAnimator = root.GetComponentInChildren<Animator>(true);
+
+                if (sourceAnimator != null)
+                    break;
+            }
+
+            if (sourceAnimator == null ||
+                !sourceAnimator.HasState(0, Animator.StringToHash("Base Layer.Holding Walk")))
+            {
+                if (!warnedMissingGhostModel)
+                {
+                    Debug.LogWarning(
+                        "입구 연출용 Ghost_SeniorMaid Animator 또는 Base Layer.Holding Walk 상태를 찾지 못했습니다.",
+                        this);
+                    warnedMissingGhostModel = true;
+                }
                 return;
             }
-            Debug.LogWarning("입구 연출용 Ghost01/Ghost01_T_Pose 모델을 찾지 못했습니다.", this);
+
+            crossed = true;
+            warnedMissingGhostModel = false;
+            StartCoroutine(CrossHall(sourceAnimator));
         }
 
         private System.Collections.IEnumerator CrossHall(Animator model)
         {
             Vector3 middle = statueLine + Vector3.left * crossingDepth + Vector3.down * 0.9f;
             Vector3 span = Vector3.forward * crossingHalfWidth;
-            var ghost = Instantiate(model, middle - span, Quaternion.identity, transform);
-            ghost.transform.localScale = model.transform.lossyScale;
-            ghost.gameObject.SetActive(true);
+
+            // 루트 Animator를 복제하되 복제본의 AI/네트워크/이동 컴포넌트는 비활성화한다.
+            GameObject ghostRoot = Instantiate(
+                model.gameObject,
+                middle - span,
+                Quaternion.identity,
+                transform);
+            ghostRoot.name = "Ghost_SeniorMaid_EntryEcho";
+            ghostRoot.transform.localScale = model.transform.lossyScale;
+            ghostRoot.SetActive(false);
+
+            Animator ghost = ghostRoot.GetComponentInChildren<Animator>(true);
+            if (ghost == null)
+            {
+                Destroy(ghostRoot);
+                yield break;
+            }
+
+            foreach (UnityEngine.Behaviour behaviour in ghostRoot.GetComponentsInChildren<UnityEngine.Behaviour>(true))
+            {
+                if (behaviour == null || behaviour == ghost)
+                    continue;
+
+                // Keep required components on the visual clone. Destroying a
+                // required component (NavMeshAgent / NetworkTransform) is rejected
+                // while GhostNetworkSync still depends on it.
+                behaviour.enabled = false;
+            }
+
+            ghostRoot.SetActive(true);
             ghost.enabled = true;
             ghost.applyRootMotion = false;
             ghost.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            ghost.SetInteger("GhostState", 1);
-            ghost.Play("Base Layer.Ghost01_Hover_Move", 0, 0f);
-            float duration = Mathf.Max(0.2f, crossingSeconds);
-            for (float t = 0; ghost && t < duration; t += Time.deltaTime)
+
+            foreach (AnimatorControllerParameter parameter in ghost.parameters)
             {
-                ghost.transform.position = Vector3.Lerp(middle - span, middle + span, t / duration);
+                if (parameter.name == "GhostState" &&
+                    parameter.type == AnimatorControllerParameterType.Int)
+                    ghost.SetInteger("GhostState", 1);
+                else if (parameter.name == "IsWalking" &&
+                         parameter.type == AnimatorControllerParameterType.Bool)
+                    ghost.SetBool("IsWalking", true);
+                else if (parameter.name == "IsChasing" &&
+                         parameter.type == AnimatorControllerParameterType.Bool)
+                    ghost.SetBool("IsChasing", false);
+            }
+
+            ghost.Play("Base Layer.Holding Walk", 0, 0f);
+            ghost.Update(0f);
+
+            float duration = Mathf.Max(0.2f, crossingSeconds);
+            for (float t = 0f; ghostRoot && t < duration; t += Time.deltaTime)
+            {
+                ghostRoot.transform.position =
+                    Vector3.Lerp(middle - span, middle + span, t / duration);
                 yield return null;
             }
-            if (ghost) Destroy(ghost.gameObject);
+
+            if (ghostRoot)
+                Destroy(ghostRoot);
         }
 
         internal int IndexOf(Collider hit) => System.Array.IndexOf<Collider>(planks, hit);
